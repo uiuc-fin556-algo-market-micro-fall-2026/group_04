@@ -1,0 +1,13 @@
+# 核心依赖（版本按 2026-11 稳定版钉死，保证全组环境一致）
+numpy>=2.1
+pandas>=2.2
+pyarrow>=18.0          # 高性能列存，读 Databento 导出
+matplotlib>=3.9
+jupyterlab>=4.2
+pytest>=8.0
+
+# 按需追加（先注释，用到再放开）：
+# databento>=0.20       # 若直接调 Databento API（注意：凭证走 .env，绝不硬编码）
+# scikit-learn>=1.5
+# xgboost>=2.1          # 教授课上限时提到的 ML 基线
+# statsmodels>=0.14
