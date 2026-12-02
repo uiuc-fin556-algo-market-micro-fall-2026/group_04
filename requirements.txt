@@ -1,17 +1,18 @@
-# 钉到 2026-11 实测能装齐的环境（大家的 VM 保持一致）
+# Pinned to what installed cleanly in 2026-11; keep everyone's environment identical.
 numpy>=2.1
 pandas>=2.2
-pyarrow>=18.0          # 列式存储（Parquet）管道输出
+pyarrow>=18.0          # columnar storage for the pipeline's Parquet output
 matplotlib>=3.9
 jupyterlab>=4.2
 pytest>=8.0
 
-# 数据管道（src/mdp3）：numba 编译解码内核（自带 LLVM，无需 C 编译器）；zstandard 可选，没有则走 `zstd -dc` 子进程
+# Data pipeline (src/mdp3): numba compiles the decoding kernel (ships its own LLVM, no C toolchain needed);
+# zstandard is optional — without it the reader shells out to `zstd -dc`.
 numba>=0.60
 zstandard>=0.22
 
-# 可选追加（按需再放开，别为了可能的未来提前引入复杂度）
-# databento>=0.20       # 若直接走 Databento API（注意：凭证进 .env，绝不硬编码）
+# Optional later (enable when actually needed; don't add complexity for a hypothetical future)
+# databento>=0.20       # only if we go straight to the Databento API (credentials go in .env, never hard-coded)
 # scikit-learn>=1.5
-# xgboost>=2.1          # 等Mohak明确提到用 ML 再说
+# xgboost>=2.1          # wait until Mohak actually asks for ML
 # statsmodels>=0.14

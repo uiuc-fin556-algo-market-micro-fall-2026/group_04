@@ -1,24 +1,23 @@
-"""冒烟测试：保证 clone 下来 pip install 后一键可跑。
+"""Smoke tests: after `git clone` + `pip install -r requirements.txt` everything must run as is.
 
-运行: pytest tests/ -v
-目标（教授要求）: 100% deterministic，无手工步骤。
+Run: pytest tests/ -v
+Goal (professor's requirement): 100% deterministic, no manual steps, no data files.
 """
 import subprocess
-import sys
 
 
 def test_imports():
-    """核心依赖全部可导入。"""
+    """Core dependencies import."""
     import numpy  # noqa: F401
     import pandas  # noqa: F401
     import pyarrow  # noqa: F401
 
 
 def test_repo_hygiene():
-    """红线自检：确保数据目录没有被 git 追踪。"""
+    """Red-line self-check: the data directory is ignored by git."""
     out = subprocess.run(
         ["git", "check-ignore", "-q", "data/test.pcm"],
         capture_output=True,
     )
-    # 返回码 0 = data/ 下的文件被正确忽略
-    assert out.returncode == 0, "data/ 未被 gitignore 覆盖！"
+    # return code 0 = files under data/ are ignored as required
+    assert out.returncode == 0, "data/ is not covered by .gitignore!"
