@@ -1,10 +1,10 @@
 # ============================================================
 # FIN556 Team Project — .gitignore
-# 教授课堂红线（2026-11-10）：绝不上传行情数据 / 捐赠软件，FBI 级警告
-# 规则：仓库只放代码和文档，一切数据留在本地/Box
+# Red line from class (2026-11-10): never upload market data / donated software. FBI-level warning.
+# Rule: the repo holds code and docs only; all data stays on the VM / local disk.
 # ============================================================
 
-# ---- Python 运行产物 ----
+# ---- Python build artefacts ----
 __pycache__/
 *.py[cod]
 *.egg-info/
@@ -12,12 +12,12 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 
-# ---- 虚拟环境（每人本地自建，不进仓库）----
+# ---- virtual environments (everyone builds their own) ----
 .venv/
 venv/
 env/
 
-# ---- 数据文件（🔴 一律不进仓库）----
+# ---- data files (never committed) ----
 data/
 !data/.gitkeep
 *.pcm
@@ -34,14 +34,16 @@ data/
 *.tar.gz
 *.7z
 
-# ---- Databento / 供应商原始下载（🔴 捐赠数据，绝不进仓库）----
+# ---- raw vendor / exchange downloads (donated data: never committed) ----
 databento/
 *.dbn
 *.zst
+*.pcap
+*.pcapng
 vendor/
 box_downloads/
 
-# ---- 密钥与凭证（🔴 绝不进仓库）----
+# ---- secrets (never committed) ----
 .env
 .env.*
 *.key
@@ -50,12 +52,12 @@ credentials*
 secrets*
 token*.json
 
-# ---- IDE / 编辑器 ----
+# ---- IDE / editors ----
 .idea/
 .vscode/
 *.swp
 
-# ---- 操作系统 ----
+# ---- OS ----
 .DS_Store
 Thumbs.db
 desktop.ini
@@ -63,7 +65,7 @@ desktop.ini
 # ---- Jupyter ----
 .ipynb_checkpoints/
 
-# ---- 日志与临时文件 ----
+# ---- logs and scratch ----
 *.log
 tmp/
 temp/

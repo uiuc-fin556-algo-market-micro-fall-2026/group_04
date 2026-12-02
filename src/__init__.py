@@ -1,2 +1,5 @@
-# src 包入口 —— 核心代码放这里
-# 建议：data_loader.py / features.py / strategy.py / backtest.py
+"""Package root for project code.
+
+Layout: mdp3/ (CME MDP 3.0 decoding, book replay, metrics, sessions) and pipeline/ (command line).
+Analysis code (features, statistics, figures) goes in src/analysis/ — see AGENTS.md §3 for the layers.
+"""

@@ -1,0 +1,354 @@
+"""MBP book replay for one SecurityID from the compact entry arrays produced by extract.py.
+
+Rules implemented (CME MDP 3.0 – Market by Price, schema v13):
+  * Book levels are kept as *sorted price -> (size, n_orders)* maps per side; MDPriceLevel is used only
+    as a consistency check, because after a Delete the levels below shift up (and after a New they shift
+    down) without being re-sent. MBP10 means depth beyond 10 levels is invisible: stated as a limitation.
+  * MDEntryType '0' Bid / '1' Offer are outright liquidity; 'E'/'F' are implied and are ignored for the
+    liquidity metrics; 'J' (BookReset) empties both sides for that instrument.
+  * RptSeq is per instrument. A skip (rpt != last + 1) means lost updates: the book is marked invalid
+    until the next ChannelReset4 (daily, at session start), BookReset entry or SnapshotFullRefresh52.
+    Nothing is emitted while invalid; the invalid intervals are reported as coverage.
+  * ChannelReset4 carries ApplID = channel id; we match it against the UDP port (14000 + channel) the
+    instrument's own updates arrived on. After the reset the first T46 for the instrument is a full
+    re-send (New entries for every level), so it is applied as a fresh book.
+  * SecurityStatus30 (halt / close / ready) is carried on every event as `trading` so halted periods
+    can be excluded from liquidity statistics.
+
+Everything here is pure Python + numpy (dict ops per entry). It only ever sees the target instrument's
+entries (extract.py filtered them), so it is cheap relative to parsing.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Dict, List, Optional, Tuple
+
+import numpy as np
+
+from .extract import BOOK_COLS, RESET_COLS, SNAP_COLS, STATUS_COLS, TRADE_COLS
+from .schema import EntryType, NULL32, NULL64, PRICE_SCALE, TradingStatus
+
+B = {c: i for i, c in enumerate(BOOK_COLS)}
+T = {c: i for i, c in enumerate(TRADE_COLS)}
+R = {c: i for i, c in enumerate(RESET_COLS)}
+S = {c: i for i, c in enumerate(STATUS_COLS)}
+P = {c: i for i, c in enumerate(SNAP_COLS)}
+
+NEW, CHANGE, DELETE, DELETE_THRU, DELETE_FROM, OVERLAY = 0, 1, 2, 3, 4, 5
+EV_COLS = ["ts_ns", "transact_time", "match_event", "trading", "bid_px", "bid_sz", "bid_n", "ask_px", "ask_sz", "ask_n",
+           "depth_bid", "depth_ask", "n_levels_bid", "n_levels_ask", "mid", "spread"]
+EV = {c: i for i, c in enumerate(EV_COLS)}
+
+
+@dataclass
+class ReplayResult:
+    sid: int
+    events: np.ndarray  # (n, 16) int64, prices as PRICE9 mantissas; NaN-equivalent = NULL64 when a side is empty
+    trades: np.ndarray  # (m, 4) ts_ns, px_mantissa, size, aggressor
+    status: np.ndarray  # (k, 2) ts_ns, status
+    gaps: List[Tuple[int, int, int]]  # (ts_ns, expected_rpt, got_rpt)
+    invalid: List[Tuple[int, int, str]]  # (from_ts, to_ts, reason); open-ended -> to_ts = -1
+    n_book_msgs: int = 0
+    n_entries: int = 0
+    n_level_mismatch: int = 0
+    n_implied_entries: int = 0
+    n_dup_or_old: int = 0
+    n_resets: int = 0
+    n_snapshots: int = 0
+    n_book_reset_entries: int = 0
+    depth_levels: int = 5
+
+    def coverage(self, t0: int, t1: int) -> float:
+        """Fraction of [t0, t1) during which the book was valid."""
+        if t1 <= t0:
+            return 0.0
+        valid = 0
+        for a, b, _ in self.invalid:
+            a = max(a, t0)
+            b = t1 if b < 0 else min(b, t1)
+            if b > a:
+                valid += b - a
+        return 1.0 - valid / (t1 - t0)
+
+    def summary(self) -> dict:
+        return dict(sid=self.sid, events=len(self.events), trades=len(self.trades), gaps=len(self.gaps),
+                    invalid_intervals=len(self.invalid), book_msgs=self.n_book_msgs, entries=self.n_entries,
+                    level_mismatch=self.n_level_mismatch, implied=self.n_implied_entries,
+                    dup_or_old=self.n_dup_or_old, resets=self.n_resets, snapshots=self.n_snapshots,
+                    book_reset_entries=self.n_book_reset_entries)
+
+
+class _Book:
+    __slots__ = ("bids", "asks")
+
+    def __init__(self):
+        self.bids: Dict[int, Tuple[int, int]] = {}
+        self.asks: Dict[int, Tuple[int, int]] = {}
+
+    def clear(self):
+        self.bids.clear()
+        self.asks.clear()
+
+    def top(self, side: Dict[int, Tuple[int, int]], n: int, best: str):
+        """(best_px, best_sz, best_n, cum_depth_n, n_levels, [(px, sz) ...] first n levels)"""
+        if not side:
+            return NULL64, 0, 0, 0, 0, []
+        keys = sorted(side, reverse=(best == "bid"))
+        px0 = keys[0]
+        sz, no = side[px0]
+        cum = 0
+        lv = []
+        for k in keys[:n]:
+            s, _ = side[k]
+            cum += s
+            lv.append((k, s))
+        return px0, sz, (0 if no == NULL32 else no), cum, len(keys), lv
+
+
+class BookReplay:
+    def __init__(self, sid: int, depth_levels: int = 5, port: Optional[int] = None):
+        self.sid = int(sid)
+        self.depth_levels = int(depth_levels)
+        self.port = port  # UDP port (channel) this instrument is expected on; learned from its entries if None
+        self.book = _Book()
+        self.valid = False
+        self.reason = "cold"
+        self.last_rpt: Optional[int] = None
+        self.invalid_from: int = -1
+        self.trading = True
+        self.n_level_mismatch = 0
+        self.n_implied = 0
+        self.n_dup_old = 0
+        self.n_entries = 0
+        self.n_msgs = 0
+        self.n_resets = 0
+        self.n_snapshots = 0
+        self.n_book_reset = 0
+        self.gaps: List[Tuple[int, int, int]] = []
+        self.invalid: List[Tuple[int, int, str]] = []
+        self.events: List[list] = []
+
+    # ---- helpers ---------------------------------------------------------------
+    def _invalidate(self, ts: int, reason: str):
+        if self.valid:
+            self.invalid.append((ts, -1, reason))
+        else:
+            if self.invalid and self.invalid[-1][1] < 0:
+                if self.invalid[-1][2] == reason:
+                    self.reason = reason
+                    return
+                a = self.invalid[-1][0]
+                self.invalid[-1] = (a, ts, self.invalid[-1][2])
+            self.invalid.append((ts, -1, reason))
+        self.valid = False
+        self.reason = reason
+        self.invalid_from = ts
+
+    def _revalidate(self, ts: int):
+        if self.invalid and self.invalid[-1][1] < 0:
+            a, _, r = self.invalid[-1]
+            self.invalid[-1] = (a, ts, r)
+        self.valid = True
+        self.reason = "ok"
+
+    def _apply_entry(self, px: int, size: int, n_orders: int, action: int, etype: int) -> bool:
+        if etype == EntryType.BOOK_RESET:
+            self.book.clear()
+            self.n_book_reset += 1
+            return True
+        if etype in (EntryType.IMPLIED_BID, EntryType.IMPLIED_OFFER):
+            self.n_implied += 1
+            return False  # implied liquidity is tracked separately from outright depth
+        if px == NULL64 and action != DELETE:
+            return False
+        side = self.book.bids if etype == EntryType.BID else self.book.asks
+        if action == NEW:
+            side[px] = (size, n_orders)
+        elif action == CHANGE:
+            side[px] = (size, n_orders)
+        elif action == DELETE:
+            side.pop(px, None)
+        elif action == DELETE_THRU:  # delete this level and every worse level
+            worse = (lambda k: k <= px) if etype == EntryType.BID else (lambda k: k >= px)
+            for k in [k for k in side if worse(k)]:
+                del side[k]
+        elif action == DELETE_FROM:  # delete every level worse than this price
+            worse = (lambda k: k < px) if etype == EntryType.BID else (lambda k: k > px)
+            for k in [k for k in side if worse(k)]:
+                del side[k]
+        elif action == OVERLAY:
+            self.n_dup_old += 1  # not used by futures outright books
+        return True
+
+    def _check_levels(self, rows: np.ndarray):
+        for r in rows:
+            et, act, lvl, px = int(r[B["etype"]]), int(r[B["action"]]), int(r[B["level"]]), int(r[B["px"]])
+            if act not in (NEW, CHANGE) or et not in (EntryType.BID, EntryType.OFFER):
+                continue
+            side = self.book.bids if et == EntryType.BID else self.book.asks
+            keys = sorted(side, reverse=(et == EntryType.BID))
+            if px not in side or keys.index(px) + 1 != lvl:
+                self.n_level_mismatch += 1
+
+    def _emit(self, ts: int, transact: int, mei: int):
+        n = self.depth_levels
+        bpx, bsz, bn, bdepth, blv, _ = self.book.top(self.book.bids, n, "bid")
+        apx, asz, an, adepth, alv, _ = self.book.top(self.book.asks, n, "ask")
+        if bpx != NULL64 and apx != NULL64:
+            mid = (bpx + apx) // 2
+            spread = apx - bpx
+        elif bpx != NULL64:
+            mid, spread = bpx, NULL64
+        elif apx != NULL64:
+            mid, spread = apx, NULL64
+        else:
+            mid, spread = NULL64, NULL64
+        self.events.append([ts, transact, mei, 1 if self.trading else 0, bpx, bsz, bn, apx, asz, an,
+                            bdepth, adepth, blv, alv, mid, spread])
+
+    # ---- event handlers ----------------------------------------------------------
+    def on_reset(self, ts: int, port: int, appl_id: int):
+        """ChannelReset4 for channel `appl_id`; we own channel = our UDP port - 14000 (learned from entries)."""
+        self.n_resets += 1
+        if self.port is None or appl_id == self.port - 14000 or (appl_id == 0 and port == self.port):
+            self.book.clear()
+            self.last_rpt = None
+            self._invalidate(ts, "reset")
+
+    def on_trade(self, ts: int, rpt: int) -> bool:
+        """Trade summaries carry the same per-instrument RptSeq as book updates: advance it, detect gaps,
+        ignore duplicates. Returns whether the trade belongs to a consistent stream (recorded either way)."""
+        if not self.valid:
+            self.last_rpt = rpt
+            return False
+        if self.last_rpt is not None:
+            if rpt == (self.last_rpt + 1) & 0xFFFFFFFF:
+                self.last_rpt = rpt
+                return True
+            if rpt <= self.last_rpt and not (self.last_rpt > 0xFFFF0000 and rpt < 0x10000):
+                self.n_dup_old += 1
+                return False
+            self.gaps.append((ts, (self.last_rpt + 1) & 0xFFFFFFFF, rpt))
+            self._invalidate(ts, "gap")
+            self.last_rpt = rpt
+            return False
+        self.last_rpt = rpt
+        return True
+
+    def on_status(self, ts: int, status: int):
+        if status in (TradingStatus.HALT, TradingStatus.CLOSE, TradingStatus.NOT_AVAILABLE, TradingStatus.POST_CLOSE):
+            self.trading = False
+        elif status in (TradingStatus.READY, TradingStatus.PRE_OPEN, TradingStatus.PRE_CROSS, TradingStatus.CROSS):
+            self.trading = True
+
+    def on_snapshot(self, ts: int, transact: int, rpt_seq: int, rows: np.ndarray):
+        self.n_snapshots += 1
+        self.book.clear()
+        for r in rows:
+            self._apply_entry(int(r[P["px"]]), int(r[P["size"]]), int(r[P["n_orders"]]), NEW, int(r[P["etype"]]))
+        self.last_rpt = rpt_seq
+        self._revalidate(ts)
+        self._emit(ts, transact, 0)
+
+    def on_book_message(self, ts: int, transact: int, mei: int, rows: np.ndarray):
+        """rows: all entries of one T46 message for this sid, in wire order."""
+        self.n_msgs += 1
+        self.n_entries += len(rows)
+        rpt = int(rows[0, B["rpt_seq"]])
+        if self.port is None:
+            self.port = int(rows[0, B["port"]])
+        if self.valid:
+            if self.last_rpt is not None:
+                if rpt == (self.last_rpt + 1) & 0xFFFFFFFF:
+                    pass
+                elif rpt <= self.last_rpt and not (self.last_rpt > 0xFFFF0000 and rpt < 0x10000):
+                    self.n_dup_old += 1
+                    return  # duplicate or out-of-order instrument update
+                else:
+                    self.gaps.append((ts, (self.last_rpt + 1) & 0xFFFFFFFF, rpt))
+                    self._invalidate(ts, "gap")
+                    self.last_rpt = rpt
+                    return
+        self.last_rpt = rpt
+        if not self.valid:
+            has_reset_entry = bool(np.any(rows[:, B["etype"]] == EntryType.BOOK_RESET))
+            if has_reset_entry:
+                # CME empties and re-sends the book in one message: trust it as a fresh start
+                for r in rows:
+                    self._apply_entry(int(r[B["px"]]), int(r[B["size"]]), int(r[B["n_orders"]]), int(r[B["action"]]), int(r[B["etype"]]))
+                self._revalidate(ts)
+            elif self.reason == "reset":
+                # first message after a channel reset is a full re-send (New entries for every level)
+                for r in rows:
+                    self._apply_entry(int(r[B["px"]]), int(r[B["size"]]), int(r[B["n_orders"]]), int(r[B["action"]]), int(r[B["etype"]]))
+                self._revalidate(ts)
+            else:
+                return  # cold start or after a gap: wait for reset / snapshot / book-reset
+        else:
+            for r in rows:
+                self._apply_entry(int(r[B["px"]]), int(r[B["size"]]), int(r[B["n_orders"]]), int(r[B["action"]]), int(r[B["etype"]]))
+        self._check_levels(rows)
+        self._emit(ts, transact, mei)
+
+    # ---- driver -------------------------------------------------------------------
+    def replay(self, book: np.ndarray, trade: np.ndarray, reset: np.ndarray, status: np.ndarray, snap: np.ndarray,
+               t_end: Optional[int] = None) -> ReplayResult:
+        """Merge the entry arrays in capture order and replay. Arrays may concatenate several files (sorted by name)."""
+        parts = []
+        if len(book):
+            # split into messages: consecutive rows with the same msg_id
+            mid = book[:, B["msg_id"]]
+            starts = np.flatnonzero(np.r_[True, mid[1:] != mid[:-1]])
+            ends = np.r_[starts[1:], len(mid)]
+            for s, e in zip(starts, ends):
+                parts.append((int(book[s, B["ts_ns"]]), 2, s, book[s:e]))
+        if len(trade):
+            for i in range(len(trade)):
+                parts.append((int(trade[i, T["ts_ns"]]), 3, i, trade[i:i + 1]))
+        if len(reset):
+            for i in range(len(reset)):
+                parts.append((int(reset[i, R["ts_ns"]]), 0, i, reset[i:i + 1]))
+        if len(status):
+            for i in range(len(status)):
+                parts.append((int(status[i, S["ts_ns"]]), 4, i, status[i:i + 1]))
+        if len(snap):
+            # one snapshot message = consecutive rows with identical (ts_ns, seq, sid)
+            key = snap[:, [P["ts_ns"], P["seq"], P["sid"]]]
+            starts = np.flatnonzero(np.r_[True, (key[1:] != key[:-1]).any(axis=1)])
+            ends = np.r_[starts[1:], len(key)]
+            for s, e in zip(starts, ends):
+                parts.append((int(snap[s, P["ts_ns"]]), 1, s, snap[s:e]))
+        # stable order: time, then priority (channel reset < snapshot < book < trade < status), then arrival
+        order = sorted(range(len(parts)), key=lambda i: (parts[i][0], parts[i][1], i))
+        if not self.valid and not self.invalid:
+            # cold start: the book is unknown until the first reset / snapshot / BookReset
+            self.invalid.append((parts[order[0]][0] if order else 0, -1, "cold"))
+        trades_out = []
+        status_out = []
+        for i in order:
+            ts, kind, _, rows = parts[i]
+            if kind == 0:
+                self.on_reset(ts, int(rows[0, R["port"]]), int(rows[0, R["appl_id"]]))
+            elif kind == 1:
+                r0 = rows[0]
+                self.on_snapshot(ts, int(r0[P["transact_time"]]), int(r0[P["rpt_seq"]]), rows)
+            elif kind == 2:
+                self.on_book_message(ts, int(rows[0, B["transact_time"]]), int(rows[0, B["match_event"]]), rows)
+            elif kind == 3:
+                r = rows[0]
+                trades_out.append([ts, int(r[T["px"]]), int(r[T["size"]]), int(r[T["aggressor"]])])
+                self.on_trade(ts, int(r[T["rpt_seq"]]))
+            else:
+                st = int(rows[0, S["status"]])
+                status_out.append([ts, st])
+                self.on_status(ts, st)
+        if not self.valid and self.invalid and self.invalid[-1][1] < 0:
+            self.invalid[-1] = (self.invalid[-1][0], int(t_end if t_end is not None else -1), self.invalid[-1][2])
+        invalid = [iv for iv in self.invalid if (iv[1] < 0 or iv[1] > iv[0])]
+        ev = np.asarray(self.events, dtype=np.int64).reshape(-1, len(EV_COLS))
+        return ReplayResult(sid=self.sid, events=ev, trades=np.asarray(trades_out, dtype=np.int64).reshape(-1, 4),
+                            status=np.asarray(status_out, dtype=np.int64).reshape(-1, 2), gaps=list(self.gaps),
+                            invalid=invalid, n_book_msgs=self.n_msgs, n_entries=self.n_entries,
+                            n_level_mismatch=self.n_level_mismatch, n_implied_entries=self.n_implied,
+                            n_dup_or_old=self.n_dup_old, n_resets=self.n_resets, n_snapshots=self.n_snapshots,
+                            n_book_reset_entries=self.n_book_reset, depth_levels=self.depth_levels)
