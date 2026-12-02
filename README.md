@@ -93,6 +93,8 @@ Roles and meeting-minutes template: [`docs/team.md`](docs/team.md).
 
 ## Rules of the repo (short version — full text in [AGENTS.md](AGENTS.md))
 
+0. **License: MIT** (see [LICENSE](LICENSE)) — our code only. Market data, vendor software and CME's schema files are
+   not part of the repo and are not covered by it; the repo stays private until the professor's data audit.
 1. **Never commit market data or donated/vendor software** (professor: "the FBI could show up at the door"). If it happens, do not force-push — tell the professor.
 2. **Every number in the report is regenerable from a script here.** No hand-edited tables or figures.
 3. Code reaches the VM by `git pull`; no tunnels around Guacamole; outputs live in `/student_work/<netid>/`.

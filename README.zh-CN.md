@@ -90,6 +90,7 @@ pcap 记录 ──▶ Ethernet(14) ──▶ IPv4 ──▶ UDP(8) ──▶ MDP
 
 ## 仓库规则（精简版——全文见 [AGENTS.md](AGENTS.md)）
 
+0. **许可证：MIT**（见 [LICENSE](LICENSE)）——只覆盖我们自己写的代码。行情数据、供应商软件、CME 的 schema 文件不在仓库里，也不在许可范围内；仓库在教授做完数据审计前保持私有。
 1. **绝不 commit 行情数据或捐赠/供应商软件**（教授原话："FBI could show up at the door"）。万一发生，不要 force-push，直接告诉教授。
 2. **报告里的每个数字都能由这里的脚本重新生成。** 不许手改表格或图。
 3. 代码靠 `git pull` 上 VM；不绕 Guacamole；产出放 `/student_work/<netid>/`。
