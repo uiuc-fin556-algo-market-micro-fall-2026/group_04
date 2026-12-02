@@ -44,3 +44,9 @@ pip install -r requirements.txt
 - **周五/六/日早**：checkpoint #2
 - 每 **3.5 天**一次全组 check-in
 - 组会必须录制 + 组长写纪要（谁做了什么 / 接下来 3.5 天做什么）
+
+## CME Globex 数据管道（MDP 3.0 pcap → 订单簿 → 5 分钟桶）
+
+- 运行手册（VM 配置 / 第一小时体检 / 试点 / 全量 / 合约表 / 已知局限 / 质量门）：**docs/pipeline.md**
+- 代码：src/mdp3/（解码、建簿、指标、时段）+ src/pipeline/（命令行）；测试不依赖任何数据文件：python -m pytest tests -q
+- 红线不变：仓库只放代码和文档；pcap、npz、parquet 全在 .gitignore 里，结果只写 /student_work/<netid>/

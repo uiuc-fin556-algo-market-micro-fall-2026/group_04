@@ -1,13 +1,17 @@
-# 核心依赖（版本按 2026-11 稳定版钉死，保证全组环境一致）
+# 钉到 2026-11 实测能装齐的环境（大家的 VM 保持一致）
 numpy>=2.1
 pandas>=2.2
-pyarrow>=18.0          # 高性能列存，读 Databento 导出
+pyarrow>=18.0          # 列式存储（Parquet）管道输出
 matplotlib>=3.9
 jupyterlab>=4.2
 pytest>=8.0
 
-# 按需追加（先注释，用到再放开）：
-# databento>=0.20       # 若直接调 Databento API（注意：凭证走 .env，绝不硬编码）
+# 数据管道（src/mdp3）：numba 编译解码内核（自带 LLVM，无需 C 编译器）；zstandard 可选，没有则走 `zstd -dc` 子进程
+numba>=0.60
+zstandard>=0.22
+
+# 可选追加（按需再放开，别为了可能的未来提前引入复杂度）
+# databento>=0.20       # 若直接走 Databento API（注意：凭证进 .env，绝不硬编码）
 # scikit-learn>=1.5
-# xgboost>=2.1          # 教授课上限时提到的 ML 基线
+# xgboost>=2.1          # 等Mohak明确提到用 ML 再说
 # statsmodels>=0.14
