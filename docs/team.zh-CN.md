@@ -7,7 +7,7 @@
 | 成员 | Lane | 交付 |
 |---|---|---|
 | Mohak Tejas Doshi（组长，mtdoshi2） | 管道负责人、report、最终决策、对教授 | 在桶 Parquet 上做分析（第 4 层）、report + slides（第 5 层）、checkpoint、sit-rep |
-| Jeff —— 李佳锋（jiafeng4） | 数据 + VM + 批处理 + 仓库 | VM 访问、解码器、建簿、抽成 Parquet（第 0–3 层，`src/mdp3`、`src/pipeline`），让批处理一直跑，仓库卫生 |
+| Jeff —— 李嘉丰（jiafeng4） | 数据 + VM + 批处理 + 仓库 | VM 访问、解码器、建簿、抽成 Parquet（第 0–3 层，`src/mdp3`、`src/pipeline`），让批处理一直跑，仓库卫生 |
 | Yicheng Yang（yy85） | 数字独立核查 | 用原始报单手核几个簿 / 价差 / 成交量数字；审数据概况 |
 | Winston —— 王子（ziw5） | 金融审稿 | 审图和 report 的金融错误（相对 vs 绝对价差、时段定义、局限） |
 

@@ -81,7 +81,7 @@ pcap 记录 ──▶ Ethernet(14) ──▶ IPv4 ──▶ UDP(8) ──▶ MDP
 | | 分工 |
 |---|---|
 | **Mohak Tejas Doshi**（组长） | 管道负责人 · 分析 · report 与最终决策 · 对教授 |
-| **Jeff —— 李佳锋** | 数据与 VM · 解码器、建簿、批量抽取 · 仓库 |
+| **Jeff —— 李嘉丰** | 数据与 VM · 解码器、建簿、批量抽取 · 仓库 |
 | **Yicheng Yang** | 用原始报单独立核查数字 |
 | **Winston —— 王子** | 图和 report 的金融审稿 |
 
