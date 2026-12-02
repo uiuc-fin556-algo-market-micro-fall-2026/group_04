@@ -64,7 +64,7 @@ stripped (no pandas, no `xml.etree`) — always use the venv.
 
 ### Repo
 
-`github.com/ljftwq-dev/fin556-team-project` (private). On the VM, `scripts/vm_setup.sh` creates a deploy key under
+`github.com/FIN-556-Group4/fin556-team-project` (private). On the VM, `scripts/vm_setup.sh` creates a deploy key under
 `/student_work/jiafeng4/.ssh` (because `~/.ssh` cannot be written), clones into `/student_work/jiafeng4/repo`, and
 installs the venv. Everyone else: `pip install -r requirements.txt numba zstandard` and `python -m pytest tests -q`.
 

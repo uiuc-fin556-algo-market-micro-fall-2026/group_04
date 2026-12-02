@@ -27,7 +27,7 @@ chmod 600 "$W/.ssh/config"
 if [ -d "$W/repo/.git" ]; then
   git -C "$W/repo" pull --ff-only
 else
-  git clone git@github.com:ljftwq-dev/fin556-team-project.git "$W/repo"
+  git clone git@github.com:FIN-556-Group4/fin556-team-project.git "$W/repo"
 fi
 cd "$W/repo"
 
