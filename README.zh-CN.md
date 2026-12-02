@@ -1,19 +1,97 @@
-# FIN556 Team Project — 流动性时钟（Session-Level Liquidity Clocks）
+# 流动性时钟 —— 从交易所原始 pcap 到报告，CME Globex 期货
 
 [English](README.md) | **简体中文**
 
-> 第 4 组 · 研究 CME Globex 期货的流动性（买卖价差、最优价位深度、订单簿不平衡、已实现波动率）在亚洲 / 欧洲 / 美国三个时段之间如何变化。描述性研究，不是交易策略。
-> 数据：实验室 VM 上的 CME Globex MDP 3.0 pcap（只读）· Python 3.10+ · 周二晚 + 周末双 checkpoint。
+> FIN 556（算法市场微观结构，Prof. David Lariviere）· 第 4 组
+> **流动性在一天里是怎么移动的？** 我们测量 CME Globex 期货的买卖价差、最优价位深度、订单簿不平衡和已实现波动率在亚洲 / 欧洲 / 美国三个时段的变化——从交易所的原始组播抓包开始，报告里的每个数字都能从本仓库重新生成。
 
-## 🔴 仓库红线（教授 2026-11-10 / 11-17 课堂，不可违反）
+[![管线：MDP 3.0 pcap → 订单簿 → 5 分钟桶](https://img.shields.io/badge/管线-pcap%20%E2%86%92%20book%20%E2%86%92%20buckets-blue)](docs/pipeline.zh-CN.md)
+[![测试](https://img.shields.io/badge/测试-18%20个全绿%2C%20不需要数据-brightgreen)](tests/)
+[![解码器](https://img.shields.io/badge/解码器-140%E2%80%93520%20万包%2F秒(numba)-orange)](src/mdp3/extract.py)
+[![语言](https://img.shields.io/badge/docs-EN%20%2B%20%E4%B8%AD%E6%96%87-informational)](README.md)
 
-1. **绝不 commit 行情数据或捐赠/供应商软件** —— "FBI could show up at the door"（有前例）
-2. **报告里的每个数字都能由仓库里的脚本重新生成**，不许手改表格或图
-3. 误提交后删除再 push **无效**（git 历史仍在）→ 立刻告诉教授，他帮彻底清洗
-4. **禁止绕过 Guacamole 的反向隧道**，VM 上的活在 VM 上干，代码靠 `git pull` 上去
-5. 仓库要小：只放代码和文档。`data/`、`*.pcap`、`*.zst`、`*.npz`、`*.parquet` 全在 .gitignore 里，保持这样
+## 难在哪 —— 以及我们做了什么
 
-完整规则、数据地图、每一层的过关检查都在 [AGENTS.md](AGENTS.md)（英文，动任何东西之前先读，人和 AI 智能体一样）。
+| 问题 | 我们的回答 | 在哪 |
+|---|---|---|
+| **CME MDP 3.0 原始抓包**：zstd 压缩的 pcap，≈388 GB/天，SBE 编码，每 10 分钟文件混装 7 条通道，只有 Feed A | **numba 解码器**一遍完成成帧、过滤、抽取——140 万包/秒，加通道过滤 520 万——只留下我们研究的合约 | [`src/mdp3/extract.py`](src/mdp3/extract.py)、[`schema.py`](src/mdp3/schema.py) |
+| **增量流建出来的簿不能盲信**：丢包（没有 Feed B）、每次 Delete 后档位移动、每晚复位 | **按交易所规则建簿**（档位移动、隐含 vs 本体、ChannelReset / BookReset / 快照恢复、按合约追踪 `RptSeq`），**报告覆盖率**而不是假装簿是完整的 | [`src/mdp3/book.py`](src/mdp3/book.py) |
+| **"时段"不是写死的 UTC 小时**：样本跨两次夏令时切换 | 按 Tokyo / London / New York **本地现金市场时间**打时段标签，外加 Globex 维护停盘标记 | [`src/mdp3/sessions.py`](src/mdp3/sessions.py) |
+| **教授的标准**：可靠、可重复、版本控制的数据处理；每个数字可追溯 | 每层一条命令、确定性输出、18 个不需要数据的测试、人和 AI 智能体都遵守的 [`AGENTS.md`](AGENTS.md) | [`src/pipeline/`](src/pipeline/)、[`tests/`](tests/)、[`AGENTS.md`](AGENTS.md) |
+
+```mermaid
+flowchart LR
+    A["/db_pcaps/glbx_pcaps/*.pcap.zst<br/>Feed A · 7 通道 · 388 GB/天"] -->|inventory| B["文件里的通道与模板"]
+    A -->|extract · numba| C["entries/*.npz<br/>只留目标合约"]
+    C -->|建簿 · 带覆盖率| D["盘口事件流<br/>+ 不可信区间"]
+    D -->|5 分钟桶| E["buckets/*.parquet<br/>价差 · 深度 · 不平衡 · RV · 成交量 · 时段"]
+    E --> F["分析与图<br/>（流动性时钟）"] --> G["report & slides"]
+```
+
+<details>
+<summary><b>底层长什么样</b>：一个 CME MDP 3.0 包的结构（schema id 1, v13）—— 点开</summary>
+
+```
+pcap 记录 ──▶ Ethernet(14) ──▶ IPv4 ──▶ UDP(8) ──▶ MDP 3.0 包
+                                                ┌─ 包头 12 B：MsgSeqNum u32 | SendingTime u64（纳秒）
+                                                ├─ 消息 1：MsgSize u16 · SBE 头 8 B（blockLength, templateId, schemaId, version）· 正文
+                                                │    模板 46  MDIncrementalRefreshBook46   根块 11 B + 组 NoMDEntries（每条目 32 B：
+                                                │             价 · 量 · SecurityID · RptSeq · NumberOfOrders · MDPriceLevel · 动作 · 类型）
+                                                │    模板 48  MDIncrementalRefreshTradeSummary48（按价聚合的成交）
+                                                │    模板 4   ChannelReset4（ApplID = 通道号）· 模板 30 SecurityStatus30 · 模板 52 SnapshotFullRefresh52
+                                                └─ 消息 2 …
+```
+通道 = UDP 目的端口 − 14000。价格是 int64 尾数、指数恒为 −9。字段偏移从 CME 官方 `templates_FixBinary.xml` 推导，不手写。
+</details>
+
+## 数据（只读，在实验室 VM 上）
+
+2025-02-01 → 04-30，特意覆盖 2/28（泽连斯基访美）和 4/2（"Liberation Day"）两个压力窗口。
+
+| 通道 | 端口 | 上面交易什么 | 状态 |
+|---|---|---|---|
+| **310** | 14310 | E-mini S&P 500（ES、MES） | ES = SecurityID 5002，两天价格核验 |
+| **382** | 14382 | NYMEX 原油及成品油：CL、HO、RB、BZ | 在抓包里；CL 的 ID 待确认 |
+| **344** | 14344 | CBOT 国债：ZF、ZN、ZB、UB | ZF = 42002219 |
+| **318** | 14318 | 除 ES 外的股指期货：NQ、YM、RTY、MES、比特币、日经 | NQ / YM / BTC 价格核验 |
+| 312 / 341 | 14312 / 14341 | SOFR 短利率 / CBOT 农产品期权 | 有，不研究 |
+| 386 / 360 | — | 天然气 / COMEX 金属 | **没录** |
+
+范围（12/1 计划冻结）：**ES、CL、一个利率合约当 Bund 替身**，描述性研究，不找 alpha。
+完整地图、SecurityID 和注意事项：[`AGENTS.md §2`](AGENTS.md#2-map)（英文）。
+
+## 时间线
+
+| 日期 | 发生了什么 |
+|---|---|
+| 10/16 | 第一次组会——方向定了：session-level liquidity clocks，期货，"不找 alpha" |
+| 10/27 | 四人到齐，交换能力文档，分工定下 |
+| 11/10 | 带数据安全防线的仓库；VM 访问路径打通；课堂红线 |
+| 12/1 | 期末周计划；**原始格式解码成功**（MDP 3.0 v13，MBPO 10 档 + MBO）；通道图；**管线 0–3 层建成并测试**；AGENTS.md；双语文档 |
+
+## 状态与路线
+
+- ✅ **已完成** —— VM 访问 · 格式与通道图 · 解码器 · 建簿 · 5 分钟指标 · 时段标签 · 18 个测试 · 运行手册
+- ⏳ **本周** —— VM 上第一次跑（`scripts/vm_setup.sh` → inventory → 计时试点）· 确认 CL / ZN 的 SecurityID · 1 合约 × 1 个交易日端到端 · 全量抽取
+- ⏳ **下一步** —— 在桶 Parquet 上做分析（Mohak）：时段对比、价差是在波动率上升之前还是之后变宽、每张合约的流动性时钟图、日间稳定性 · report & slides
+- 📅 组长 sit-rep ≈ 12/4 · 期末考 12/8 · 展示 ≈ 12/17–18
+
+## 团队
+
+| | 分工 |
+|---|---|
+| **Mohak Tejas Doshi**（组长） | 管道负责人 · 分析 · report 与最终决策 · 对教授 |
+| **Jeff —— 李佳锋** | 数据与 VM · 解码器、建簿、批量抽取 · 仓库 |
+| **Yicheng Yang** | 用原始报单独立核查数字 |
+| **Winston —— 王子** | 图和 report 的金融审稿 |
+
+分工详情与会议纪要模板：[`docs/team.zh-CN.md`](docs/team.zh-CN.md)。
+
+## 仓库规则（精简版——全文见 [AGENTS.md](AGENTS.md)）
+
+1. **绝不 commit 行情数据或捐赠/供应商软件**（教授原话："FBI could show up at the door"）。万一发生，不要 force-push，直接告诉教授。
+2. **报告里的每个数字都能由这里的脚本重新生成。** 不许手改表格或图。
+3. 代码靠 `git pull` 上 VM；不绕 Guacamole；产出放 `/student_work/<netid>/`。
 
 ## 快速开始
 
@@ -24,34 +102,17 @@ pip install -r requirements.txt numba zstandard
 python -m pytest tests -q                               # 18 个测试，不需要任何数据文件
 ```
 
-实验室 VM 上改用 [scripts/vm_setup.sh](scripts/vm_setup.sh)（把 `HOME`、venv、clone 都放在 `/student_work/<netid>/`，因为 `/home` 满了）。之后的运行手册在 [docs/pipeline.zh-CN.md](docs/pipeline.zh-CN.md)。
-
-## 目录结构
+然后照 [`docs/pipeline.zh-CN.md`](docs/pipeline.zh-CN.md) 走（VM 上从 [`scripts/vm_setup.sh`](scripts/vm_setup.sh) 开始）。
 
 ```
-├── AGENTS.md          # 行为守则：红线、地图、分层、智能体规则、状态
-├── src/mdp3/          # CME MDP 3.0 解码器（numba）、MBP 建簿、5 分钟桶指标、时段标签
-├── src/pipeline/      # 命令行：inventory · extract_file · build_buckets · run_all
-├── scripts/           # 一次性脚本（vm_setup.sh 等）
-├── notebooks/         # 探索性分析（提交前清输出）
-├── docs/              # 管道运行手册、分工、会议纪要、checkpoint
-├── tests/             # pytest，只用合成数据
-└── data/              # 本地占位目录，已 gitignore，永远不进仓库
+├── AGENTS.md          行为守则：红线、地图、分层、智能体规则、状态（英文）
+├── src/mdp3/          CME MDP 3.0 解码器（numba）、MBP 建簿、5 分钟指标、时段标签
+├── src/pipeline/      命令行：inventory · extract_file · build_buckets · run_all
+├── scripts/           一次性脚本（vm_setup.sh 等）
+├── notebooks/         探索性分析（第 4 层）
+├── docs/              管道运行手册、分工、会议纪要、checkpoint
+├── tests/             pytest，只用合成数据
+└── data/              本地占位目录，已 gitignore，永远不进仓库
 ```
 
-双语约定：英文文件是事实源，`*.zh-CN.md` 是给中文读者的镜像。改了英文记得同步镜像，或者在 PR 里说明镜像滞后。
-
-## 数据
-
-- CME Globex 原始 pcap（`dc3-glbx-a-*.pcap.zst`，2025-02-01 → 04-30，每文件 7 条通道的 Feed A，≈388 GB/天）在实验室 VM 的 `/db_pcaps/glbx_pcaps/`，只读、永不下载。NASDAQ ITCH 和 IEX DEEP 在同一台 VM 上，本项目不用。
-- 管道产出（`entries/*.npz`、`buckets/*.parquet`、`coverage.json`）全部写到 `/student_work/<netid>/`。
-- 合约与 SecurityID 见 [AGENTS.md §2](AGENTS.md#2-map)；CL 和 ZN 的 ID 还没定。
-
-## 每周节奏（教授要求）
-
-- **周二晚** checkpoint #1（组长发教授）· **周五/六/日早** checkpoint #2 · 每 **3.5 天**一次全组 check-in
-- 组会必须录制，组长写纪要（谁做了什么 / 接下来 3.5 天做什么）——模板在 [docs/team.zh-CN.md](docs/team.zh-CN.md)
-
-## 管道一句话
-
-`pcap.zst → extract（numba，140–500 万包/秒）→ entries/*.npz → MBP 建簿（带覆盖率）→ 5 分钟桶（价差 / 深度 / 不平衡 / RV / 成交量 / 时段标签）→ Parquet → 分析 → report`。0–3 层已完成并测试，4–5 层（分析、report）是下一步。从 [docs/pipeline.zh-CN.md](docs/pipeline.zh-CN.md) 开始。
+双语约定：英文文件是事实源，`*.zh-CN.md` 是给中文读者的镜像。

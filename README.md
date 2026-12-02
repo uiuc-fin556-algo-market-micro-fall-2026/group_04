@@ -1,20 +1,100 @@
-# FIN 556 Team Project — Session-Level Liquidity Clocks
+# Liquidity Clocks — CME Globex futures, from raw exchange pcap to the report
 
 **English** | [简体中文](README.zh-CN.md)
 
-> Group 4 · how liquidity (bid-ask spread, depth at the best prices, order-book imbalance, realised volatility)
-> moves across the Asian, European and US sessions for CME Globex futures. Descriptive research, not a strategy.
-> Data: CME Globex MDP 3.0 pcaps on the lab VM (read-only) · Python 3.10+ · check-ins Tue night + weekend.
+> FIN 556 (Algorithmic Market Microstructure, Prof. David Lariviere) · Group 4
+> **How does liquidity move around the clock?** We measure bid-ask spread, depth at the best prices, order-book
+> imbalance and realised volatility of CME Globex futures across the Asian, European and US sessions — starting from
+> the exchange's raw multicast captures, with every number in the report regenerable from this repo.
 
-## 🔴 Red lines (Prof. Lariviere, 11/10 and 11/17 — non-negotiable)
+[![pipeline: MDP 3.0 pcap → order book → 5-minute buckets](https://img.shields.io/badge/pipeline-pcap%20%E2%86%92%20book%20%E2%86%92%20buckets-blue)](docs/pipeline.md)
+[![tests](https://img.shields.io/badge/tests-18%20passing%2C%20no%20data%20needed-brightgreen)](tests/)
+[![decoder](https://img.shields.io/badge/decoder-1.4%E2%80%935.2%20M%20pkt%2Fs%20(numba)-orange)](src/mdp3/extract.py)
+[![language](https://img.shields.io/badge/docs-EN%20%2B%20%E4%B8%AD%E6%96%87-informational)](README.zh-CN.md)
 
-1. **Never commit market data or donated/vendor software.** "The FBI could show up at the door" — it has happened.
-2. **Every number in the report is regenerable from a script in this repo.** No hand-edited tables or figures.
-3. If data does slip in, deleting and force-pushing does **not** help (history keeps it) — tell the professor immediately so it can be purged.
-4. **No reverse tunnels around Guacamole.** Work on the VM happens on the VM; code gets there by `git pull`.
-5. Keep the repo small: code and docs only. `data/`, `*.pcap`, `*.zst`, `*.npz`, `*.parquet` are gitignored and stay that way.
+## What makes it hard — and what we built
 
-The full rules, the data map and the layer-by-layer checks are in [AGENTS.md](AGENTS.md) — read it before touching anything (humans and coding agents alike).
+| The problem | Our answer | Where |
+|---|---|---|
+| **Raw CME MDP 3.0 captures**: zstd-compressed pcap, ≈388 GB/day, SBE-encoded, 7 channels multiplexed in every 10-minute file, Feed A only | A **numba decoder** that frames, filters and extracts in one pass — 1.4 M packets/s, 5.2 M with a channel filter — and keeps only the instruments we study | [`src/mdp3/extract.py`](src/mdp3/extract.py), [`schema.py`](src/mdp3/schema.py) |
+| **You cannot trust a book built from increments**: packets go missing (no Feed B), levels shift after every delete, resets happen nightly | A **book replayer with the exchange's rules** (level shifts, implied vs outright, ChannelReset / BookReset / snapshot recovery, per-instrument `RptSeq` tracking) that **reports coverage** instead of pretending the book is whole | [`src/mdp3/book.py`](src/mdp3/book.py) |
+| **"Sessions" are not fixed UTC hours**: the sample spans two DST switches | Session labels in Tokyo / London / New York **local cash-market time**, plus the Globex maintenance halt | [`src/mdp3/sessions.py`](src/mdp3/sessions.py) |
+| **The professor's bar**: reliable, repeatable, version-controlled data processing; every number traceable | One command per layer, deterministic outputs, 18 tests that need no data, and an [`AGENTS.md`](AGENTS.md) that humans and coding agents both follow | [`src/pipeline/`](src/pipeline/), [`tests/`](tests/), [`AGENTS.md`](AGENTS.md) |
+
+```mermaid
+flowchart LR
+    A["/db_pcaps/glbx_pcaps/*.pcap.zst<br/>Feed A · 7 channels · 388 GB/day"] -->|inventory| B["channels & templates<br/>in a file"]
+    A -->|extract · numba| C["entries/*.npz<br/>only the contracts we study"]
+    C -->|book replay · coverage-aware| D["top-of-book events<br/>+ invalid intervals"]
+    D -->|5-min buckets| E["buckets/*.parquet<br/>spread · depth · imbalance · RV · volume · session"]
+    E --> F["analysis & figures<br/>(liquidity clocks)"] --> G["report & slides"]
+```
+
+<details>
+<summary><b>Under the hood</b>: what one CME MDP 3.0 packet looks like (schema id 1, v13) — click to expand</summary>
+
+```
+pcap record ──▶ Ethernet(14) ──▶ IPv4 ──▶ UDP(8) ──▶ MDP 3.0 packet
+                                                  ┌─ Packet header 12 B: MsgSeqNum u32 | SendingTime u64 (ns)
+                                                  ├─ message 1: MsgSize u16 · SBE header 8 B (blockLength, templateId, schemaId, version) · body
+                                                  │    template 46  MDIncrementalRefreshBook46   root 11 B + group NoMDEntries (32 B/entry:
+                                                  │                 price · size · SecurityID · RptSeq · NumberOfOrders · MDPriceLevel · action · type)
+                                                  │    template 48  MDIncrementalRefreshTradeSummary48  (trades aggregated by price)
+                                                  │    template 4   ChannelReset4 (ApplID = channel) · template 30 SecurityStatus30 · template 52 SnapshotFullRefresh52
+                                                  └─ message 2 …
+```
+Channel = UDP destination port − 14000. Prices are int64 mantissas with a constant −9 exponent. Field offsets are
+derived from CME's official `templates_FixBinary.xml`, never hand-typed.
+</details>
+
+## The data (read-only, on the lab VM)
+
+Feb 1 – Apr 30 2025, deliberately covering the Feb-28 (Zelensky visit) and Apr-2 ("Liberation Day") stress windows.
+
+| Channel | Port | What trades there | Status |
+|---|---|---|---|
+| **310** | 14310 | E-mini S&P 500 (ES, MES) | ES = SecurityID 5002, price-checked on two days |
+| **382** | 14382 | NYMEX crude & refined: CL, HO, RB, BZ | in the capture; CL ID to confirm |
+| **344** | 14344 | CBOT Treasuries: ZF, ZN, ZB, UB | ZF = 42002219 |
+| **318** | 14318 | equity futures ex-ES: NQ, YM, RTY, MES, Bitcoin, Nikkei | NQ / YM / BTC price-checked |
+| 312 / 341 | 14312 / 14341 | SOFR & short rates / CBOT ag options | present, not studied |
+| 386 / 360 | — | natural gas / COMEX metals | **not captured** |
+
+Scope (frozen in the Dec-1 plan): **ES, CL and one rates contract as the Bund stand-in**, descriptive research, no alpha.
+Full map, SecurityIDs and caveats: [`AGENTS.md §2`](AGENTS.md#2-map).
+
+## Timeline
+
+| Date | What happened |
+|---|---|
+| Oct 16 | first meeting — idea fixed: session-level liquidity clocks, futures, "not seeking alpha" |
+| Oct 27 | team complete (4/4), capability docs exchanged, lanes agreed |
+| Nov 10 | repo with data-safety guards; VM access path established; red lines from class |
+| Dec 1 | final-week plan; **raw format decoded** (MDP 3.0 v13, MBPO 10 levels + MBO); channels mapped; **layers 0–3 of the pipeline built and tested**; AGENTS.md; bilingual docs |
+
+## Status & roadmap
+
+- ✅ **Done** — VM access · format & channel map · decoder · book replay · 5-minute metrics · session labels · 18 tests · runbook
+- ⏳ **This week** — first VM run (`scripts/vm_setup.sh` → inventory → timed pilot) · confirm CL / ZN SecurityIDs · one contract × one trading day end-to-end · full extraction
+- ⏳ **Next** — analysis on the bucket Parquet (Mohak): session comparisons, does the spread widen before or after volatility rises, the liquidity-clock figure per contract, day-to-day stability · report & slides
+- 📅 team-lead sit-rep ~Dec 4 · final exam Dec 8 · presentations ~Dec 17–18
+
+## Team
+
+| | Lane |
+|---|---|
+| **Mohak Tejas Doshi** (lead) | pipeline owner · analysis · report & final decisions · interface to the professor |
+| **Jeff — Jiafeng Li** | data & VM · decoder, book replay, batch extraction · repo |
+| **Yicheng Yang** | independent check of the numbers against raw messages |
+| **Winston — Zi Wang** | finance review of figures and report |
+
+Roles and meeting-minutes template: [`docs/team.md`](docs/team.md).
+
+## Rules of the repo (short version — full text in [AGENTS.md](AGENTS.md))
+
+1. **Never commit market data or donated/vendor software** (professor: "the FBI could show up at the door"). If it happens, do not force-push — tell the professor.
+2. **Every number in the report is regenerable from a script here.** No hand-edited tables or figures.
+3. Code reaches the VM by `git pull`; no tunnels around Guacamole; outputs live in `/student_work/<netid>/`.
 
 ## Quick start
 
@@ -25,40 +105,17 @@ pip install -r requirements.txt numba zstandard
 python -m pytest tests -q                               # 18 tests, no data files needed
 ```
 
-On the lab VM use [scripts/vm_setup.sh](scripts/vm_setup.sh) instead (it puts `HOME`, the venv and the clone under
-`/student_work/<netid>/`, because `/home` is full). The runbook for everything after that is [docs/pipeline.md](docs/pipeline.md).
-
-## Layout
+Then follow [`docs/pipeline.md`](docs/pipeline.md) (on the VM, start with [`scripts/vm_setup.sh`](scripts/vm_setup.sh)).
 
 ```
-├── AGENTS.md          # rules of the road: red lines, map, layers, agent behaviour, status
-├── src/mdp3/          # CME MDP 3.0 decoder (numba), MBP book replay, 5-min metrics, session labels
-├── src/pipeline/      # command line: inventory · extract_file · build_buckets · run_all
-├── scripts/           # one-off scripts (vm_setup.sh, ...)
-├── notebooks/         # exploratory analysis (clear outputs before committing)
-├── docs/              # pipeline runbook, team roles, meeting minutes, checkpoints
-├── tests/             # pytest, synthetic data only
-└── data/              # local, gitignored placeholder — nothing in here is ever committed
+├── AGENTS.md          rules of the road: red lines, map, layers, agent behaviour, status
+├── src/mdp3/          CME MDP 3.0 decoder (numba), MBP book replay, 5-min metrics, session labels
+├── src/pipeline/      command line: inventory · extract_file · build_buckets · run_all
+├── scripts/           one-off scripts (vm_setup.sh, ...)
+├── notebooks/         exploratory analysis (layer 4)
+├── docs/              pipeline runbook, team roles, meeting minutes, checkpoints
+├── tests/             pytest, synthetic data only
+└── data/              local, gitignored — nothing in here is ever committed
 ```
 
-Bilingual docs: English files are the source of truth; `*.zh-CN.md` are mirrors for Chinese readers. Update both, or
-say in the PR that the mirror lags.
-
-## Data
-
-- Raw CME Globex pcaps (`dc3-glbx-a-*.pcap.zst`, Feb 1 – Apr 30 2025, 7 channels of Feed A per file, ≈388 GB/day)
-  live on the lab VM at `/db_pcaps/glbx_pcaps/` — read-only, never downloaded. NASDAQ ITCH and IEX DEEP are on the same
-  VM but not used by this project.
-- Everything the pipeline produces (entries `.npz`, bucket `.parquet`, coverage `.json`) goes to `/student_work/<netid>/`.
-- Contracts and their SecurityIDs are listed in [AGENTS.md §2](AGENTS.md#2-map); IDs for CL and ZN are still open.
-
-## Weekly cadence (professor's requirement)
-
-- **Tuesday night**: checkpoint #1 (team lead → professor) · **Fri/Sat/Sun morning**: checkpoint #2 · full-team check-in every 3.5 days.
-- Meetings are recorded; the team lead writes minutes (who did what / next 3.5 days) — template in [docs/team.md](docs/team.md).
-
-## Pipeline in one line
-
-`pcap.zst → extract (numba, 1.4–5 M pkt/s) → entries/*.npz → MBP book replay (coverage-aware) → 5-minute buckets
-(spread, depth, imbalance, RV, volume, session labels) → Parquet → analysis → report`. Layers 0–3 are done and
-tested; layers 4–5 (analysis, report) are next. Start at [docs/pipeline.md](docs/pipeline.md).
+Bilingual docs: English files are the source of truth; `*.zh-CN.md` are mirrors for Chinese readers.
