@@ -8,7 +8,8 @@
 > the exchange's raw multicast captures, with every number in the report regenerable from this repo.
 
 [![pipeline: MDP 3.0 pcap → order book → 5-minute buckets](https://img.shields.io/badge/pipeline-pcap%20%E2%86%92%20book%20%E2%86%92%20buckets-blue)](docs/pipeline.md)
-[![tests](https://img.shields.io/badge/tests-18%20passing%2C%20no%20data%20needed-brightgreen)](tests/)
+[![tests](https://img.shields.io/badge/tests-23%20passing%2C%20no%20data%20needed-brightgreen)](tests/)
+[![CI](https://github.com/FIN-556-Group4/fin556-team-project/actions/workflows/ci.yml/badge.svg)](https://github.com/FIN-556-Group4/fin556-team-project/actions/workflows/ci.yml)
 [![decoder](https://img.shields.io/badge/decoder-1.4%E2%80%935.2%20M%20pkt%2Fs%20(numba)-orange)](src/mdp3/extract.py)
 [![language](https://img.shields.io/badge/docs-EN%20%2B%20%E4%B8%AD%E6%96%87-informational)](README.zh-CN.md)
 
@@ -19,7 +20,7 @@
 | **Raw CME MDP 3.0 captures**: zstd-compressed pcap, ≈388 GB/day, SBE-encoded, 7 channels multiplexed in every 10-minute file, Feed A only | A **numba decoder** that frames, filters and extracts in one pass — 1.4 M packets/s, 5.2 M with a channel filter — and keeps only the instruments we study | [`src/mdp3/extract.py`](src/mdp3/extract.py), [`schema.py`](src/mdp3/schema.py) |
 | **You cannot trust a book built from increments**: packets go missing (no Feed B), levels shift after every delete, resets happen nightly | A **book replayer with the exchange's rules** (level shifts, implied vs outright, ChannelReset / BookReset / snapshot recovery, per-instrument `RptSeq` tracking) that **reports coverage** instead of pretending the book is whole | [`src/mdp3/book.py`](src/mdp3/book.py) |
 | **"Sessions" are not fixed UTC hours**: the sample spans two DST switches | Session labels in Tokyo / London / New York **local cash-market time**, plus the Globex maintenance halt | [`src/mdp3/sessions.py`](src/mdp3/sessions.py) |
-| **The professor's bar**: reliable, repeatable, version-controlled data processing; every number traceable | One command per layer, deterministic outputs, 18 tests that need no data, and an [`AGENTS.md`](AGENTS.md) that humans and coding agents both follow | [`src/pipeline/`](src/pipeline/), [`tests/`](tests/), [`AGENTS.md`](AGENTS.md) |
+| **The professor's bar**: reliable, repeatable, version-controlled data processing; every number traceable | One command per layer, deterministic outputs, a test-suite that needs no data (run by CI on every push), and an [`AGENTS.md`](AGENTS.md) that humans and coding agents both follow | [`src/pipeline/`](src/pipeline/), [`tests/`](tests/), [`AGENTS.md`](AGENTS.md) |
 
 ```mermaid
 flowchart LR
@@ -74,7 +75,7 @@ Full map, SecurityIDs and caveats: [`AGENTS.md §2`](AGENTS.md#2-map).
 
 ## Status & roadmap
 
-- ✅ **Done** — VM access · format & channel map · decoder · book replay · 5-minute metrics · session labels · 18 tests · runbook
+- ✅ **Done** — VM access · format & channel map · decoder · book replay · 5-minute metrics · session labels · sanity-check script · analysis starter (clock figure + notebook skeleton) · tests + CI + data guard · runbook · decisions log · AGENTS.md · bilingual docs
 - ⏳ **This week** — first VM run (`scripts/vm_setup.sh` → inventory → timed pilot) · confirm CL / ZN SecurityIDs · one contract × one trading day end-to-end · full extraction
 - ⏳ **Next** — analysis on the bucket Parquet (Mohak): session comparisons, does the spread widen before or after volatility rises, the liquidity-clock figure per contract, day-to-day stability · report & slides
 - 📅 team-lead sit-rep ~Dec 4 · final exam Dec 8 · presentations ~Dec 17–18
@@ -102,8 +103,12 @@ Roles and meeting-minutes template: [`docs/team.md`](docs/team.md).
 git clone git@github.com:FIN-556-Group4/fin556-team-project.git && cd fin556-team-project
 python3 -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -r requirements.txt numba zstandard
-python -m pytest tests -q                               # 18 tests, no data files needed
+python -m pytest tests -q                               # tests, no data files needed
+git config core.hooksPath .githooks                     # pre-commit: refuse data-like files (red line 1)
 ```
+
+CI (`.github/workflows/ci.yml`) runs the tests and the data guard on every push and PR; after the bucket Parquet exists,
+`python scripts/sanity_check.py --parquet <files>` runs the plan's sanity checks in one go.
 
 Then follow [`docs/pipeline.md`](docs/pipeline.md) (on the VM, start with [`scripts/vm_setup.sh`](scripts/vm_setup.sh)).
 
@@ -111,9 +116,12 @@ Then follow [`docs/pipeline.md`](docs/pipeline.md) (on the VM, start with [`scri
 ├── AGENTS.md          rules of the road: red lines, map, layers, agent behaviour, status
 ├── src/mdp3/          CME MDP 3.0 decoder (numba), MBP book replay, 5-min metrics, session labels
 ├── src/pipeline/      command line: inventory · extract_file · build_buckets · run_all
-├── scripts/           one-off scripts (vm_setup.sh, ...)
-├── notebooks/         exploratory analysis (layer 4)
-├── docs/              pipeline runbook, team roles, meeting minutes, checkpoints
+├── src/analysis/      liquidity-clock figure + session means (layer 4 starter)
+├── notebooks/         01_liquidity_clocks.py — analysis starter with TODOs (percent script)
+├── scripts/           vm_setup.sh · check_no_data.py (data guard) · sanity_check.py
+├── .githooks/         pre-commit that runs the data guard (enable: git config core.hooksPath .githooks)
+├── .github/workflows/ CI: tests + data guard on every push / PR
+├── docs/              pipeline runbook, decisions log, team roles, meeting minutes
 ├── tests/             pytest, synthetic data only
 └── data/              local, gitignored — nothing in here is ever committed
 ```

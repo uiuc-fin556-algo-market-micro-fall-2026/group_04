@@ -14,7 +14,7 @@ Definitions (spread and depth use outright levels only; implied entries never en
     rv_bp             sqrt(sum of squared log mid returns between consecutive valid events in the bucket) * 1e4
     volume, trades    from MDIncrementalRefreshTradeSummary48 entries
 Sanity checks the plan asks for (spreads never negative, open volume > lunch, rerun = same result) are
-asserted on real output by tests/test_metrics.py on synthetic data and by scripts/sanity_check.py on
+asserted on real output by tests/test_metrics_sessions.py on synthetic data and by scripts/sanity_check.py on
 Parquet output.
 """
 from __future__ import annotations

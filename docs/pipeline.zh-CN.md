@@ -23,7 +23,7 @@ W=/student_work/jiafeng4
 cd $W && git pull                      # 仓库已经 clone 的话（见 scripts/vm_setup.sh 第一次怎么做）
 ./venv/bin/pip install -q numba zstandard   # numba 自带 LLVM；zstandard 可选（没有就走 `zstd -dc` 子进程）
 ./venv/bin/python -c "from src.mdp3 import have_numba; print('numba', have_numba())"
-./venv/bin/python -m pytest tests -q   # 18 个测试，不需要任何数据文件
+./venv/bin/python -m pytest tests -q   # 全部测试，不需要任何数据文件
 ```
 
 ## 2. 第一小时：体检 + 试点 + 计时
@@ -86,6 +86,13 @@ sid 会被回收（2025 年的 42003617 现在是别的合约），**不要用�
 | level_mismatch = 0 | `*.coverage.json`，>0 说明偏移或簿逻辑有问题 |
 | 成交量：开盘 > 午盘 | 在 Parquet 上：`df.groupby('session_name')['volume'].mean()` |
 | 成交量对账 | T48 的 `volume` 按 UTC 日求和 vs CME 公开日成交量（同一合约） |
+
+硬检查一条命令（桶文件出来之后）：
+
+```bash
+$V scripts/sanity_check.py --parquet $W/buckets/*.parquet                   # 范围、level_mismatch、开盘 vs 午盘、覆盖率
+$V scripts/sanity_check.py --parquet $W/buckets/ESH5_20250203.parquet --compare /path/to/rerun.parquet   # 重跑一致性
+```
 
 ## 7. 文件
 

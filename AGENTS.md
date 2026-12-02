@@ -68,6 +68,11 @@ stripped (no pandas, no `xml.etree`) — always use the venv.
 `/student_work/jiafeng4/.ssh` (because `~/.ssh` cannot be written), clones into `/student_work/jiafeng4/repo`, and
 installs the venv. Everyone else: `pip install -r requirements.txt numba zstandard` and `python -m pytest tests -q`.
 
+Red line 1 is enforced by machinery, not memory: `.gitignore` blocks data files, `scripts/check_no_data.py` refuses
+data-like or > 5 MB files (run by the pre-commit hook and by CI), and CI runs the test-suite on every push and PR.
+Enable the hook once per clone: `git config core.hooksPath .githooks`. Key engineering decisions and their reasons are
+recorded in `docs/decisions.md`.
+
 ## 3. Layers (each one is a command; each one has a check)
 
 | Layer | Code | In → Out | Check before moving on |
@@ -76,8 +81,11 @@ installs the venv. Everyone else: `pip install -r requirements.txt numba zstanda
 | 1 extract | `src/mdp3/extract.py` (numba), `src/pipeline/extract_file.py`, `run_all extract` | pcap(.zst) → `entries/*.npz` with the target SecurityIDs' book/trade/reset/status/snapshot rows + channel gaps | `*.json` shows `book > 0`, `dropped = 0`, MB/s recorded |
 | 2 book | `src/mdp3/book.py` | entries (time-ordered across files) → top-of-book events + coverage | `level_mismatch == 0`; invalid intervals only before the daily reset |
 | 3 metrics | `src/mdp3/metrics.py`, `sessions.py`, `src/pipeline/build_buckets.py`, `run_all build` | events + trades → 5-minute UTC buckets: time-weighted spread (ticks/bp), depth L1/L5, imbalance, quote RV, volume; session labels (Tokyo/London/NY local time) | spreads never negative; volume at the US open > lunch; same input → identical Parquet |
-| 4 analysis | `src/analysis/` (Mohak, to come) | buckets → session comparisons, lead/lag of spread vs volatility, liquidity-clock figures, day-to-day stability | notebook runs top-to-bottom in a clean env |
-| 5 report | `docs/report/` (Mohak, to come) | figures + tables → report | every number traceable to layer 3/4 output files |
+| 4 analysis | `src/analysis/liquidity_clock.py` (clock figure, session means), `notebooks/01_liquidity_clocks.py` (starter with TODOs) — Mohak fills in the statistics | buckets → session comparisons, lead/lag of spread vs volatility, liquidity-clock figures, day-to-day stability | notebook runs top-to-bottom in a clean env; every figure saved from a cell |
+| 5 report | `docs/report/` (Mohak, to come) | figures + tables → report | every number traceable to layer 3/4 output files; methods note from `docs/decisions.md` |
+
+After layer 3, run `python scripts/sanity_check.py --parquet <bucket files>` (hard checks: nothing negative, `level_mismatch == 0`,
+rerun identical with `--compare`; soft: open volume vs lunch, coverage).
 
 Rules that hold across layers: deterministic (no randomness, no wall-clock in outputs); feed a trading day **from its
 reset onward** (17:00 Chicago = 22:00/23:00 UTC on the previous calendar date — `run_all build` adds the warm-up files);
@@ -90,7 +98,7 @@ filter; decompression (~1.3 TB/day at ≈1.5 GB/s) is the real bottleneck. Full 
 
 ## 4. How an AI agent must behave here
 
-- **Run `python -m pytest tests -q` before every commit.** 18 tests, no data needed. A change that breaks them is not done.
+- **Run `python -m pytest tests -q` before every commit.** No data needed; CI runs it on every push and PR. A change that breaks the tests is not done.
 - **Never fabricate or "fix" data.** Pipeline outputs are written by pipeline code; if a number looks wrong, fix the
   code and rerun. Never edit a Parquet/npz/JSON by hand, never paste a result into the report without its command.
 - **Surprising claim → second method before telling the team.** "Contract X is not in the data" was wrong twice in one
@@ -107,7 +115,8 @@ filter; decompression (~1.3 TB/day at ≈1.5 GB/s) is the real bottleneck. Full 
 ## 5. Status (2026-12-01, end of day)
 
 Done: VM access verified; data layout and format decoded (MDP 3.0 v13, MBPO 10 levels + MBO); channels identified;
-layers 0–3 implemented and tested on `jeff/mdp3-pipeline`; VM setup script.
+layers 0–3 implemented and tested (merged to `main`, PR #1); sanity-check script; analysis starter (clock figure +
+notebook skeleton); CI + data guard; AGENTS.md; bilingual docs; decisions log.
 Next, in order: `scripts/vm_setup.sh` on the VM → `run_all inventory` on one file → timed `extract_file` on the
 15:00 UTC file → confirm CL and ZN SecurityIDs → one contract × one trading day end-to-end (`coverage.json` clean)
 → full extract for 3 contracts → hand Parquet paths to Mohak for layer 4. Team-lead sit-rep due ~Fri 12/4; final exam

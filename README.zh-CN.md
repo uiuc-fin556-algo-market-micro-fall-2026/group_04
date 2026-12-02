@@ -6,7 +6,8 @@
 > **流动性在一天里是怎么移动的？** 我们测量 CME Globex 期货的买卖价差、最优价位深度、订单簿不平衡和已实现波动率在亚洲 / 欧洲 / 美国三个时段的变化——从交易所的原始组播抓包开始，报告里的每个数字都能从本仓库重新生成。
 
 [![管线：MDP 3.0 pcap → 订单簿 → 5 分钟桶](https://img.shields.io/badge/管线-pcap%20%E2%86%92%20book%20%E2%86%92%20buckets-blue)](docs/pipeline.zh-CN.md)
-[![测试](https://img.shields.io/badge/测试-18%20个全绿%2C%20不需要数据-brightgreen)](tests/)
+[![测试](https://img.shields.io/badge/测试-23%20个全绿%2C%20不需要数据-brightgreen)](tests/)
+[![CI](https://github.com/FIN-556-Group4/fin556-team-project/actions/workflows/ci.yml/badge.svg)](https://github.com/FIN-556-Group4/fin556-team-project/actions/workflows/ci.yml)
 [![解码器](https://img.shields.io/badge/解码器-140%E2%80%93520%20万包%2F秒(numba)-orange)](src/mdp3/extract.py)
 [![语言](https://img.shields.io/badge/docs-EN%20%2B%20%E4%B8%AD%E6%96%87-informational)](README.md)
 
@@ -71,7 +72,7 @@ pcap 记录 ──▶ Ethernet(14) ──▶ IPv4 ──▶ UDP(8) ──▶ MDP
 
 ## 状态与路线
 
-- ✅ **已完成** —— VM 访问 · 格式与通道图 · 解码器 · 建簿 · 5 分钟指标 · 时段标签 · 18 个测试 · 运行手册
+- ✅ **已完成** —— VM 访问 · 格式与通道图 · 解码器 · 建簿 · 5 分钟指标 · 时段标签 · 合理性检查脚本 · 分析起点（时钟图 + notebook 骨架）· 测试 + CI + 数据防线 · 运行手册 · 决策记录 · AGENTS.md · 双语文档
 - ⏳ **本周** —— VM 上第一次跑（`scripts/vm_setup.sh` → inventory → 计时试点）· 确认 CL / ZN 的 SecurityID · 1 合约 × 1 个交易日端到端 · 全量抽取
 - ⏳ **下一步** —— 在桶 Parquet 上做分析（Mohak）：时段对比、价差是在波动率上升之前还是之后变宽、每张合约的流动性时钟图、日间稳定性 · report & slides
 - 📅 组长 sit-rep ≈ 12/4 · 期末考 12/8 · 展示 ≈ 12/17–18
@@ -99,8 +100,11 @@ pcap 记录 ──▶ Ethernet(14) ──▶ IPv4 ──▶ UDP(8) ──▶ MDP
 git clone git@github.com:FIN-556-Group4/fin556-team-project.git && cd fin556-team-project
 python3 -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -r requirements.txt numba zstandard
-python -m pytest tests -q                               # 18 个测试，不需要任何数据文件
+python -m pytest tests -q                               # 测试，不需要任何数据文件
+git config core.hooksPath .githooks                     # pre-commit：拒绝数据类文件（红线 1）
 ```
+
+CI（`.github/workflows/ci.yml`）在每次 push / PR 上跑测试和数据防线；桶 Parquet 出来之后，`python scripts/sanity_check.py --parquet <文件>` 一条命令跑完计划里的合理性检查。
 
 然后照 [`docs/pipeline.zh-CN.md`](docs/pipeline.zh-CN.md) 走（VM 上从 [`scripts/vm_setup.sh`](scripts/vm_setup.sh) 开始）。
 
@@ -108,9 +112,12 @@ python -m pytest tests -q                               # 18 个测试，不需�
 ├── AGENTS.md          行为守则：红线、地图、分层、智能体规则、状态（英文）
 ├── src/mdp3/          CME MDP 3.0 解码器（numba）、MBP 建簿、5 分钟指标、时段标签
 ├── src/pipeline/      命令行：inventory · extract_file · build_buckets · run_all
-├── scripts/           一次性脚本（vm_setup.sh 等）
-├── notebooks/         探索性分析（第 4 层）
-├── docs/              管道运行手册、分工、会议纪要、checkpoint
+├── src/analysis/      流动性时钟图 + 时段统计（第 4 层起点）
+├── notebooks/         01_liquidity_clocks.py —— 带TODO 的分析起点（百分号脚本）
+├── scripts/           vm_setup.sh · check_no_data.py（数据防线）· sanity_check.py
+├── .githooks/         跑数据防线的 pre-commit（开启：git config core.hooksPath .githooks）
+├── .github/workflows/ CI：每次 push / PR 跑测试 + 数据防线
+├── docs/              管道运行手册、决策记录、分工、会议纪要
 ├── tests/             pytest，只用合成数据
 └── data/              本地占位目录，已 gitignore，永远不进仓库
 ```

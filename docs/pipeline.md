@@ -30,7 +30,7 @@ W=/student_work/jiafeng4
 cd $W/repo && git pull                        # if the repo is already cloned (scripts/vm_setup.sh does it the first time)
 ./venv/bin/pip install -q numba zstandard     # numba ships its own LLVM; zstandard is optional (falls back to `zstd -dc`)
 $W/venv/bin/python -c "from src.mdp3 import have_numba; print('numba', have_numba())"
-$W/venv/bin/python -m pytest tests -q         # 18 tests, no data files needed
+$W/venv/bin/python -m pytest tests -q         # the test-suite, no data files needed
 ```
 
 ## 2. First hour: inspect, pilot, time
@@ -100,6 +100,13 @@ professor. Price fingerprints cross-checked against public settlement prices are
 | level_mismatch = 0 | `*.coverage.json`; > 0 means an offset or book-logic problem |
 | volume at the open > lunch | on the Parquet: `df.groupby('session_name')['volume'].mean()` |
 | volume reconciliation | daily sum of T48 `volume` vs CME's public daily volume for the same contract |
+
+All of the hard ones in one command, once buckets exist:
+
+```bash
+$V scripts/sanity_check.py --parquet $W/buckets/*.parquet                   # ranges, level_mismatch, open vs lunch, coverage
+$V scripts/sanity_check.py --parquet $W/buckets/ESH5_20250203.parquet --compare /path/to/rerun.parquet   # determinism
+```
 
 ## 7. Files
 

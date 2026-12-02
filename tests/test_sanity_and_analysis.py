@@ -1,0 +1,87 @@
+"""sanity_check.py and the analysis starter work on synthetic bucket output.
+
+Run: pytest tests/test_sanity_and_analysis.py -v
+"""
+import importlib.util
+import json
+import sys
+from pathlib import Path
+
+import matplotlib
+import numpy as np
+import pandas as pd
+
+matplotlib.use("Agg")
+from src.mdp3.book import EV, ReplayResult  # noqa: E402
+from src.mdp3.metrics import bucket_metrics  # noqa: E402
+from src.mdp3.sessions import label_sessions  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+T0 = int(pd.Timestamp("2025-02-03T15:00:00Z").value)  # 09:00 CST -> covers the US cash open, lunch and the reopen
+S = 1_000_000_000
+P = lambda x: int(round(x * 1e9))
+
+
+def _load_script(name):
+    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _make_buckets(tmp_path, symbol="ESH5", negative_spread=False) -> Path:
+    rows, trades = [], []
+    # 10:00 EST (15:00 UTC) -> 22:00 EST: covers the US cash open window, lunch, the 16:00 CT halt and the 17:00 CT reopen
+    for i in range(156):
+        t = T0 + i * 300 * S
+        ct = pd.Timestamp(t, tz="UTC").tz_convert("America/Chicago")
+        hm = ct.hour * 60 + ct.minute
+        vol = 500 if (570 <= hm < 600 or 1020 <= hm < 1050) else (50 if 690 <= hm < 750 else 200)
+        rows.append([t, t, 0, 1, P(6000.0), 10, 1, P(6000.25), 8, 1, 15, 8, 2, 2, P(6000.125), P(0.25)])
+        trades.append([t + 60 * S, P(6000.1), vol, 1])
+    ev = np.array(rows, dtype=np.int64)
+    res = ReplayResult(sid=5002, events=ev, trades=np.array(trades, dtype=np.int64), status=np.zeros((0, 2), np.int64), gaps=[],
+                       invalid=[])
+    df = bucket_metrics(res, T0, T0 + 156 * 300 * S, tick=0.25)
+    sess = label_sessions(df["bucket_start_ns"].to_numpy())
+    df["session_name"] = sess["session_name"].to_numpy()
+    df["symbol"] = symbol
+    if negative_spread:
+        # the metrics layer never emits a negative spread (ask <= bid events are dropped), so a negative value can only
+        # come from tampering / a bug downstream: inject one to prove the checker catches it
+        df.loc[df.index[10], "spread_ticks"] = -1.0
+    out = tmp_path / f"{symbol}_test.parquet"
+    df.to_parquet(out, index=False)
+    (tmp_path / f"{symbol}_test.coverage.json").write_text(json.dumps({"symbol": symbol, "events": len(ev), "gaps": 0,
+                                                                        "invalid_intervals": 0, "level_mismatch": 0}), encoding="utf-8")
+    return out
+
+
+def test_sanity_check_passes_and_catches_negative_spread(tmp_path, capsys):
+    sc = _load_script("sanity_check")
+    good = _make_buckets(tmp_path)
+    assert sc.main(["--parquet", str(good)]) == 0
+    out = capsys.readouterr().out
+    assert "all hard checks passed" in out and "us_cash_open_09:30" in out
+    bad = _make_buckets(tmp_path, symbol="BAD", negative_spread=True)
+    assert sc.main(["--parquet", str(bad)]) == 1
+    assert sc.main(["--parquet", str(good), "--compare", str(good)]) == 0
+
+
+def test_volume_profile_open_gt_lunch(tmp_path):
+    sc = _load_script("sanity_check")
+    good = _make_buckets(tmp_path)
+    prof = sc.volume_profile(pd.read_parquet(good))
+    assert prof.loc[0, "us_cash_open_09:30"] > prof.loc[0, "lunch_11:30"]
+    assert prof.loc[0, "globex_reopen_17:00"] > prof.loc[0, "lunch_11:30"]
+
+
+def test_liquidity_clock_figure_renders(tmp_path):
+    from src.analysis.liquidity_clock import liquidity_clock, session_means
+    good = _make_buckets(tmp_path)
+    df = pd.read_parquet(good)
+    fig = liquidity_clock(df, "spread_bp", smooth=1, save=str(tmp_path / "clock.png"))
+    assert (tmp_path / "clock.png").stat().st_size > 0
+    sm = session_means(df, "spread_bp")
+    assert {"us", "asia", "europe+us"} <= set(sm["session_name"])  # this synthetic day has no Europe-only stretch
+    matplotlib.pyplot.close("all")
