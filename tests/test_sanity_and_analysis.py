@@ -68,6 +68,19 @@ def test_sanity_check_passes_and_catches_negative_spread(tmp_path, capsys):
     assert sc.main(["--parquet", str(good), "--compare", str(good)]) == 0
 
 
+def test_sanity_check_fails_when_the_book_was_never_trusted(tmp_path, capsys):
+    """2026-12-05: a real trading day came out with events = 0 and coverage 0, and the checker still said
+    'all hard checks passed'. A file with no trusted book is a failure."""
+    sc = _load_script("sanity_check")
+    p = _make_buckets(tmp_path, symbol="COLD")
+    cov = p.with_name("COLD_test.coverage.json")
+    d = json.loads(cov.read_text(encoding="utf-8"))
+    d["events"] = 0
+    cov.write_text(json.dumps(d), encoding="utf-8")
+    assert sc.main(["--parquet", str(p)]) == 1
+    assert "events = 0" in capsys.readouterr().err
+
+
 def test_volume_profile_open_gt_lunch(tmp_path):
     sc = _load_script("sanity_check")
     good = _make_buckets(tmp_path)

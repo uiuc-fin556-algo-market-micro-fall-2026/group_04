@@ -6,6 +6,8 @@
 Hard checks (exit 1):
   * spreads, depths, volume, trades, rv never negative; imbalance in [-1, 1]; coverage in [0, 1]
   * level_mismatch == 0 in every coverage.json (a non-zero value means a decoder or book-logic bug)
+  * events > 0 in every coverage.json (a file whose book was never trusted is a failure, not a statistic: on
+    2026-12-05 a whole trading day came out with coverage 0 and this check did not exist yet)
   * with --compare: the two Parquet files and coverage JSONs are identical (same input -> same output)
 Soft checks (reported, never fail): volume at the opens vs lunch (the plan expects open > lunch; the
 US cash open and the Globex 17:00 CT reopen are looked at separately, in Chicago time), mean coverage.
@@ -55,18 +57,19 @@ def volume_profile(df: pd.DataFrame) -> pd.DataFrame:
     """Mean volume per bucket in the two 'opens' and at lunch, Chicago time, per symbol."""
     d = df.dropna(subset=["bucket_start_utc"]).copy()
     d["ct"] = pd.to_datetime(d["bucket_start_utc"], utc=True).dt.tz_convert(CHICAGO)
-    hm = d["ct"].dt.hour * 60 + d["ct"].dt.minute
+    if "coverage" in d:
+        d = d[d["coverage"] >= 0.5]  # untrusted buckets carry no volume anyway
+    d["hm"] = d["ct"].dt.hour * 60 + d["ct"].dt.minute
     windows = {
-        "globex_reopen_17:00": (hm >= 17 * 60) & (hm < 17 * 60 + 30),
-        "us_cash_open_09:30": (hm >= 9 * 60 + 30) & (hm < 10 * 60),
-        "lunch_11:30": (hm >= 11 * 60 + 30) & (hm < 12 * 60 + 30),
+        "globex_reopen_17:00": (17 * 60, 17 * 60 + 30),
+        "us_cash_open_09:30": (9 * 60 + 30, 10 * 60),
+        "lunch_11:30": (11 * 60 + 30, 12 * 60 + 30),
     }
     rows = []
     for sym, g in d.groupby("symbol"):
         r = {"symbol": sym}
-        g = g[g["coverage"] >= 0.5] if "coverage" in g else g  # untrusted buckets carry no volume anyway
-        for name, m in windows.items():
-            sub = g[m]
+        for name, (lo, hi) in windows.items():
+            sub = g[(g["hm"] >= lo) & (g["hm"] < hi)]
             r[name] = float(sub["volume"].mean()) if len(sub) else float("nan")
         rows.append(r)
     return pd.DataFrame(rows)
@@ -96,6 +99,10 @@ def main(argv=None) -> int:
         df, cov = load(p)
         frames.append(df)
         hard += [f"{p.name}: {m}" for m in check_ranges(df)]
+        if not cov:
+            hard.append(f"{p.name}: coverage.json missing")
+        elif not cov.get("events"):
+            hard.append(f"{p.name}: events = 0 in coverage.json - the book was never trusted (nothing to analyse)")
         if cov.get("level_mismatch", 0):
             hard.append(f"{p.name}: level_mismatch = {cov['level_mismatch']} (decoder/book bug)")
         soft.append(f"{p.name}: coverage mean {df['coverage'].mean():.3f}, events {cov.get('events')}, gaps {cov.get('gaps')}, "
