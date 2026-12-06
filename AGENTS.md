@@ -16,7 +16,7 @@
 4. **Disk discipline.** Raw pcaps are read-only on `/db_pcaps`; never copy them. `/home` has a 30 GB quota and is
    currently 100% full — work in `/student_work/<netid>/` (28 TB NFS). Point `HOME` there too (see `scripts/vm_setup.sh`).
    **2026-12-05:** `/student_work` was no longer mounted after that day's reboot (it is not in `/etc/fstab`; ask the
-   professor to remount it). Until it is back the pipeline runs from the RAM disk `/dev/shm/<netid>/` (63 GB, lost on
+   professor to remount it). Until it is back the pipeline runs from the RAM disk `/dev/shm/<netid>/` (on 12-05/06: `/dev/shm/jf`; 63 GB, lost on
    reboot; `scripts/run_day_by_day.sh` keeps one date at a time and resumes). That day `/home` had 15 GB free and no
    quota. Keep large outputs off both.
 5. **One repo is the source of truth.** Feature branches, pull requests to `main`, never overwrite someone else's work.
@@ -102,7 +102,7 @@ recorded in `docs/decisions.md`.
 |---|---|---|---|
 | 0 inventory | `src/pipeline/inventory.py`, `run_all inventory` | one pcap → channels, template counts, schema versions | 55 channels incl. 310/318/344/382/386/360/314; `other_ports` = {67, 10004}; channels + other_ports sum to `packets`; template 46 ≈ 84 %, 47 ≈ 15 % |
 | 1 extract | `src/mdp3/extract.py` (numba), `src/pipeline/extract_file.py`, `run_all extract` | pcap(.zst) → `entries/*.npz` with the target SecurityIDs' book/trade/reset/status/snapshot rows + channel gaps | `*.json` shows `book > 0`, `dropped = 0`, MB/s recorded |
-| 2 book | `src/mdp3/book.py` | entries (in capture order across files) → top-of-book events + coverage | `level_mismatch == 0`; invalid intervals only before the daily reset. With `--bootstrap learn` for captures without reset markers (D15, open): after the first 25–400 messages every level check agrees — 0 and 12 disagreements on ESH5 02-04 and 02-28 (`scripts/bootstrap_sensitivity.py`) |
+| 2 book | `src/mdp3/book.py` | entries (in capture order across files) → top-of-book events + coverage | `level_mismatch == 0`. With the default `learn` bootstrap (D15, adopted 12-06) after the first 25–400 messages every level check agrees — 0 and 12 disagreements on ESH5 02-04 and 02-28 (`scripts/bootstrap_sensitivity.py`). With `--bootstrap reset` (captures that carry reset markers) invalid intervals only before the daily reset |
 | 3 metrics | `src/mdp3/metrics.py`, `sessions.py`, `src/pipeline/build_buckets.py`, `run_all build` | events + trades → 5-minute UTC buckets: time-weighted spread (ticks/bp), depth L1/L5, imbalance, quote RV, volume; session labels (Tokyo/London/NY local time) | spreads never negative; volume at the US open > lunch; same input → identical Parquet |
 | 4 analysis | `src/analysis/liquidity_clock.py` (clock figure, session means), `notebooks/01_liquidity_clocks.py` (starter with TODOs) — Mohak fills in the statistics | buckets → session comparisons, lead/lag of spread vs volatility, liquidity-clock figures, day-to-day stability | notebook runs top-to-bottom in a clean env; every figure saved from a cell |
 | 5 report | `docs/report/` (Mohak, to come) | figures + tables → report | every number traceable to layer 3/4 output files; methods note from `docs/decisions.md` |
@@ -144,25 +144,24 @@ Done on 12-06: the full-period ES extract finished (12,139 files, 0 failed, 241 
 rebuilt: loss is read from the channel's packet sequence (D16), the book is a ten-level window (D17), messages are
 replayed in capture order and the batch deletes follow FIX (D18); every change has a regression test that fails
 with the old code (one of them exposed the synthetic encoder, which had hidden multi-message packets from every
-test). The candidate learn bootstrap is implemented as `--bootstrap learn` and measured on four days (D15): after
+test). The candidate learn bootstrap was measured on four days (D15): after
 the first messages the reconstructed book agrees with every level check the feed offers, coverage 1.000 in every
-session, trust never lost.
+session, trust never lost. On 12-06 the data lane adopted it as the default (`--bootstrap learn`, K = 100; `reset`
+stays available for captures that carry reset markers).
 
 **Open, in order:**
-1. *Team decision (D15):* adopt `--bootstrap learn` as the default for this capture. Until then the default stays
-   "reset" and produces no events on it.
-2. *Roll (D19):* ESH5 expired on 2025-03-21. Fix the roll date to ESM5 from the volumes of both contracts before
+1. *Roll (D19):* ESH5 expired on 2025-03-21. Fix the roll date to ESM5 from the volumes of both contracts before
    any Feb–Apr "ES" figure is made.
-3. Trade prices are not quotes: 2 % (ESH5) to 14 % (ESM5) of trades lie more than 20 ticks outside the prevailing
+2. Trade prices are not quotes: 2 % (ESH5) to 14 % (ESM5) of trades lie more than 20 ticks outside the prevailing
    quote, none within 20. The extractor does not keep the trade condition; add it before any trade-price metric.
-4. Identify the 13 channel ids missing from the config snapshot; confirm CL and ZN. MBO (template 47) is on every
+3. Identify the 13 channel ids missing from the config snapshot; confirm CL and ZN. MBO (template 47) is on every
    futures channel checked (310, 311, 314, 318, 344, 360, 382, 386) but the extractor does not decode it yet.
-5. Ask the professor to remount `/student_work` (RAM-disk results are lost on reboot).
+4. Ask the professor to remount `/student_work` (RAM-disk results are lost on reboot).
 
 ### History: 2026-12-05
 
 Done on 12-05: `/student_work` was gone after the day's reboot, so venv and repo were rebuilt on the RAM disk
-`/dev/shm/jiafeng4`; the org policy "Deploy keys" was enabled by the owner and a read/write deploy key registered;
+`/dev/shm/jf`; the org policy "Deploy keys" was enabled by the owner and a read/write deploy key registered;
 three real-data bugs were fixed with regression tests (UDP port and length read little-endian, and the synthetic
 encoder had the same mistake; `inventory_file` dropped non-MDP ports; `sanity_check` passed a file with zero trusted
 book); the capture was measured as the full 55-channel feed; ES extraction was timed on the VM;
