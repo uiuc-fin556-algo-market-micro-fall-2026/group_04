@@ -147,8 +147,9 @@ def udp_frame(payload: bytes, sport: int = 4000, dport: int = 14310, vlan: bool 
     else:
         eth += b"\x08\x00"
     ip_len = 20 + 8 + len(payload)
-    ip = struct.pack("<BBHHHBBH4s4s", 0x45, 0, ip_len, 0, 0, 64, 17, 0, bytes([10, 0, 0, 1]), bytes([224, 0, 31, 3]))
-    udp = struct.pack("<HHHH", sport, dport, 8 + len(payload), 0)
+    # IPv4 and UDP headers are big-endian on the wire; only the SBE payload inside is little-endian
+    ip = struct.pack(">BBHHHBBH4s4s", 0x45, 0, ip_len, 0, 0x4000, 64, 17, 0, bytes([10, 0, 0, 1]), bytes([224, 0, 31, 3]))
+    udp = struct.pack(">HHHH", sport, dport, 8 + len(payload), 0)
     return eth + ip + udp + payload
 
 

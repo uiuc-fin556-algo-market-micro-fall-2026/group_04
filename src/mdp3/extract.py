@@ -107,7 +107,7 @@ def _scan_kernel(buf, start, nano, off, ver_expect, sids, ports, counts, book, t
         udp = f + 14 + ihl
         if udp + 8 > end:
             continue
-        dport = buf[udp + 2] | (buf[udp + 3] << 8)
+        dport = (buf[udp + 2] << 8) | buf[udp + 3]  # network byte order
         if nports > 0:
             ok = False
             for q in range(nports):
@@ -115,7 +115,7 @@ def _scan_kernel(buf, start, nano, off, ver_expect, sids, ports, counts, book, t
                     ok = True
             if not ok:
                 continue
-        ulen = buf[udp + 4] | (buf[udp + 5] << 8)
+        ulen = (buf[udp + 4] << 8) | buf[udp + 5]  # network byte order
         p0 = udp + 8
         p1 = udp + ulen
         if p1 > end:
@@ -367,8 +367,8 @@ def _inventory_kernel(buf, start, nano, per_port, per_tid, per_ver, totals):
         udp = f + 14 + ihl
         if udp + 8 > end:
             continue
-        dport = buf[udp + 2] | (buf[udp + 3] << 8)
-        ulen = buf[udp + 4] | (buf[udp + 5] << 8)
+        dport = (buf[udp + 2] << 8) | buf[udp + 3]  # network byte order
+        ulen = (buf[udp + 4] << 8) | buf[udp + 5]  # network byte order
         p0 = udp + 8
         p1 = min(udp + ulen, end)
         plen = p1 - p0
