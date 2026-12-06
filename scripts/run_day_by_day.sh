@@ -4,7 +4,7 @@
 #   extract (previous evening from 21:00 UTC = the session reset) -> extract (the whole date)
 #   -> build the date's 5-minute buckets -> delete the entries of older dates
 #
-# Why: after the VM reboot of 2025-12-05 /student_work was not mounted any more and the only large
+# Why: after the VM reboot of 2026-12-05 /student_work was not mounted any more and the only large
 # scratch space was the RAM disk (/dev/shm, 63 GB). A full ES extract over Feb-Apr is tens of GB of
 # .npz, too much for a RAM disk; with this loop the entries on disk never exceed about two dates.
 # It is resumable: run_all extract skips files whose .npz already exists, and a date whose Parquet
@@ -14,12 +14,14 @@
 #   scripts/run_day_by_day.sh PY ROOT WORK FIRST LAST "SYMBOL:SID:TICK ..." [--ports "14310 ..."] [--workers N]
 # e.g.
 #   scripts/run_day_by_day.sh /dev/shm/jf/venv/bin/python /db_pcaps/glbx_pcaps /dev/shm/jf 20250203 20250430 \
-#       "ESH5:5002:0.25 ESM5:42005347:0.25" --ports 14310 --workers 24
+#       "ESH5:5002:0.25 ESM5:4916:0.25" --ports 14310 --workers 24
 #
 # Calendar-date buckets: the Parquet of date D covers 00:00-23:50 UTC of D (buckets carry session
 # labels; split a Globex trading day in the analysis, not here). Saturday is not built (Globex is
 # closed from Friday 16:00 CT to Sunday 17:00 CT); Sunday is, because its last two UTC hours are the
 # opening of the Monday trading day.
+# When the entries of the whole period already exist, scripts/build_period.sh builds the dates in
+# parallel without re-extracting.
 set -euo pipefail
 PY=$1; ROOT=$2; W=$3; FIRST=$4; LAST=$5; CONTRACTS=$6; shift 6
 PORTS=14310; WORKERS=$(( $(nproc) / 8 ))
