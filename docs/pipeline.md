@@ -40,12 +40,14 @@ cd $W/repo && V=$W/venv/bin/python && nproc
 
 # 2.1 which channels and templates a file contains (no instrument decoding, seconds)
 $V -m src.pipeline.run_all inventory --root /db_pcaps/glbx_pcaps --date 20250203 --hour 1500
-#   expect channels 310/312/318/341/344/382 ... (= UDP port - 14000); template 46 largest, 47 next, 48/37/4/30 present
+#   expect 55 channels for 20250203 15:00 (= UDP port - 14000; 310/318/344/382/386/360/314 among them),
+#   other_ports {67: 84, 10004: 13}, channels + other_ports = packets = 50,450,837; template 46 ≈ 84 %, 47 ≈ 15 %
 
 # 2.2 time the real decoder on one file, ES channel only
 time $V -m src.pipeline.extract_file /db_pcaps/glbx_pcaps/20250203/dc3-glbx-a-20250203T150000.pcap.zst \
      --out $W/entries --sid 5002 --ports 14310
 #   JSON printed: book entries, trades, gaps, MB/s. gap > 0 is normal (Feed A only); book = 0 means wrong sid or port
+#   measured on the VM 2026-12-05 (commit e01635d): 98.5 s, 107 MB/s compressed, book=414580 trade=32760 gaps=0 dropped=0
 
 # 2.3 one trading day from its reset (previous evening from 21:00 UTC + the day's 144 files)
 $V -m src.pipeline.run_all extract --root /db_pcaps/glbx_pcaps --dates 20250202-20250203 --hour-from 2100 \
@@ -53,6 +55,8 @@ $V -m src.pipeline.run_all extract --root /db_pcaps/glbx_pcaps --dates 20250202-
 $V -m src.pipeline.run_all build --root /db_pcaps/glbx_pcaps --entries $W/entries --dates 20250203 \
      --contracts ESH5:5002:0.25 --out $W/buckets
 #   check *.coverage.json: events / gaps / level_mismatch (must be 0) / invalid_intervals (only the pre-reset stretch)
+#   2026-12-05, real data: events = 0, invalid_intervals = 1 ("cold" for the whole day), resets = snapshots = 0.
+#   The capture carries no ChannelReset4, no J entry and no snapshot, so the book is never trusted. Open, see AGENTS.md §5.
 ```
 
 ## 3. Full run
@@ -64,15 +68,25 @@ $V -m src.pipeline.run_all build --root /db_pcaps/glbx_pcaps --entries $W/entrie
      --contracts ESH5:5002:0.25 CLH5:<sid>:0.01 ZNH5:<sid>:0.015625 --out $W/buckets
 ```
 
-Throughput (extrapolated from the laptop benchmark; replace with 2.2's numbers on the VM): decompression ≈ 15 min per
-day per core (≈1.3 TB/day at 1.5 GB/s), numba parsing 4–16 min per day per core. 89 days × 16 workers ≈ 2–3 h; three
-contracts × 4 weeks ≈ 30 min.
+Throughput, measured on the VM on 2026-12-05 (192 cores, pcaps over NFS): one ES-only extract of the 10.56 GB
+2025-02-03 15:00 UTC file takes 98.5 s at 107 MB/s compressed (CPU-bound in one thread); eleven such files in parallel
+run at 83–93 MB/s each, about 1 GB/s in aggregate. The archive is 23.6 TB (≈61 core-hours of decoding): the full period
+takes roughly 3.5–6.5 h with 24 workers, depending on where NFS stops scaling.
+
+Without `/student_work` (it was not remounted after the 2026-12-05 reboot) the entries of the whole period do not fit
+on the RAM disk, so use the bounded-space driver instead: one calendar date at a time, entries of older dates deleted
+once their buckets are built, resumable (a date whose Parquet exists is skipped):
+
+```bash
+scripts/run_day_by_day.sh $W/venv/bin/python /db_pcaps/glbx_pcaps $W 20250202 20250430 \
+    "ESH5:5002:0.25 ESM5:4916:0.25" --ports 14310 --workers 24      # add CL / ZN once their SecurityIDs are confirmed
+```
 
 ## 4. Contract table (how to fill `--contracts SYMBOL:SECURITYID:TICK`)
 
 | Contract | Channel (port) | SecurityID in Feb/Mar 2025 | Tick | Note |
 |---|---|---|---|---|
-| ES E-mini S&P | 310 → 14310 | **5002** (price-checked at 6132.5 on 02-19) | 0.25 | other month 42005347; MES 613425 |
+| ES E-mini S&P | 310 → 14310 | **5002** (price-checked at 6132.5 on 02-19) | 0.25 | Jun-25 (ESM5): probably **4916** (about 55 points above 5002 on 02-03; confirm). 42005347 was wrong: not on channel 310. MES 613425 |
 | CL WTI | **382 → 14382** (NYMEX crude & refined — it *is* in the capture) | TBD: inventory + price fingerprint (≈71–76 in Feb) | 0.01 | the earlier "CL is not in the data" was wrong |
 | ZN 10Y / ZF 5Y | 344 → 14344 | ZF 42002219 (108.83, 1/128 tick) | 1/64 / 1/128 | ZN TBD |
 | NQ / YM / RTY / BTC | 318 → 14318 | NQ 42003617, YM 42011026 | 0.25 / 1.0 | RTY is on 318's product list |

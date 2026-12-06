@@ -5,11 +5,11 @@
 
     # 1. extract entries for 3 contracts over a date range (resumable: existing .npz are skipped)
     python -m src.pipeline.run_all extract --root /db_pcaps/glbx_pcaps --dates 20250203-20250228 \
-        --out /student_work/jiafeng4/entries --sids 5002 42005347 42002219 --ports 14310 14344 --workers 16
+        --out /student_work/jiafeng4/entries --sids 5002 4916 42002219 --ports 14310 14344 --workers 16
 
     # 2. one Parquet per contract over the same range (warm-up files from the previous evening included)
     python -m src.pipeline.run_all build --root /db_pcaps/glbx_pcaps --entries /student_work/jiafeng4/entries \
-        --dates 20250203-20250228 --contracts ESH5:5002:0.25 ESM5:42005347:0.25 ZFH5:42002219:0.015625 \
+        --dates 20250203-20250228 --contracts ESH5:5002:0.25 ESM5:4916:0.25 ZFH5:42002219:0.015625 \
         --out /student_work/jiafeng4/buckets
 
 Workers = one per (zstd decompression + numba scan) pipeline; the decompressor is single-threaded per
