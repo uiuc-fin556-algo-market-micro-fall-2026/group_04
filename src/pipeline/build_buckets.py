@@ -28,23 +28,29 @@ from src.mdp3.metrics import bucket_metrics
 from src.mdp3.sessions import label_sessions
 
 
-def load_entries(files):
+# position of SecurityID in each row type (BOOK_COLS, TRADE_COLS, STATUS_COLS, SNAP_COLS in extract.py)
+SID_COL = {"book": 7, "trade": 7, "status": 4, "snap": 4}
+KEYS = ("book", "trade", "reset", "status", "snap", "gap")
+
+
+def load_entries(files, sid=None):
     """Concatenate the arrays of the entry files (in time order). Message ids restart at 0 in every file, so
     file k's ids are shifted by k << 32: otherwise the last message of one file and the first of the next
-    could share an id and be replayed as a single message."""
-    parts = {k: [] for k in ("book", "trade", "reset", "status", "snap", "gap")}
+    could share an id and be replayed as a single message. With `sid`, only that instrument's rows are kept;
+    they are dropped file by file, so the rows of the other instruments in the directory are never held in
+    memory at once."""
+    parts = {k: [] for k in KEYS}
+    sid = None if sid is None else int(sid)
     for k_file, f in enumerate(files):
         with np.load(f) as z:
             for k in parts:
                 a = np.asarray(z[k])
                 if k in ("book", "trade") and len(a):
                     a[:, 1] += k_file << 32  # msg_id
+                if sid is not None and k in SID_COL and len(a):
+                    a = a[a[:, SID_COL[k]] == sid]
                 parts[k].append(a)
     return {k: (np.concatenate(v) if v else np.empty((0, 0), np.int64)) for k, v in parts.items()}
-
-
-# position of SecurityID in each row type (BOOK_COLS, TRADE_COLS, STATUS_COLS, SNAP_COLS in extract.py)
-SID_COL = {"book": 7, "trade": 7, "status": 4, "snap": 4}
 
 
 def only_sid(ents: dict, sid: int) -> dict:
@@ -62,7 +68,7 @@ def only_sid(ents: dict, sid: int) -> dict:
 def build(files, sid: int, symbol: str, tick: float, out: str, depth: int = 5, bucket_min: int = 5, min_coverage: float = 0.5,
           bootstrap: str = "learn", learn_streak: int = 100) -> dict:
     t0 = time.perf_counter()
-    ents = only_sid(load_entries(files), sid)
+    ents = load_entries(files, sid)
     book = ents["book"]
     if len(book) == 0:
         raise SystemExit(f"no book entries for sid {sid} in {len(files)} files")
@@ -72,6 +78,7 @@ def build(files, sid: int, symbol: str, tick: float, out: str, depth: int = 5, b
     t_end = -(-last_ts // bk) * bk  # round up to the bucket boundary so the last partial bucket exists
     rp = BookReplay(sid, depth_levels=depth, bootstrap=bootstrap, learn_streak=learn_streak).replay(
         book, ents["trade"], ents["reset"], ents["status"], ents["snap"], t_end=t_end, gaps=ents["gap"])
+    del ents, book  # the entry arrays are not needed any more; free them before the metrics (memory)
     df = bucket_metrics(rp, t_start, t_end, bucket_ns=bucket_min * 60 * 10**9, tick=tick, min_coverage=min_coverage)
     sess = label_sessions(df["bucket_start_ns"].to_numpy())
     for c in ("session", "session_name", "in_us_cash", "maintenance_halt"):

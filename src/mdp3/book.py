@@ -211,7 +211,10 @@ class BookReplay:
         self.n_book_reset = 0
         self.gaps: List[Tuple[int, int, int]] = []
         self.invalid: List[Tuple[int, int, str]] = []
-        self.events: List[list] = []
+        # 16 values per event (EV_COLS) in one flat buffer: about 130 bytes an event. A list of Python lists
+        # took about 700, and a busy day has 9-16 M events (the lab VM ran out of memory on 2026-12-06 with
+        # sixteen such builds in parallel).
+        self.events = array("q")
         # learn mode: per-side streak of agreeing level-carrying messages, and the trail of those streaks
         # (ts, streak_bid, streak_ask) so that other thresholds can be evaluated without a second replay
         self.streak_bid = 0
@@ -359,8 +362,8 @@ class BookReplay:
             mid, spread = apx, NULL64
         else:
             mid, spread = NULL64, NULL64
-        self.events.append([ts, transact, mei, 1 if self.trading else 0, bpx, bsz, bn, apx, asz, an,
-                            bdepth, adepth, blv, alv, mid, spread])
+        self.events.extend((ts, transact, mei, 1 if self.trading else 0, bpx, bsz, bn, apx, asz, an,
+                            bdepth, adepth, blv, alv, mid, spread))
 
     # ---- event handlers ----------------------------------------------------------
     def on_reset(self, ts: int, port: int, appl_id: int):
@@ -657,17 +660,23 @@ class BookReplay:
         if not self.valid and not self.invalid:
             # cold start: the book is unknown until the first reset / snapshot / BookReset
             self.invalid.append((int(all_ts[order[0]]) if len(order) else 0, -1, "cold"))
-        trades_out = []
+        trades_out = array("q")  # 4 values a trade, flat
         status_out = []
         handler = self.on_book_message_learn if self.bootstrap == "learn" else self.on_book_message
-        for i in order.tolist():
+
+        def _indices(arr, step=1 << 20):
+            # a slice of about a million indices at a time: no list of 30 M Python ints for a busy day
+            for c0 in range(0, len(arr), step):
+                yield from arr[c0:c0 + step].tolist()
+
+        for i in _indices(order):
             if i < n_bm:
                 rows = book[b_start[i]:b_end[i]]
                 handler(int(rows[0, 0]), int(rows[0, B["transact_time"]]), int(rows[0, B["match_event"]]), rows)
             elif i < n_msg:
                 r = trade[i - n_bm]
                 ts = int(r[0])
-                trades_out.append([ts, int(r[T["px"]]), int(r[T["size"]]), int(r[T["aggressor"]])])
+                trades_out.extend((ts, int(r[T["px"]]), int(r[T["size"]]), int(r[T["aggressor"]])))
                 self.on_trade(ts, int(r[T["rpt_seq"]]))
             else:
                 k = i - n_msg
@@ -689,12 +698,16 @@ class BookReplay:
         if not self.valid and self.invalid and self.invalid[-1][1] < 0:
             self.invalid[-1] = (self.invalid[-1][0], int(t_end if t_end is not None else -1), self.invalid[-1][2])
         invalid = [iv for iv in self.invalid if (iv[1] < 0 or iv[1] > iv[0])]
-        ev = np.asarray(self.events, dtype=np.int64).reshape(-1, len(EV_COLS))
+        # the results share the buffers' memory (no copy); a new, empty buffer replaces each, so that nothing
+        # appends to memory the result still points at
+        ev = np.frombuffer(self.events, dtype=np.int64).reshape(-1, len(EV_COLS))
+        self.events = array("q")
+        tr = np.frombuffer(trades_out, dtype=np.int64).reshape(-1, 4)
         entry_counts: dict = {}
         if len(book):
             u, c = np.unique(book[:, [B["etype"], B["action"]]], axis=0, return_counts=True)
             entry_counts = {(chr(int(e)), int(ac)): int(n) for (e, ac), n in zip(u, c)}
-        return ReplayResult(sid=self.sid, events=ev, trades=np.asarray(trades_out, dtype=np.int64).reshape(-1, 4),
+        return ReplayResult(sid=self.sid, events=ev, trades=tr,
                             status=np.asarray(status_out, dtype=np.int64).reshape(-1, 2), gaps=list(self.gaps),
                             invalid=invalid, n_book_msgs=self.n_msgs, n_entries=self.n_entries,
                             n_level_mismatch=self.n_level_mismatch, n_implied_entries=self.n_implied,

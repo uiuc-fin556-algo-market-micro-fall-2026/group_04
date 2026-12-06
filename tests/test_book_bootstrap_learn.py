@@ -216,6 +216,20 @@ def test_learn_does_not_trust_a_crossed_book():
     assert rp.n_learn_crossed == 2 and rp.n_learn_mismatch == 0     # crossed is not a level disagreement
 
 
+def test_a_result_survives_a_later_use_of_the_replay_object():
+    """Events are kept in one flat buffer that the result shares (no copy); once a result exists the replay
+    appends to a new buffer, so the result cannot change under its user's feet."""
+    recs, _ = _stream()
+    res = _scan(recs)
+    br = BookReplay(SID, depth_levels=5, port=PORT, bootstrap="learn", learn_streak=K)
+    first = br.replay(res.book, res.trade, res.reset, res.status, res.snap, t_end=T0 + 10 ** 9, gaps=res.gap)
+    snapshot = first.events.copy()
+    assert first.events.shape == (4, len(EV)) and first.events.dtype == np.int64
+    assert first.events.nbytes == 4 * len(EV) * 8          # 16 int64 a row, nothing else held per event
+    br.replay(res.book, res.trade, res.reset, res.status, res.snap, t_end=T0 + 10 ** 9, gaps=res.gap)
+    assert np.array_equal(first.events, snapshot) and first.summary()["events"] == 4
+
+
 def test_build_passes_the_mode_through(tmp_path):
     from src.pipeline.build_buckets import build
 
