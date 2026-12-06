@@ -8,10 +8,12 @@ numbers for different thresholds come from the same reconstructed book.
         --dates 20250203 --contracts ESH5:5002:0.25 ESM5:4916:0.25 --thresholds 10 30 100 300 1000
 
 Per contract and threshold: mean coverage over the day's 5-minute buckets, share of buckets that pass the
-50 % coverage gate, minutes until the book is first trusted, how often trust is lost afterwards, and coverage
-by session. Two threshold-independent checks are printed once per contract: the share of level checks that
-disagreed with the feed's own MDPriceLevel, and the share of trades that lie outside the quote that prevailed
-just before them (a wrong book shows up there). The numbers are evidence for a decision, not the decision.
+50 % gate, minutes until the book is first trusted, minutes without a trusted book afterwards and how often
+trust is lost, coverage by session, and the share of trusted trades that lie outside the quote that prevailed
+just before them (a wrong book shows up there). Once per contract, independent of the threshold: level checks
+that disagreed with the feed's own MDPriceLevel, crossed books, lost packets. --disagree N prints the first N
+disagreeing messages with the book as it stood afterwards. The numbers are evidence for a decision, not the
+decision.
 """
 from __future__ import annotations
 
@@ -28,26 +30,61 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))) 
 
 from src.mdp3.book import EV, BookReplay  # noqa: E402
 from src.mdp3.metrics import bucket_metrics  # noqa: E402
+from src.mdp3.schema import PRICE_SCALE  # noqa: E402
 from src.mdp3.sessions import label_sessions  # noqa: E402
 from src.pipeline.build_buckets import load_entries, only_sid  # noqa: E402
-from src.pipeline.run_all import _dates, _files_for  # noqa: E402
+from src.pipeline.run_all import _dates, trading_day_files  # noqa: E402
 
 BUCKET_NS = 5 * 60 * 10 ** 9
+ACTION = {0: "NEW", 1: "CHG", 2: "DEL"}
 
 
-def trade_check(res) -> tuple[int, int]:
-    """(trades with a prior quote, trades outside that quote). The quote is the last one strictly before the
-    trade, so the book update that the trade itself causes is not compared with the trade."""
+def trade_check(res, invalid) -> tuple[int, int]:
+    """(trades checked, trades outside the quote). A trade is checked when the book was trusted without a
+    break from its last emitted quote up to the trade, so that quote was the prevailing one."""
     ev, tr = res.events, res.trades
     if len(ev) == 0 or len(tr) == 0:
         return 0, 0
-    k = np.searchsorted(ev[:, EV["ts_ns"]], tr[:, 0], side="left") - 1
+    ts = ev[:, EV["ts_ns"]]
+    k = np.searchsorted(ts, tr[:, 0], side="left") - 1  # the last quote strictly before the trade
     ok = k >= 0
-    k, px = k[ok], tr[ok, 1]
+    k, px, t = k[ok], tr[ok, 1], tr[ok, 0]
+    inv = [(a, b) for a, b, _ in invalid if b > a]
+    if inv:
+        ia = np.fromiter((a for a, _ in inv), np.int64, len(inv))
+        ib = np.fromiter((b for _, b in inv), np.int64, len(inv))
+        # invalid intervals overlapping (quote time, trade time]: started before the trade, ended after the quote
+        overlap = np.searchsorted(ia, t, side="left") - np.searchsorted(ib, ts[k], side="right")
+        keep = overlap == 0
+        k, px = k[keep], px[keep]
     bid, ask = ev[k, EV["bid_px"]], ev[k, EV["ask_px"]]
     has_quote = (bid > 0) & (ask > 0)
-    outside = has_quote & ((px < bid) | (px > ask))
-    return int(has_quote.sum()), int(outside.sum())
+    return int(has_quote.sum()), int((has_quote & ((px < bid) | (px > ask))).sum())
+
+
+def _utc(ts: int) -> str:
+    return dt.datetime.fromtimestamp(ts / 1e9, dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%S.%f")
+
+
+def _levels(rows) -> str:
+    return " ".join(f"{px / PRICE_SCALE:,.2f}/{sz}x{no}" for px, sz, no in rows)
+
+
+def print_disagreements(log, by, n_show: int):
+    total = {a: 0 for a in ACTION}
+    for (_, action, _, _), n in by.items():
+        total[action] = total.get(action, 0) + n
+    print(f"  entries whose MDPriceLevel disagreed with the reconstructed book, by action: "
+          + " | ".join(f"{ACTION[a]} {total.get(a, 0):,}" for a in ACTION))
+    print("  by (side, action, feed's level -> rank in our book), most frequent first:")
+    for (is_bid, action, lvl, rank), n in sorted(by.items(), key=lambda kv: -kv[1])[:25]:
+        print(f"    {'bid' if is_bid else 'ask'} {ACTION.get(action, action)} level {lvl} -> our rank {rank}: {n:,}")
+    print(f"  the first {min(n_show, len(log))} disagreeing messages, with the book as it stood afterwards:")
+    for i, x in enumerate(log[:n_show]):
+        wrong = "; ".join(f"{'bid' if b else 'ask'} {ACTION.get(a)} level {l} @ {px / PRICE_SCALE:,.2f} "
+                          f"(our rank {rk}, size {sz})" for b, a, l, px, rk, sz in x["entries"] if rk != l)
+        print(f"    #{i + 1} {_utc(x['ts'])} UTC  rpt {x['rpt']}  {wrong}")
+        print(f"        book after:  bid [{_levels(x['book'][0])}]  |  ask [{_levels(x['book'][1])}]")
 
 
 def main(argv=None) -> int:
@@ -58,38 +95,45 @@ def main(argv=None) -> int:
     ap.add_argument("--contracts", nargs="+", required=True, help="SYMBOL:SECURITYID:TICK")
     ap.add_argument("--thresholds", nargs="+", type=int, default=[10, 30, 100, 300, 1000])
     ap.add_argument("--depth", type=int, default=5)
+    ap.add_argument("--disagree", type=int, default=0, help="print this many disagreeing messages (with the book)")
     a = ap.parse_args(argv)
 
     dates = _dates(a.dates)
-    d_prev = (dt.date(int(dates[0][:4]), int(dates[0][4:6]), int(dates[0][6:])) - dt.timedelta(days=1)).strftime("%Y%m%d")
-    warm = _files_for(a.root, [d_prev], 2100, 2359)   # previous evening from 21:00 UTC: the session reset
-    body = _files_for(a.root, dates)
-    names = [os.path.basename(f)[:-len(".pcap.zst")] + ".npz" for f in warm + body]
-    files = [f for f in (os.path.join(a.entries, n) for n in names) if os.path.exists(f)]
-    print(f"[bootstrap_sensitivity] {dates[0]}..{dates[-1]}: {len(files)} entry files ({len(warm)} warm-up), "
-          f"{len(names) - len(files)} missing", flush=True)
+    files, n_warm, n_missing = trading_day_files(a.root, a.entries, dates)
+    print(f"[bootstrap_sensitivity] {dates[0]}..{dates[-1]}: {len(files)} entry files ({n_warm} warm-up), "
+          f"{n_missing} missing", flush=True)
     ents = load_entries(files)
     if len(ents["book"]) == 0:
         print("no book entries")
         return 1
-    last_ts = int(max(ents["book"][:, 0].max(), ents["trade"][:, 0].max() if len(ents["trade"]) else 0))
-    t_end = -(-last_ts // BUCKET_NS) * BUCKET_NS
 
     for spec in a.contracts:
         symbol, sid, tick = spec.split(":")
         t0 = time.perf_counter()
         mine = only_sid(ents, int(sid))
-        t_start = int(mine["book"][:, 0].min()) // BUCKET_NS * BUCKET_NS if len(mine["book"]) else 0
-        res = BookReplay(int(sid), depth_levels=a.depth, bootstrap="learn", learn_streak=1).replay(
-            mine["book"], mine["trade"], mine["reset"], mine["status"], mine["snap"], t_end=t_end)
+        if not len(mine["book"]):
+            print(f"\n== {symbol} (sid {sid}) == no book messages")
+            continue
+        t_start = int(mine["book"][:, 0].min()) // BUCKET_NS * BUCKET_NS
+        last_ts = int(max(mine["book"][:, 0].max(), mine["trade"][:, 0].max() if len(mine["trade"]) else 0))
+        t_end = -(-last_ts // BUCKET_NS) * BUCKET_NS
+        log = [] if a.disagree else None
+        res = BookReplay(int(sid), depth_levels=a.depth, bootstrap="learn", learn_streak=1,
+                         disagree_log=log, max_disagree=a.disagree).replay(
+            mine["book"], mine["trade"], mine["reset"], mine["status"], mine["snap"], t_end=t_end, gaps=mine["gap"])
         elapsed = time.perf_counter() - t0
-        n_tr, n_out = trade_check(res)
         checks = max(1, res.n_learn_checks)
-        print(f"\n== {symbol} (sid {sid}) ==  replay {elapsed:.0f} s | book msgs {res.n_book_msgs:,} | RptSeq gaps {len(res.gaps)} | "
-              f"dup/old {res.n_dup_or_old:,} | level checks {res.n_learn_checks:,}, messages that disagreed {res.n_learn_mismatch:,} "
-              f"({100.0 * res.n_learn_mismatch / checks:.3f}%) | trades {len(res.trades):,} | trades outside the prior quote "
-              f"{n_out:,} / {n_tr:,} ({100.0 * n_out / max(1, n_tr):.4f}%)", flush=True)
-        print(f"{'K':>6} {'cov_mean':>9} {'buckets>=50%':>13} {'first_trust_min':>16} {'trust_lost':>11} {'trusted_events':>15}  coverage by session")
+        print(f"\n== {symbol} (sid {sid}) ==  replay {elapsed:.0f} s | book msgs {res.n_book_msgs:,} | repeated/old "
+              f"{res.n_dup_or_old:,} | lost packets that cost this instrument an update: {len(res.gaps):,} "
+              f"(channel gaps that did not: {res.n_gaps_not_ours:,})\n"
+              f"  level checks {res.n_learn_checks:,}; entries that disagreed {sum(res.learn_mismatch_by.values()):,} "
+              f"({100.0 * sum(res.learn_mismatch_by.values()) / checks:.4f}%) in {res.n_learn_mismatch:,} messages "
+              f"({100.0 * res.n_learn_mismatch / max(1, res.n_book_msgs):.3f}% of book msgs) | crossed books "
+              f"{res.n_learn_crossed:,}", flush=True)
+        if a.disagree:
+            print_disagreements(log, res.learn_mismatch_by, a.disagree)
+        print(f"  {'K':>6} {'cov_mean':>9} {'buckets>=50%':>13} {'first_trust_min':>16} {'trust_lost':>11} {'untrusted_min':>14} "
+              f"{'trusted_events':>15} {'trades_outside':>16}  coverage by session")
         ev_ts = res.events[:, EV["ts_ns"]] if len(res.events) else np.zeros(0, np.int64)
         for k in a.thresholds:
             r = copy.copy(res)
@@ -100,10 +144,14 @@ def main(argv=None) -> int:
             # open-ended one does not
             first = next((iv[1] for iv in r.invalid if iv[0] < iv[1] < t_end), None)
             lost = sum(1 for iv in r.invalid[1:] if iv[1] > iv[0])
-            untrusted_events = sum(int(np.searchsorted(ev_ts, iv[1], "left") - np.searchsorted(ev_ts, iv[0], "left")) for iv in r.invalid)
-            print(f"{k:>6} {df['coverage'].mean():>9.4f} {(df['coverage'] >= 0.5).mean():>13.3f} "
-                  f"{(float('nan') if first is None else (first - t_start) / 60e9):>16.1f} {lost:>11d} "
-                  f"{len(res.events) - untrusted_events:>15,}  " + "  ".join(f"{s}={v:.3f}" for s, v in by.items()), flush=True)
+            untrusted = sum(max(0, min(iv[1], t_end) - max(iv[0], t_start)) for iv in r.invalid) / 60e9
+            untrusted_events = sum(int(np.searchsorted(ev_ts, iv[1], "left") - np.searchsorted(ev_ts, iv[0], "left"))
+                                   for iv in r.invalid)
+            n_tr, n_out = trade_check(res, r.invalid)
+            print(f"  {k:>6} {df['coverage'].mean():>9.4f} {(df['coverage'] >= 0.5).mean():>13.3f} "
+                  f"{(float('nan') if first is None else (first - t_start) / 60e9):>16.1f} {lost:>11d} {untrusted:>14.1f} "
+                  f"{len(res.events) - untrusted_events:>15,} {f'{n_out:,} / {n_tr:,}':>16}  "
+                  + "  ".join(f"{s}={v:.3f}" for s, v in by.items()), flush=True)
     return 0
 
 
