@@ -55,6 +55,17 @@ def _files_for(root: str, dates, hour_from: int = 0, hour_to: int = 2359):
     return files
 
 
+def trading_day_files(root: str, entries_dir: str, dates):
+    """(files, n_warmup, n_missing): the entry files of the trading days `dates` plus the warm-up files of the
+    evening before the first one (21:00 UTC onward - the Globex session of the first date starts there)."""
+    d_prev = (dt.date(int(dates[0][:4]), int(dates[0][4:6]), int(dates[0][6:])) - dt.timedelta(days=1)).strftime("%Y%m%d")
+    warm = _files_for(root, [d_prev], 2100, 2359)  # previous evening from 21:00 UTC: contains the session reset
+    body = _files_for(root, dates)
+    files = [os.path.join(entries_dir, os.path.basename(f)[:-len(".pcap.zst")] + ".npz") for f in warm + body]
+    missing = [f for f in files if not os.path.exists(f)]
+    return [f for f in files if os.path.exists(f)], len(warm), len(missing)
+
+
 def _extract_worker(path: str):
     from src.pipeline.extract_file import extract_one
     g = _G
@@ -101,13 +112,8 @@ def cmd_extract(a):
 def cmd_build(a):
     from src.pipeline.build_buckets import build
     dates = _dates(a.dates)
-    d_prev = (dt.date(int(dates[0][:4]), int(dates[0][4:6]), int(dates[0][6:])) - dt.timedelta(days=1)).strftime("%Y%m%d")
-    warm = _files_for(a.root, [d_prev], 2100, 2359)  # previous evening from 21:00 UTC: contains the session reset
-    body = _files_for(a.root, dates)
-    files = [os.path.join(a.entries, os.path.basename(f)[:-len(".pcap.zst")] + ".npz") for f in warm + body]
-    files = [f for f in files if os.path.exists(f)]
-    missing = len(warm + body) - len(files)
-    print(f"[run_all] build: {len(files)} entry files ({len(warm)} warm-up), {missing} missing", flush=True)
+    files, n_warm, missing = trading_day_files(a.root, a.entries, dates)
+    print(f"[run_all] build: {len(files)} entry files ({n_warm} warm-up), {missing} missing", flush=True)
     rc = 0
     for spec in a.contracts:
         symbol, sid, tick = spec.split(":")

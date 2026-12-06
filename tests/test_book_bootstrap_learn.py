@@ -4,7 +4,10 @@ Run: pytest tests/test_book_bootstrap_learn.py -v
 
 A stream without ChannelReset4, a 'J' entry or a snapshot leaves the default ("reset") replay cold for
 ever. In learn mode the book starts empty at the first update and is trusted once, on each side, the last K
-level-carrying messages agreed with the feed's own MDPriceLevel. Open design decision: docs/decisions.md D15.
+level-carrying messages agreed with the feed's own MDPriceLevel. Loss of trust comes from a level that
+disagrees, a crossed book, or a lost packet that took one of our updates with it - not from RptSeq jumps,
+which real data shows between most consecutive updates (other message types share the number).
+Open design decision: docs/decisions.md D15.
 """
 import numpy as np
 import pandas as pd
@@ -25,16 +28,20 @@ def _e(px, sz, rpt, lvl, act, et, n=1):
                 action=act, etype=et)
 
 
-def _stream(bad=False, gap=False, n_extra=2):
+def _stream(bad=False, lost=None, rpt_skip=1, n_extra=2):
     """Bids 6000.00 / 5999.75, asks 6000.25 / 6000.50 built from scratch, then touches whose level numbers are
-    right. `bad`: a Delete of a level we never saw. `gap`: one RptSeq number skipped. Returns (records, ts)."""
-    recs, ts, state = [], {}, {"rpt": 0, "t": T0}
+    right. `bad`: a Delete of a level we never saw. `lost`: one packet of the channel goes missing before the
+    last messages - "other": it was another instrument's (our RptSeq continues), "ours": it carried our next
+    update. `rpt_skip`: RptSeq numbers consumed between two of our updates by messages that are not stored
+    (MBO, implied, statistics). Returns (records, ts)."""
+    recs, ts, state = [], {}, {"rpt": 0, "seq": 0, "t": T0}
 
     def msg(specs):
-        state["rpt"] += 1
+        state["rpt"] += rpt_skip
+        state["seq"] += 1
         state["t"] += 10 ** 7
-        r, t = state["rpt"], state["t"]
-        recs.append((t, S.udp_frame(S.mdp_packet(r, t, [S.t46(t, 0, [_e(*s[:2], r, *s[2:]) for s in specs])]), dport=PORT)))
+        r, q, t = state["rpt"], state["seq"], state["t"]
+        recs.append((t, S.udp_frame(S.mdp_packet(q, t, [S.t46(t, 0, [_e(*s[:2], r, *s[2:]) for s in specs])]), dport=PORT)))
         return t
 
     ts["init"] = msg([(6000.00, 10, 1, A.NEW, E.BID, 3), (5999.75, 5, 2, A.NEW, E.BID, 1),
@@ -47,21 +54,28 @@ def _stream(bad=False, gap=False, n_extra=2):
         ts["r1"] = msg([(6000.00, 14, 1, A.CHANGE, E.BID, 3), (6000.25, 6, 1, A.CHANGE, E.OFFER, 2)])
         ts["r2"] = msg([(6000.00, 15, 1, A.CHANGE, E.BID, 3), (6000.25, 5, 1, A.CHANGE, E.OFFER, 2)])
         ts["r3"] = msg([(6000.00, 16, 1, A.CHANGE, E.BID, 3), (6000.25, 4, 1, A.CHANGE, E.OFFER, 2)])  # trusted again
-    if gap:
-        state["rpt"] += 1                                                                         # one RptSeq is missing
+    if lost:
+        state["seq"] += 1                      # one packet of the channel never arrives
+        if lost == "ours":
+            state["rpt"] += rpt_skip            # ... and it carried our next update
         ts["gap"] = msg([(6000.00, 17, 1, A.CHANGE, E.BID, 3)])
     for i in range(n_extra):
         msg([(6000.00, 20 + i, 1, A.CHANGE, E.BID, 3)])
     return recs, ts
 
 
-def _replay(records, **kw):
+def _scan(records):
     sc = ex.Scanner(sids=[SID], ports=[PORT])
     raw = S.pcap_bytes(records)
     sc.scan_buffer(np.frombuffer(raw[24:], dtype=np.uint8), True)
-    res = sc.result()
-    return BookReplay(SID, depth_levels=5, port=PORT, **kw).replay(
-        res.book, res.trade, res.reset, res.status, res.snap, t_end=T0 + 10 ** 9), res
+    return sc.result()
+
+
+def _replay(records, **kw):
+    res = _scan(records)
+    rp = BookReplay(SID, depth_levels=5, port=PORT, **kw).replay(
+        res.book, res.trade, res.reset, res.status, res.snap, t_end=T0 + 10 ** 9, gaps=res.gap)
+    return rp, res
 
 
 def test_default_mode_stays_cold_without_markers():
@@ -75,45 +89,93 @@ def test_default_mode_stays_cold_without_markers():
 def test_learn_trusts_after_streak_on_each_side():
     recs, ts = _stream()
     rp, _ = _replay(recs, bootstrap="learn", learn_streak=K)
-    # init and a are below the streak; b re-establishes nothing but reaches it and is the first emission
+    # init and a are below the streak; b reaches it and is the first emission
     assert [int(e[0]) for e in rp.events] == [ts["b"], ts["c"], T0 + 5 * 10 ** 7, T0 + 6 * 10 ** 7]
     assert rp.first_trusted_ts == ts["b"]
     assert [(a, b) for a, b, _ in rp.invalid] == [(ts["init"], ts["b"])]
-    assert rp.n_learn_mismatch == 0 and rp.n_learn_untrust == 0
+    assert rp.n_learn_mismatch == 0 and rp.n_learn_untrust == 0 and rp.n_learn_crossed == 0
     assert rp.n_learn_checks == 4 + 2 + 2 + 1 + 2 and rp.summary()["bootstrap"] == "learn"
     ev = rp.events[-1]
     assert ev[4] == P(6000.00) and ev[6] == 3 and ev[7] == P(6000.25) and ev[14] == P(6000.125)
 
 
 def test_learn_loses_trust_on_a_level_we_never_saw():
+    log = []
     recs, ts = _stream(bad=True)
-    rp, _ = _replay(recs, bootstrap="learn", learn_streak=K)
+    rp, _ = _replay(recs, bootstrap="learn", learn_streak=K, disagree_log=log, max_disagree=1)
     assert [int(e[0]) for e in rp.events] == [ts["b"], ts["c"], ts["r3"], T0 + 9 * 10 ** 7, T0 + 10 * 10 ** 7]
     assert [(a, b, r) for a, b, r in rp.invalid] == [(ts["init"], ts["b"], "cold"), (ts["bad"], ts["r3"], "learn")]
     assert rp.n_learn_mismatch == 1 and rp.n_learn_untrust == 1
+    # what disagreed: a Delete claiming level 2 for a price that is not in the book (rank 0); one example kept
+    assert rp.learn_mismatch_by == {(True, A.DELETE, 2, 0): 1}
+    assert len(log) == 1 and log[0]["ts"] == ts["bad"] and log[0]["entries"] == [(True, A.DELETE, 2, P(5999.50), 0, 5)]
+    assert log[0]["book"][0][0][0] == P(6000.00) and len(log[0]["book"][1]) == 2
     # the other thresholds from the same trail: one agreeing bid message is enough at 1, never at 100
     assert [(a, b) for a, b, _ in rp.invalid_for_streak(1)] == [(ts["bad"], ts["r1"])]
     assert [(a, b) for a, b, _ in rp.invalid_for_streak(K)] == [(a, b) for a, b, _ in rp.invalid]
     assert [(a, b) for a, b, _ in rp.invalid_for_streak(100)] == [(ts["init"], T0 + 10 ** 9)]
 
 
-def test_learn_loses_trust_on_a_rptseq_gap():
-    recs, ts = _stream(gap=True)
+def test_learn_rptseq_jumps_are_not_losses():
+    """Other message types of the instrument (MBO, implied, statistics) consume RptSeq numbers that the
+    entries do not hold: the number jumps between every pair of our updates."""
+    recs, ts = _stream(rpt_skip=2)
     rp, _ = _replay(recs, bootstrap="learn", learn_streak=K)
-    assert len(rp.gaps) == 1
+    assert [int(e[0]) for e in rp.events] == [ts["b"], ts["c"], T0 + 5 * 10 ** 7, T0 + 6 * 10 ** 7]
+    assert rp.gaps == [] and rp.n_learn_untrust == 0 and len(rp.invalid) == 1
+
+
+def test_learn_ignores_a_lost_packet_that_was_not_ours():
+    """The instrument's next update continues its RptSeq, so the lost packets did not carry one of its updates."""
+    recs, ts = _stream(lost="other", rpt_skip=1)
+    rp, res = _replay(recs, bootstrap="learn", learn_streak=K)
+    assert len(res.gap) == 1 and res.gap[0, 1] == PORT          # the scanner saw the channel gap
+    assert rp.gaps == [] and rp.n_gaps_not_ours == 1 and rp.n_learn_untrust == 0
+    assert [int(e[0]) for e in rp.events] == [ts["b"], ts["c"], ts["gap"], T0 + 6 * 10 ** 7, T0 + 7 * 10 ** 7]
+
+
+def test_learn_treats_a_lost_packet_before_a_rptseq_jump_as_a_loss():
+    """Known limit: when other message types sit between our updates, a channel gap followed by a jump of the
+    usual size cannot be told from a lost update of ours (a lost size change leaves no trace in the level
+    numbers either way), so it counts as a loss and the book is re-learned."""
+    recs, ts = _stream(lost="other", rpt_skip=2)
+    rp, _ = _replay(recs, bootstrap="learn", learn_streak=K)
+    assert rp.gaps == [(ts["gap"], 5, 6)] and rp.n_gaps_not_ours == 0 and rp.n_learn_untrust == 1
+    assert [int(e[0]) for e in rp.events] == [ts["b"], ts["c"]]
+
+
+def test_learn_loses_trust_when_a_lost_packet_took_our_update():
+    recs, ts = _stream(lost="ours", rpt_skip=2)
+    rp, res = _replay(recs, bootstrap="learn", learn_streak=K)
+    assert len(res.gap) == 1 and rp.gaps == [(ts["gap"], 5, 6)] and rp.n_gaps_not_ours == 0
     assert [r for _, _, r in rp.invalid] == ["cold", "gap"]
+    assert [(a, b, r) for a, b, r in rp.invalid][1] == (ts["gap"], T0 + 10 ** 9, "gap")
     assert rp.n_learn_untrust == 1
     # after the gap both streaks start over: the two extra messages bring the bid streak to 3, the ask to 0
     assert [int(e[0]) for e in rp.events] == [ts["b"], ts["c"]]
+
+
+def test_learn_does_not_trust_a_crossed_book():
+    recs, ts = _stream(n_extra=1)
+    state = {"rpt": 5, "seq": 5, "t": T0 + 5 * 10 ** 7}
+    for px, sz, lvl, act, et in [(6000.50, 5, 1, A.NEW, E.BID), (6000.00, 6, 2, A.CHANGE, E.BID)]:   # level numbers agree
+        state["rpt"] += 1
+        state["seq"] += 1
+        state["t"] += 10 ** 7
+        r, q, t = state["rpt"], state["seq"], state["t"]
+        recs.append((t, S.udp_frame(S.mdp_packet(q, t, [S.t46(t, 0, [_e(px, sz, r, lvl, act, et)])]), dport=PORT)))
+        ts[px] = t
+    rp, _ = _replay(recs, bootstrap="learn", learn_streak=K)
+    assert [int(e[0]) for e in rp.events] == [ts["b"], ts["c"], T0 + 5 * 10 ** 7]   # nothing once the book is crossed
+    assert [(a, b, r) for a, b, r in rp.invalid][1:] == [(ts[6000.50], T0 + 10 ** 9, "learn")]
+    assert rp.n_learn_crossed == 2 and rp.n_learn_mismatch == 0     # crossed is not a level disagreement
 
 
 def test_build_passes_the_mode_through(tmp_path):
     from src.pipeline.build_buckets import build
 
     recs, _ = _stream()
-    sc = ex.Scanner(sids=[SID], ports=[PORT])
-    sc.scan_buffer(np.frombuffer(S.pcap_bytes(recs)[24:], dtype=np.uint8), True)
-    res = sc.result()
+    res = _scan(recs)
     f = tmp_path / "dc3-glbx-a-20250203T150000.npz"
     np.savez(f, book=res.book, trade=res.trade, reset=res.reset, status=res.status, snap=res.snap, gap=res.gap)
     cold = build([str(f)], SID, "ESH5", 0.25, str(tmp_path / "reset.parquet"), bootstrap="reset")
@@ -154,3 +216,18 @@ def test_build_keeps_only_its_own_security_id(tmp_path):
     other = build([str(f)], OTHER, "ESM5", 0.25, str(tmp_path / "b.parquet"), bootstrap="learn", learn_streak=K)
     assert mine["events"] == 4 and mine["trades"] == 0 and mine["security_id"] == SID
     assert other["events"] == 2 and other["trades"] == 1 and other["security_id"] == OTHER
+
+
+def test_two_files_with_clashing_message_ids_are_two_messages(tmp_path):
+    """Message ids restart at 0 in every entry file; a file holding one message and the next file's first
+    message then share id 0 and must not be replayed as one."""
+    from src.pipeline.build_buckets import load_entries
+
+    res = _scan(_stream()[0])
+    first = res.book[res.book[:, 1] == 0]                          # 4 entries: the first message
+    np.savez(tmp_path / "a.npz", book=first, trade=res.trade, reset=res.reset, status=res.status, snap=res.snap, gap=res.gap)
+    np.savez(tmp_path / "b.npz", book=res.book, trade=res.trade, reset=res.reset, status=res.status, snap=res.snap, gap=res.gap)
+    ents = load_entries([str(tmp_path / "a.npz"), str(tmp_path / "b.npz")])
+    assert len(ents["book"]) == len(first) + len(res.book)
+    assert (ents["book"][:, 1] >> 32).tolist() == [0] * len(first) + [1] * len(res.book)
+    assert len(np.unique(ents["book"][:, 1])) == 1 + int(res.book[-1, 1]) + 1

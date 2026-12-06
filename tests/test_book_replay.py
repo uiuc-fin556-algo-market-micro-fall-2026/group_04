@@ -1,4 +1,4 @@
-"""Book replay semantics: reset -> full re-send -> increments -> RptSeq gap -> reset -> BookReset -> snapshot.
+"""Book replay semantics: reset -> full re-send -> increments -> lost packet -> reset -> BookReset -> snapshot.
 
 Run: pytest tests/test_book_replay.py -v
 """
@@ -20,7 +20,8 @@ def _run(records, **kw):
     # feed bytes directly through the scanner (same path as scan_file, minus the file)
     sc.scan_buffer(__import__("numpy").frombuffer(raw[24:], dtype=np.uint8), True)
     res = sc.result()
-    rp = BookReplay(SID, depth_levels=5, port=PORT).replay(res.book, res.trade, res.reset, res.status, res.snap, t_end=T0 + 10**9)
+    rp = BookReplay(SID, depth_levels=5, port=PORT).replay(res.book, res.trade, res.reset, res.status, res.snap, t_end=T0 + 10**9,
+                                                           gaps=res.gap)
     return res, rp
 
 
@@ -40,20 +41,20 @@ def test_reset_gap_bookreset_snapshot():
     recs.append((t[3], S.udp_frame(S.mdp_packet(4, t[3], [S.t46(t[3], 0, [_e(SID, 6000.00, 12, 2, 1, A.CHANGE, E.BID, 4)])]), dport=PORT)))
     # implied entry is ignored for outright depth
     recs.append((t[4], S.udp_frame(S.mdp_packet(5, t[4], [S.t46(t[4], 0, [_e(SID, 6000.50, 99, 3, 1, A.NEW, E.IMPLIED_BID)])]), dport=PORT)))
-    # RptSeq gap 4 -> 6
-    recs.append((t[5], S.udp_frame(S.mdp_packet(6, t[5], [S.t46(t[5], 0, [_e(SID, 6000.00, 20, 6, 1, A.CHANGE, E.BID)])]), dport=PORT)))
-    recs.append((t[6], S.udp_frame(S.mdp_packet(7, t[6], [S.t46(t[6], 0, [_e(SID, 6000.00, 21, 7, 1, A.CHANGE, E.BID)])]), dport=PORT)))
+    # packet 6 is lost (channel sequence 5 -> 7), taking the updates with RptSeq 4 and 5 with it
+    recs.append((t[5], S.udp_frame(S.mdp_packet(7, t[5], [S.t46(t[5], 0, [_e(SID, 6000.00, 20, 6, 1, A.CHANGE, E.BID)])]), dport=PORT)))
+    recs.append((t[6], S.udp_frame(S.mdp_packet(8, t[6], [S.t46(t[6], 0, [_e(SID, 6000.00, 21, 7, 1, A.CHANGE, E.BID)])]), dport=PORT)))
     # reset on a different channel does not touch us; ours does
-    recs.append((t[7], S.udp_frame(S.mdp_packet(8, t[7], [S.t4(t[7], 0x20, [312])]), dport=PORT)))
-    recs.append((t[8], S.udp_frame(S.mdp_packet(9, t[8], [S.t4(t[8], 0x20, [310])]), dport=PORT)))
-    recs.append((t[9], S.udp_frame(S.mdp_packet(10, t[9], [S.t46(t[9], 0, [
+    recs.append((t[7], S.udp_frame(S.mdp_packet(9, t[7], [S.t4(t[7], 0x20, [312])]), dport=PORT)))
+    recs.append((t[8], S.udp_frame(S.mdp_packet(10, t[8], [S.t4(t[8], 0x20, [310])]), dport=PORT)))
+    recs.append((t[9], S.udp_frame(S.mdp_packet(11, t[9], [S.t46(t[9], 0, [
         _e(SID, 6001.00, 5, 1, 1, A.NEW, E.BID), _e(SID, 6001.25, 3, 1, 1, A.NEW, E.OFFER)])]), dport=PORT)))
-    recs.append((t[10], S.udp_frame(S.mdp_packet(11, t[10], [S.t46(t[10], 0, [_e(SID, 6001.00, 0, 2, 1, A.DELETE, E.BID, 0)])]), dport=PORT)))
+    recs.append((t[10], S.udp_frame(S.mdp_packet(12, t[10], [S.t46(t[10], 0, [_e(SID, 6001.00, 0, 2, 1, A.DELETE, E.BID, 0)])]), dport=PORT)))
     # BookReset 'J' + re-send in one message
-    recs.append((t[11], S.udp_frame(S.mdp_packet(12, t[11], [S.t46(t[11], 0, [
+    recs.append((t[11], S.udp_frame(S.mdp_packet(13, t[11], [S.t46(t[11], 0, [
         _e(SID, None, 0, 3, 0, A.NEW, E.BOOK_RESET, 0), _e(SID, 6000.50, 2, 3, 1, A.NEW, E.BID)])]), dport=PORT)))
-    recs.append((t[12], S.udp_frame(S.mdp_packet(13, t[12], [S.t48(t[12], 0, [dict(px=P(6001.25), size=3, sid=SID, rpt_seq=4, n_orders=2, aggressor=1, entry_id=1)])]), dport=PORT)))
-    recs.append((t[13], S.udp_frame(S.mdp_packet(14, t[13], [S.t30(t[13], SID, ST.HALT)]), dport=PORT)))
+    recs.append((t[12], S.udp_frame(S.mdp_packet(14, t[12], [S.t48(t[12], 0, [dict(px=P(6001.25), size=3, sid=SID, rpt_seq=4, n_orders=2, aggressor=1, entry_id=1)])]), dport=PORT)))
+    recs.append((t[13], S.udp_frame(S.mdp_packet(15, t[13], [S.t30(t[13], SID, ST.HALT)]), dport=PORT)))
 
     res, rp = _run(recs)
     ev = rp.events
@@ -68,7 +69,7 @@ def test_reset_gap_bookreset_snapshot():
     assert ev[1][EV["bid_sz"]] == 12
     assert ev[2][EV["depth_bid"]] == 17  # implied entry did not change outright depth (12 + 5 after the change)
     assert rp.n_implied_entries == 1
-    assert rp.gaps == [(t[5], 4, 6)]  # last good rpt_seq was 3 (the implied message counts too)
+    assert rp.gaps == [(t[5], 6, 7)]  # the lost packet, as the scanner saw it: expected sequence 6, got 7
     assert ev[3][EV["bid_px"]] == P(6001.00) and ev[3][EV["ask_px"]] == P(6001.25) and ev[3][EV["depth_bid"]] == 5
     assert ev[4][EV["bid_px"]] == NULL64 and ev[4][EV["ask_px"]] == P(6001.25) and ev[4][EV["spread"]] == NULL64
     assert ev[5][EV["bid_px"]] == P(6000.50) and ev[5][EV["bid_sz"]] == 2 and ev[5][EV["ask_px"]] == NULL64
@@ -80,17 +81,56 @@ def test_reset_gap_bookreset_snapshot():
     assert abs(rp.coverage(t[0], t[13]) - (t[13] - t[0] - (t[2] - t[0]) - (t[9] - t[5])) / (t[13] - t[0])) < 1e-12
 
 
+def test_rptseq_jump_without_a_lost_packet_is_not_a_gap():
+    """The per-instrument RptSeq counts message types the entries do not hold (MBO, implied, statistics): on
+    real data it jumps between consecutive book updates all the time. Only the channel's packet sequence can
+    tell a loss, and the entries carry it as gap rows."""
+    recs = []
+    t = [T0 + i * 10**7 for i in range(6)]
+    recs.append((t[0], S.udp_frame(S.mdp_packet(100, t[0], [S.t4(t[0], 0x20, [310])]), dport=PORT)))
+    recs.append((t[1], S.udp_frame(S.mdp_packet(101, t[1], [S.t46(t[1], 0xA0, [
+        _e(SID, 6000.00, 10, 7, 1, A.NEW, E.BID), _e(SID, 6000.25, 8, 7, 1, A.NEW, E.OFFER)])]), dport=PORT)))
+    # every update is followed by a message of another template for the same instrument (not stored): RptSeq +2
+    recs.append((t[2], S.udp_frame(S.mdp_packet(102, t[2], [S.t46(t[2], 0, [_e(SID, 6000.00, 12, 9, 1, A.CHANGE, E.BID)])]), dport=PORT)))
+    recs.append((t[3], S.udp_frame(S.mdp_packet(103, t[3], [S.t48(t[3], 0, [dict(px=P(6000.25), size=3, sid=SID, rpt_seq=11, n_orders=2, aggressor=1, entry_id=1)])]), dport=PORT)))
+    recs.append((t[4], S.udp_frame(S.mdp_packet(104, t[4], [S.t46(t[4], 0, [_e(SID, 6000.25, 5, 13, 1, A.CHANGE, E.OFFER)])]), dport=PORT)))
+    res, rp = _run(recs)
+    assert len(res.gap) == 0 and rp.gaps == [] and rp.n_dup_or_old == 0
+    assert [int(x) for x in rp.events[:, EV["ts_ns"]]] == [t[1], t[2], t[4]]  # a trade is recorded, not emitted
+    assert rp.events[-1][EV["ask_sz"]] == 5 and len(rp.trades) == 1 and rp.n_level_mismatch == 0
+
+
+def test_channel_gap_is_ours_only_if_the_rptseq_breaks():
+    """A lost packet on the channel that did not carry this instrument (its next update continues the RptSeq)
+    leaves the book as it is; one that took an update with it is a gap."""
+    recs = []
+    t = [T0 + i * 10**7 for i in range(8)]
+    recs.append((t[0], S.udp_frame(S.mdp_packet(100, t[0], [S.t4(t[0], 0x20, [310])]), dport=PORT)))
+    recs.append((t[1], S.udp_frame(S.mdp_packet(101, t[1], [S.t46(t[1], 0xA0, [
+        _e(SID, 6000.00, 10, 7, 1, A.NEW, E.BID), _e(SID, 6000.25, 8, 7, 1, A.NEW, E.OFFER)])]), dport=PORT)))
+    recs.append((t[2], S.udp_frame(S.mdp_packet(103, t[2], [S.t46(t[2], 0, [_e(SID, 6000.00, 11, 8, 1, A.CHANGE, E.BID)])]), dport=PORT)))  # 102 lost, not ours
+    recs.append((t[3], S.udp_frame(S.mdp_packet(104, t[3], [S.t46(t[3], 0, [_e(SID, 6000.00, 12, 9, 1, A.CHANGE, E.BID)])]), dport=PORT)))
+    recs.append((t[4], S.udp_frame(S.mdp_packet(107, t[4], [S.t46(t[4], 0, [_e(SID, 6000.25, 6, 12, 1, A.CHANGE, E.OFFER)])]), dport=PORT)))  # 105, 106 lost with rpt 10, 11
+    recs.append((t[5], S.udp_frame(S.mdp_packet(108, t[5], [S.t46(t[5], 0, [_e(SID, 6000.25, 5, 13, 1, A.CHANGE, E.OFFER)])]), dport=PORT)))
+    recs.append((t[6], S.udp_frame(S.mdp_packet(110, t[6], [S.t46(t[6], 0, [_e(SID, 6000.25, 4, 14, 1, A.CHANGE, E.OFFER)])]), dport=PORT)))  # 109 lost, not ours
+    res, rp = _run(recs)
+    assert len(res.gap) == 3 and rp.n_gaps_not_ours == 2
+    assert rp.gaps == [(t[4], 105, 107)]
+    assert [int(x) for x in rp.events[:, EV["ts_ns"]]] == [t[1], t[2], t[3]]
+    assert [(a, b, r) for a, b, r in rp.invalid] == [(t[0], t[1], "reset"), (t[4], T0 + 10**9, "gap")]
+
+
 def test_snapshot_recovers_after_gap_and_level_check():
     recs = []
     t = [T0 + i * 10**7 for i in range(6)]
     recs.append((t[0], S.udp_frame(S.mdp_packet(1, t[0], [S.t4(t[0], 0x20, [310])]), dport=PORT)))
     recs.append((t[1], S.udp_frame(S.mdp_packet(2, t[1], [S.t46(t[1], 0, [
         _e(SID, 6000.00, 10, 1, 1, A.NEW, E.BID), _e(SID, 6000.25, 8, 1, 1, A.NEW, E.OFFER)])]), dport=PORT)))
-    recs.append((t[2], S.udp_frame(S.mdp_packet(3, t[2], [S.t46(t[2], 0, [_e(SID, 6000.00, 10, 9, 1, A.CHANGE, E.BID)])]), dport=PORT)))  # gap
-    recs.append((t[3], S.udp_frame(S.mdp_packet(4, t[3], [S.t52(3, SID, 10, t[3], [
+    recs.append((t[2], S.udp_frame(S.mdp_packet(4, t[2], [S.t46(t[2], 0, [_e(SID, 6000.00, 10, 3, 1, A.CHANGE, E.BID)])]), dport=PORT)))  # packet 3 lost: the update with rpt 2
+    recs.append((t[3], S.udp_frame(S.mdp_packet(5, t[3], [S.t52(3, SID, 4, t[3], [
         dict(px=P(5999.75), size=4, n_orders=2, level=1, etype=E.BID), dict(px=P(6000.50), size=6, n_orders=1, level=1, etype=E.OFFER)])]), dport=PORT)))
     # wrong MDPriceLevel on purpose: our book says 6000.50 is level 1 but the entry claims 2 -> counted, not fatal
-    recs.append((t[4], S.udp_frame(S.mdp_packet(5, t[4], [S.t46(t[4], 0, [_e(SID, 6000.50, 7, 11, 2, A.CHANGE, E.OFFER)])]), dport=PORT)))
+    recs.append((t[4], S.udp_frame(S.mdp_packet(6, t[4], [S.t46(t[4], 0, [_e(SID, 6000.50, 7, 6, 2, A.CHANGE, E.OFFER)])]), dport=PORT)))
     res, rp = _run(recs)
     ev = rp.events
     assert len(ev) == 3 and list(ev[:, EV["ts_ns"]]) == [t[1], t[3], t[4]]

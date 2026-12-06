@@ -27,11 +27,17 @@ from src.mdp3.sessions import label_sessions
 
 
 def load_entries(files):
+    """Concatenate the arrays of the entry files (in time order). Message ids restart at 0 in every file, so
+    file k's ids are shifted by k << 32: otherwise the last message of one file and the first of the next
+    could share an id and be replayed as a single message."""
     parts = {k: [] for k in ("book", "trade", "reset", "status", "snap", "gap")}
-    for f in files:
+    for k_file, f in enumerate(files):
         with np.load(f) as z:
             for k in parts:
-                parts[k].append(np.asarray(z[k]))
+                a = np.asarray(z[k])
+                if k in ("book", "trade") and len(a):
+                    a[:, 1] += k_file << 32  # msg_id
+                parts[k].append(a)
     return {k: (np.concatenate(v) if v else np.empty((0, 0), np.int64)) for k, v in parts.items()}
 
 
@@ -63,7 +69,7 @@ def build(files, sid: int, symbol: str, tick: float, out: str, depth: int = 5, b
     bk = bucket_min * 60 * 10**9
     t_end = -(-last_ts // bk) * bk  # round up to the bucket boundary so the last partial bucket exists
     rp = BookReplay(sid, depth_levels=depth, bootstrap=bootstrap, learn_streak=learn_streak).replay(
-        book, ents["trade"], ents["reset"], ents["status"], ents["snap"], t_end=t_end)
+        book, ents["trade"], ents["reset"], ents["status"], ents["snap"], t_end=t_end, gaps=ents["gap"])
     df = bucket_metrics(rp, t_start, t_end, bucket_ns=bucket_min * 60 * 10**9, tick=tick, min_coverage=min_coverage)
     sess = label_sessions(df["bucket_start_ns"].to_numpy())
     for c in ("session", "session_name", "in_us_cash", "maintenance_halt"):
