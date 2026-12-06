@@ -169,7 +169,7 @@ class _Book:
 class BookReplay:
     def __init__(self, sid: int, depth_levels: int = 5, port: Optional[int] = None,
                  bootstrap: str = "reset", learn_streak: int = 100,
-                 disagree_log: Optional[list] = None, max_disagree: int = 50):
+                 disagree_log: Optional[list] = None, max_disagree: int = 50, book_levels: int = 10):
         """bootstrap = "reset": the book is trusted only after a ChannelReset4 re-send, a 'J' entry or a
         snapshot (the protocol's own markers). bootstrap = "learn": for captures that carry none of these
         markers - the book starts empty at the first captured update, every entry is applied, and the book
@@ -180,11 +180,15 @@ class BookReplay:
         the book re-learns. Open, see docs/decisions.md D15: validate on real days before using it for any figure.
 
         disagree_log: a list; in learn mode the first `max_disagree` messages whose level check failed are
-        appended to it with the book as it stood afterwards (diagnostics for real data, not for builds)."""
+        appended to it with the book as it stood afterwards (diagnostics for real data, not for builds).
+
+        book_levels: levels kept on each side of the book. The feed is MBP10: a level that falls out of the ten
+        best is no longer maintained by the feed (not even its deletion is published), so it is dropped."""
         if bootstrap not in ("reset", "learn"):
             raise ValueError(f"unknown bootstrap mode: {bootstrap!r}")
         self.sid = int(sid)
         self.depth_levels = int(depth_levels)
+        self.book_levels = max(1, int(book_levels))
         self.port = port  # UDP port (channel) this instrument is expected on; learned from its entries if None
         self.bootstrap = bootstrap
         self.learn_streak = max(1, int(learn_streak))
@@ -224,6 +228,7 @@ class BookReplay:
         self.pending_batch = [0, 0]       # action of the last Delete Thru / From on each side, waiting for a level check
         self.after_batch: Dict[Tuple[int, bool], int] = {}
         self.side_log = (deque(maxlen=14), deque(maxlen=14)) if disagree_log is not None else None  # bids, asks
+        self.last_seen: Optional[Dict[Tuple[bool, int], Tuple[int, int, int]]] = {} if disagree_log is not None else None
         self.n_learn_crossed = 0
         self.mismatch_by: Dict[Tuple[bool, int, int, int], int] = {}
         self.disagree_log = disagree_log
@@ -387,6 +392,7 @@ class BookReplay:
         self._learn_reset(ts)
         for r in rows:
             self._apply_entry(int(r[P["px"]]), int(r[P["size"]]), int(r[P["n_orders"]]), NEW, int(r[P["etype"]]))
+        self._trim()
         self.last_rpt = rpt_seq
         self._revalidate(ts)
         self._emit(ts, transact, 0)
@@ -421,6 +427,7 @@ class BookReplay:
         else:
             for r in rows:
                 self._apply_entry(int(r[B["px"]]), int(r[B["size"]]), int(r[B["n_orders"]]), int(r[B["action"]]), int(r[B["etype"]]))
+        self._trim()
         self._check_levels(rows)
         self._emit(ts, transact, mei)
 
@@ -439,6 +446,17 @@ class BookReplay:
         if px not in side:
             return 0
         return 1 + sum(1 for k in side if (k > px if is_bid else k < px))
+
+    def _trim(self):
+        """Keep only the best `book_levels` prices a side. MBP10 publishes ten levels and says nothing about a
+        level once it has fallen out of that window - not even when it is deleted - so keeping it would keep a
+        price the feed no longer knows. A level that still exists is announced as New level 10 when it returns."""
+        n = self.book_levels
+        for side, best_is_high in ((self.book.bids, True), (self.book.asks, False)):
+            if len(side) > n:
+                keep = set(sorted(side, reverse=best_is_high)[:n])
+                for k in [k for k in side if k not in keep]:
+                    del side[k]
 
     def _top_snapshot(self, n: int = 6) -> Tuple[list, list]:
         """(bids, asks) as [(px, size, n_orders), ...] best first, at most n levels a side (diagnostics)."""
@@ -500,8 +518,11 @@ class BookReplay:
                         ma |= 1 << (lvl - 1)
             elif outright and action in (DELETE_THRU, DELETE_FROM):
                 self.pending_batch[s] = action
+            if self.last_seen is not None and outright and action in (NEW, CHANGE, DELETE):
+                self.last_seen[(is_bid, px)] = (ts, action, lvl)
             if side_rows is not None and outright:
                 side_rows[s].append((action, lvl, px, size, n_orders))
+        self._trim()
         if side_rows is not None:
             for s in (0, 1):
                 if side_rows[s]:
@@ -534,8 +555,16 @@ class BookReplay:
                             (ts, self.streak_bid, self.streak_ask, self.mask_bid, self.mask_ask)):
                 a.append(v)
             if bad_levels and self.disagree_log is not None and len(self.disagree_log) < self.max_disagree:
+                # prices our book holds at the ranks the feed says the entry should have (what pushes it down)
+                extras = []
+                for is_bid, action, lvl, px, rank, size in checked:
+                    if rank > lvl >= 1:
+                        side = sorted(self.book.bids if is_bid else self.book.asks, reverse=is_bid)
+                        for x in side[lvl - 1:rank - 1][:3]:
+                            seen = self.last_seen.get((is_bid, x)) if self.last_seen is not None else None
+                            extras.append((is_bid, x, seen))
                 self.disagree_log.append(dict(
-                    ts=ts, rpt=rpt, crossed=crossed, entries=checked, book=self._top_snapshot(),
+                    ts=ts, rpt=rpt, crossed=crossed, entries=checked, book=self._top_snapshot(), extras=extras,
                     before={} if self.side_log is None else
                     {name: list(dq) for name, dq, bad in (("bid", self.side_log[0], bad_bid), ("ask", self.side_log[1], bad_ask)) if bad}))
         trusted = (self.streak_bid >= self.learn_streak and self.streak_ask >= self.learn_streak

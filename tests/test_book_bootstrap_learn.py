@@ -14,7 +14,7 @@ import pandas as pd
 
 from src.mdp3 import extract as ex
 from src.mdp3 import synth as S
-from src.mdp3.book import BookReplay
+from src.mdp3.book import EV, BookReplay
 from src.mdp3.schema import Action as A, EntryType as E
 
 SID, PORT = 5002, 14310
@@ -81,6 +81,27 @@ def _replay(records, **kw):
     rp = BookReplay(SID, depth_levels=5, port=PORT, **kw).replay(
         res.book, res.trade, res.reset, res.status, res.snap, t_end=T0 + 10 ** 9, gaps=res.gap)
     return rp, res
+
+
+def test_learn_keeps_only_the_published_depth():
+    """The book keeps the `book_levels` best prices a side. A level that falls out is dropped - the feed stops
+    maintaining it - and is back only when the feed announces it again."""
+    recs, state = [], {"rpt": 0, "t": T0}
+
+    def msg(specs):
+        state["rpt"] += 1
+        state["t"] += 10 ** 7
+        r, q, t = state["rpt"], state["rpt"], state["t"]
+        recs.append((t, S.udp_frame(S.mdp_packet(q, t, [S.t46(t, 0, [_e(*s[:2], r, *s[2:]) for s in specs])]), dport=PORT)))
+
+    msg([(6000.00, 10, 1, A.NEW, E.BID, 3), (6000.25, 8, 1, A.NEW, E.OFFER, 2)])
+    msg([(5999.75, 5, 2, A.NEW, E.BID, 1)])
+    msg([(5999.50, 7, 3, A.NEW, E.BID, 2)])      # accepted at level 3, then dropped: only the two best are kept
+    res = _scan(recs)
+    rp = BookReplay(SID, depth_levels=1, port=PORT, bootstrap="learn", learn_streak=1, book_levels=2).replay(
+        res.book, res.trade, res.reset, res.status, res.snap, t_end=T0 + 10 ** 9, gaps=res.gap)
+    assert [int(e[EV["n_levels_bid"]]) for e in rp.events] == [1, 2, 2] and rp.n_learn_mismatch == 0
+    assert rp.events[-1][EV["bid_px"]] == P(6000.00) and rp.events[-1][EV["depth_bid"]] == 10   # depth over the one level asked for
 
 
 def test_default_mode_stays_cold_without_markers():

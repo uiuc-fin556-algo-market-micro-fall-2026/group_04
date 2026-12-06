@@ -163,6 +163,24 @@ def test_delete_thru_and_delete_from_take_the_price_in_the_entry():
     assert ev[3][EV["ask_px"]] == NULL64 and ev[3][EV["spread"]] == NULL64 and ev[3][EV["n_levels_ask"]] == 0
 
 
+def test_levels_beyond_the_published_depth_are_dropped():
+    """MBP10 says nothing about a level once it has fallen out of the ten best - not even when it is deleted. A
+    book that keeps it holds a price the feed no longer knows (ESH5 2025-02-04: stale levels sat between a swept
+    range and the levels the feed then announced as new). The replay keeps the ten best a side."""
+    recs = []
+    t = [T0 + i * 10**7 for i in range(6)]
+    recs.append((t[0], S.udp_frame(S.mdp_packet(1, t[0], [S.t4(t[0], 0x20, [310])]), dport=PORT)))
+    recs.append((t[1], S.udp_frame(S.mdp_packet(2, t[1], [S.t46(t[1], 0xA0, [
+        _e(SID, 6000.25 + 0.25 * i, 5 + i, 1, i + 1, A.NEW, E.OFFER) for i in range(10)] + [_e(SID, 5999.75, 4, 1, 1, A.NEW, E.BID)])]), dport=PORT)))
+    recs.append((t[2], S.udp_frame(S.mdp_packet(3, t[2], [S.t46(t[2], 0, [_e(SID, 6000.00, 3, 2, 1, A.NEW, E.OFFER)])]), dport=PORT)))   # pushes 6002.50 out
+    recs.append((t[3], S.udp_frame(S.mdp_packet(4, t[3], [S.t46(t[3], 0, [_e(SID, 6000.00, 0, 3, 1, A.DELETE, E.OFFER)])]), dport=PORT)))   # nothing takes its place
+    recs.append((t[4], S.udp_frame(S.mdp_packet(5, t[4], [S.t46(t[4], 0, [_e(SID, 6002.50, 9, 4, 10, A.NEW, E.OFFER)])]), dport=PORT)))    # back as level 10
+    res, rp = _run(recs)
+    ev = rp.events
+    assert [int(e[EV["n_levels_ask"]]) for e in ev] == [10, 10, 9, 10] and rp.n_level_mismatch == 0
+    assert ev[2][EV["ask_px"]] == P(6000.25) and ev[3][EV["ask_px"]] == P(6000.25)
+
+
 def test_snapshot_recovers_after_gap_and_level_check():
     recs = []
     t = [T0 + i * 10**7 for i in range(6)]

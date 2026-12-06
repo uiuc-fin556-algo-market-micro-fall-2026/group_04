@@ -101,6 +101,12 @@ def print_disagreements(log, by, n_show: int):
             for ts, rpt, rows in msgs[-8:]:
                 print(f"            {_utc(ts)[11:]} {rpt}: " + " | ".join(
                     f"{ACTION.get(a, a)} L{l if l else '-'} @{px / PRICE_SCALE:,.2f} {sz}x{n}" for a, l, px, sz, n in rows))
+        for is_bid, px, seen in x.get("extras", [])[:6]:
+            if seen is None:
+                when = "never mentioned by the feed"
+            else:
+                when = f"last mentioned by the feed at {_utc(seen[0])[11:]} as {ACTION.get(seen[1])} L{seen[2] or '-'}"
+            print(f"        pushes it down: our {'bid' if is_bid else 'ask'} {px / PRICE_SCALE:,.2f} - {when}")
 
 
 def print_entry_counts(res):
@@ -124,6 +130,8 @@ def main(argv=None) -> int:
     ap.add_argument("--contracts", nargs="+", required=True, help="SYMBOL:SECURITYID:TICK")
     ap.add_argument("--thresholds", nargs="+", type=int, default=[10, 30, 100, 300, 1000])
     ap.add_argument("--depth", type=int, default=5)
+    ap.add_argument("--book-levels", type=int, default=10,
+                    help="levels kept on each side of the book (MBP10: 10). A large number keeps every level ever seen")
     ap.add_argument("--disagree", type=int, default=0, help="print this many disagreeing messages (with the book)")
     a = ap.parse_args(argv)
 
@@ -147,12 +155,12 @@ def main(argv=None) -> int:
         last_ts = int(max(mine["book"][:, 0].max(), mine["trade"][:, 0].max() if len(mine["trade"]) else 0))
         t_end = -(-last_ts // BUCKET_NS) * BUCKET_NS
         log = [] if a.disagree else None
-        res = BookReplay(int(sid), depth_levels=a.depth, bootstrap="learn", learn_streak=1,
+        res = BookReplay(int(sid), depth_levels=a.depth, bootstrap="learn", learn_streak=1, book_levels=a.book_levels,
                          disagree_log=log, max_disagree=a.disagree).replay(
             mine["book"], mine["trade"], mine["reset"], mine["status"], mine["snap"], t_end=t_end, gaps=mine["gap"])
         elapsed = time.perf_counter() - t0
         checks = max(1, res.n_learn_checks)
-        print(f"\n== {symbol} (sid {sid}) ==  replay {elapsed:.0f} s | book msgs {res.n_book_msgs:,} | repeated/old "
+        print(f"\n== {symbol} (sid {sid}) ==  replay {elapsed:.0f} s | book levels kept {a.book_levels} | book msgs {res.n_book_msgs:,} | repeated/old "
               f"{res.n_dup_or_old:,} | lost packets that cost this instrument an update: {len(res.gaps):,} "
               f"(channel gaps that did not: {res.n_gaps_not_ours:,})\n"
               f"  level checks {res.n_learn_checks:,}; entries that disagreed {sum(res.learn_mismatch_by.values()):,} "
@@ -174,11 +182,13 @@ def main(argv=None) -> int:
             by = df["coverage"].groupby(label_sessions(df["bucket_start_ns"].to_numpy())["session_name"].to_numpy()).mean()
             # an invalid interval that closes before the end of the day marks the start of trust; the last,
             # open-ended one does not
-            first = next((iv[1] for iv in r.invalid if iv[0] < iv[1] < t_end), None)
             lost = sum(1 for iv in r.invalid[1:] if iv[1] > iv[0])
             untrusted = sum(max(0, min(iv[1], t_end) - max(iv[0], t_start)) for iv in r.invalid) / 60e9
-            untrusted_events = sum(int(np.searchsorted(ev_ts, iv[1], "left") - np.searchsorted(ev_ts, iv[0], "left"))
-                                   for iv in r.invalid)
+            inside = np.zeros(len(ev_ts), dtype=bool)
+            for a_, b_, _ in r.invalid:
+                inside[np.searchsorted(ev_ts, a_, "left"):np.searchsorted(ev_ts, b_, "left")] = True
+            untrusted_events = int(inside.sum())
+            first = int(ev_ts[~inside][0]) if (~inside).any() else None   # the first trusted quote
             tc = trade_check(res, r.invalid, float(tick))
             outside = (f"{tc['outside']:,} / {tc['checked']:,}  above {tc['above']:,}, below {tc['below']:,}  "
                        f"ticks beyond: {'/'.join(f'{x:,}' for x in tc['dist'])}")
