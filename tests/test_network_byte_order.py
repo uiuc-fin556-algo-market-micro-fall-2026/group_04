@@ -56,6 +56,24 @@ def test_hand_built_headers_inventory(tmp_path):
     assert inv["packets"] == 3 and inv["other_ports"] == {}
     assert {k: v["port"] for k, v in inv["channels"].items()} == {"310": 14310, "382": 14382}
     assert inv["channels"]["310"]["packets"] == 2 and inv["channels"]["382"]["packets"] == 1
+    assert _accounted(inv) == inv["packets"]
+
+
+def _accounted(inv):
+    return sum(v["packets"] for v in inv["channels"].values()) + sum(inv["other_ports"].values())
+
+
+def test_inventory_reports_ports_outside_the_mdp_range(tmp_path):
+    """Regression (2026-12-05): other_ports came out as {} because the port indices were zipped with the wrong
+    counts, so 97 stray packets (UDP ports 67 and 10004) vanished from the inventory of a real file."""
+    stray_t = T0 + 3_000_000
+    recs = _records(with_reset=False) + [(stray_t, real_frame(S.mdp_packet(1, stray_t, []), dport=67))]
+    p = tmp_path / "y.pcap"
+    p.write_bytes(S.pcap_bytes(recs))
+    inv = ex.inventory_file(str(p))
+    assert inv["packets"] == 3
+    assert inv["other_ports"] == {67: 1}
+    assert len(inv["channels"]) == 2 and _accounted(inv) == inv["packets"]
 
 
 def test_hand_built_headers_extract(tmp_path):
