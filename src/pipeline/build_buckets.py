@@ -35,9 +35,26 @@ def load_entries(files):
     return {k: (np.concatenate(v) if v else np.empty((0, 0), np.int64)) for k, v in parts.items()}
 
 
-def build(files, sid: int, symbol: str, tick: float, out: str, depth: int = 5, bucket_min: int = 5, min_coverage: float = 0.5) -> dict:
+# position of SecurityID in each row type (BOOK_COLS, TRADE_COLS, STATUS_COLS, SNAP_COLS in extract.py)
+SID_COL = {"book": 7, "trade": 7, "status": 4, "snap": 4}
+
+
+def only_sid(ents: dict, sid: int) -> dict:
+    """Keep only this instrument's rows. One entries directory may hold several target SecurityIDs
+    (extract --sids a b ...); the replay assumes a single instrument per run."""
+    sid = int(sid)
+    out = dict(ents)
+    for k, col in SID_COL.items():
+        arr = ents[k]
+        if len(arr):
+            out[k] = arr[arr[:, col] == sid]
+    return out
+
+
+def build(files, sid: int, symbol: str, tick: float, out: str, depth: int = 5, bucket_min: int = 5, min_coverage: float = 0.5,
+          bootstrap: str = "reset", learn_streak: int = 100) -> dict:
     t0 = time.perf_counter()
-    ents = load_entries(files)
+    ents = only_sid(load_entries(files), sid)
     book = ents["book"]
     if len(book) == 0:
         raise SystemExit(f"no book entries for sid {sid} in {len(files)} files")
@@ -45,7 +62,8 @@ def build(files, sid: int, symbol: str, tick: float, out: str, depth: int = 5, b
     last_ts = int(max(book[:, 0].max(), ents["trade"][:, 0].max() if len(ents["trade"]) else 0))
     bk = bucket_min * 60 * 10**9
     t_end = -(-last_ts // bk) * bk  # round up to the bucket boundary so the last partial bucket exists
-    rp = BookReplay(sid, depth_levels=depth).replay(book, ents["trade"], ents["reset"], ents["status"], ents["snap"], t_end=t_end)
+    rp = BookReplay(sid, depth_levels=depth, bootstrap=bootstrap, learn_streak=learn_streak).replay(
+        book, ents["trade"], ents["reset"], ents["status"], ents["snap"], t_end=t_end)
     df = bucket_metrics(rp, t_start, t_end, bucket_ns=bucket_min * 60 * 10**9, tick=tick, min_coverage=min_coverage)
     sess = label_sessions(df["bucket_start_ns"].to_numpy())
     for c in ("session", "session_name", "in_us_cash", "maintenance_halt"):
@@ -75,9 +93,14 @@ def main(argv=None):
     ap.add_argument("--bucket-min", type=int, default=5)
     ap.add_argument("--min-coverage", type=float, default=0.5)
     ap.add_argument("--out", required=True, help="output .parquet path")
+    ap.add_argument("--bootstrap", choices=("reset", "learn"), default="reset",
+                    help="reset: trust the book only after a ChannelReset4 re-send / J entry / snapshot. "
+                         "learn: for captures without those markers (open decision, docs/decisions.md D15)")
+    ap.add_argument("--learn-streak", type=int, default=100,
+                    help="learn mode: messages in a row with agreeing level numbers, per side, before the book is trusted")
     a = ap.parse_args(argv)
     files = a.files or sorted(glob.glob(os.path.join(a.entries, "*.npz")))
-    cov = build(files, a.sid, a.symbol, a.tick, a.out, a.depth, a.bucket_min, a.min_coverage)
+    cov = build(files, a.sid, a.symbol, a.tick, a.out, a.depth, a.bucket_min, a.min_coverage, a.bootstrap, a.learn_streak)
     print(json.dumps(cov, indent=1))
 
 

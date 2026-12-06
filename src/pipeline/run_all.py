@@ -113,8 +113,10 @@ def cmd_build(a):
         symbol, sid, tick = spec.split(":")
         out = os.path.join(a.out, f"{symbol}_{dates[0]}_{dates[-1]}.parquet")
         try:
-            cov = build(files, int(sid), symbol, float(tick), out, depth=a.depth, bucket_min=a.bucket_min, min_coverage=a.min_coverage)
-            s = {k: cov[k] for k in ("symbol", "events", "trades", "gaps", "invalid_intervals", "level_mismatch", "seconds")}
+            cov = build(files, int(sid), symbol, float(tick), out, depth=a.depth, bucket_min=a.bucket_min,
+                        min_coverage=a.min_coverage, bootstrap=a.bootstrap, learn_streak=a.learn_streak)
+            s = {k: cov[k] for k in ("symbol", "events", "trades", "gaps", "invalid_intervals", "level_mismatch", "seconds",
+                                     "learn_checks", "learn_mismatch", "learn_untrust", "first_trusted_ts")}
             print(f"[run_all] {out}: {json.dumps(s)}", flush=True)
         except Exception as e:  # noqa: BLE001
             rc = 1
@@ -157,6 +159,9 @@ def main(argv=None):
     b.add_argument("--depth", type=int, default=5)
     b.add_argument("--bucket-min", type=int, default=5)
     b.add_argument("--min-coverage", type=float, default=0.5)
+    b.add_argument("--bootstrap", choices=("reset", "learn"), default="reset",
+                   help="learn: trust the book from the feed's own level numbers (captures without reset markers; D15)")
+    b.add_argument("--learn-streak", type=int, default=100)
     b.set_defaults(fn=cmd_build)
     i = sub.add_parser("inventory")
     i.add_argument("--root", required=True)
