@@ -31,7 +31,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 SIDS=""
-for spec in $CONTRACTS; do SIDS="$SIDS ${spec%%:*}"; done
+for spec in $CONTRACTS; do rest=${spec#*:}; SIDS="$SIDS ${rest%%:*}"; done   # SYMBOL:SID:TICK -> the SecurityIDs
 mkdir -p "$W/entries" "$W/buckets/daily" "$W/log"
 log() { echo "$(date -u +%FT%TZ) $*"; }
 
