@@ -100,8 +100,11 @@ $V scripts/roll_date.py --entries $W/entries --root /db_pcaps/glbx_pcaps --dates
 
 # 3.3 build every date in parallel (one Parquet per contract and calendar date; resumable; sanity check at the end)
 scripts/build_period.sh $V /db_pcaps/glbx_pcaps $W/entries $W/buckets/daily 20250203 20250430 \
-     "ESH5:5002:0.25 ESM5:4916:0.25" --jobs 16
-#   4-7 min for a day of ESH5 (9-16 M book messages), 1-7 min for ESM5; about 2-3 GB of RAM per job
+     "ESH5:5002:0.25 ESM5:4916:0.25" --jobs 6
+#   4-7 min for a day of ESH5 (9-16 M book messages), 1-7 min for ESM5; about 6 GB of memory at the peak of a job.
+#   The script reads the memory available and lowers the number of jobs itself. Do not force more: the VM is
+#   shared, and on 2026-12-06 sixteen jobs of the older replay (about 700 bytes an event) exhausted its 125 GB,
+#   the desktop session went black and the builds of several dates were killed in the middle.
 
 # 3.4 one table: both contracts plus the rolled front-month series (the roll date from 3.2)
 $V scripts/front_month.py --buckets $W/buckets/daily --first 20250203 --last 20250430 --roll <ROLL DATE> \
