@@ -55,16 +55,31 @@ while [ "$d" -le "$LAST" ]; do
   if [ "$dow" -eq 6 ]; then
     log "date $d: Saturday, Globex closed"
   else
-    built=1
-    for spec in $CONTRACTS; do [ -f "$OUT/${spec%%:*}_${d}_${d}.parquet" ] || built=0; done
-    if [ "$built" = 1 ]; then
+    # Per contract: built (its Parquet exists, or the day's log holds its result line), no data (the log says
+    # so for that contract - ESH5 after its expiry), or still to do. Only the contracts still to do are run,
+    # so a rerun after a killed build does not repeat the contracts that made it.
+    todo=""
+    for spec in $CONTRACTS; do
+      sym=${spec%%:*}
+      lg="$OUT/log/build_$d.txt"
+      if [ -f "$OUT/${sym}_${d}_${d}.parquet" ]; then
+        :
+      elif [ -f "$lg" ] && grep -q "run_all. ${sym}_${d}_${d}.parquet: {" "$lg"; then
+        :
+      elif [ -f "$lg" ] && grep -q "run_all. FAILED ${spec}: .*no book entries" "$lg"; then
+        log "date $d: $sym has no entries (skipped)"
+      else
+        todo="$todo $spec"
+      fi
+    done
+    if [ -z "$todo" ]; then
       log "date $d: already built"
     else
       while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do wait -n || true; done
-      log "date $d: start"
+      log "date $d: start ($todo )"
       ( "$PY" -m src.pipeline.run_all build --root "$ROOT" --entries "$ENTRIES" --dates "$d" \
-          --contracts $CONTRACTS --out "$OUT" $EXTRA > "$OUT/log/build_$d.txt" 2>&1 \
-        && log "date $d: done" || log "date $d: FAILED, see $OUT/log/build_$d.txt" ) &
+          --contracts $todo --out "$OUT" $EXTRA >> "$OUT/log/build_$d.txt" 2>&1 \
+        && log "date $d: done" || log "date $d: some contract failed, see $OUT/log/build_$d.txt" ) &
     fi
   fi
   d=$(date -u -d "$iso + 1 day" +%Y%m%d)
