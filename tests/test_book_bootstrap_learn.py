@@ -3,11 +3,11 @@
 Run: pytest tests/test_book_bootstrap_learn.py -v
 
 A stream without ChannelReset4, a 'J' entry or a snapshot leaves the default ("reset") replay cold for
-ever. In learn mode the book starts empty at the first update and is trusted once, on each side, the last K
-level-carrying messages agreed with the feed's own MDPriceLevel. Loss of trust comes from a level that
-disagrees, a crossed book, or a lost packet that took one of our updates with it - not from RptSeq jumps,
-which real data shows between most consecutive updates (other message types share the number).
-Open design decision: docs/decisions.md D15.
+ever. In learn mode the book starts empty at the first update and is trusted once, on each side, every one of
+the depth levels has been confirmed since the book last lost trust and the last K level-carrying messages
+agreed with the feed's own MDPriceLevel. Loss of trust comes from a level that disagrees, a crossed book, or a
+lost packet that took one of our updates with it - not from RptSeq jumps, which real data shows between most
+consecutive updates (other message types share the number). Open design decision: docs/decisions.md D15.
 """
 import numpy as np
 import pandas as pd
@@ -22,18 +22,24 @@ T0 = 1_738_656_000_000_000_000
 P = S.price
 K = 3
 
+BIDS = [(6000.00, 10, 1, A.NEW, E.BID, 3), (5999.75, 5, 2, A.NEW, E.BID, 1), (5999.50, 7, 3, A.NEW, E.BID, 2),
+        (5999.25, 4, 4, A.NEW, E.BID, 1), (5999.00, 9, 5, A.NEW, E.BID, 4)]
+ASKS = [(6000.25, 8, 1, A.NEW, E.OFFER, 2), (6000.50, 4, 2, A.NEW, E.OFFER, 1), (6000.75, 6, 3, A.NEW, E.OFFER, 3),
+        (6010.00, 5, 4, A.NEW, E.OFFER, 1), (6010.25, 3, 5, A.NEW, E.OFFER, 1)]
+
 
 def _e(px, sz, rpt, lvl, act, et, n=1):
     return dict(px=P(px) if px is not None else None, size=sz, sid=SID, rpt_seq=rpt, n_orders=n, level=lvl,
                 action=act, etype=et)
 
 
-def _stream(bad=False, lost=None, rpt_skip=1, n_extra=2):
-    """Bids 6000.00 / 5999.75, asks 6000.25 / 6000.50 built from scratch, then touches whose level numbers are
-    right. `bad`: a Delete of a level we never saw. `lost`: one packet of the channel goes missing before the
-    last messages - "other": it was another instrument's (our RptSeq continues), "ours": it carried our next
-    update. `rpt_skip`: RptSeq numbers consumed between two of our updates by messages that are not stored
-    (MBO, implied, statistics). Returns (records, ts)."""
+def _stream(bad=False, lost=None, rpt_skip=1, n_extra=2, top_only=False):
+    """Five levels a side built from scratch, then touches whose level numbers are right. Specs are
+    (px, size, level, action, side, n_orders). `top_only`: only level 1 is ever built and touched, so the
+    deeper levels are never confirmed. `bad`: a Delete that claims level 2 for our level 3. `lost`: one packet
+    of the channel goes missing before the last messages - "other": it was another instrument's (our RptSeq
+    continues), "ours": it carried our next update. `rpt_skip`: RptSeq numbers consumed between two of our
+    updates by messages that are not stored (MBO, implied, statistics). Returns (records, ts)."""
     recs, ts, state = [], {}, {"rpt": 0, "seq": 0, "t": T0}
 
     def msg(specs):
@@ -44,16 +50,15 @@ def _stream(bad=False, lost=None, rpt_skip=1, n_extra=2):
         recs.append((t, S.udp_frame(S.mdp_packet(q, t, [S.t46(t, 0, [_e(*s[:2], r, *s[2:]) for s in specs])]), dport=PORT)))
         return t
 
-    ts["init"] = msg([(6000.00, 10, 1, A.NEW, E.BID, 3), (5999.75, 5, 2, A.NEW, E.BID, 1),
-                      (6000.25, 8, 1, A.NEW, E.OFFER, 2), (6000.50, 4, 2, A.NEW, E.OFFER, 1)])   # streaks 1 / 1
+    ts["init"] = msg((BIDS[:1] + ASKS[:1]) if top_only else (BIDS + ASKS))                      # streaks 1 / 1
     ts["a"] = msg([(6000.00, 11, 1, A.CHANGE, E.BID, 3), (6000.25, 9, 1, A.CHANGE, E.OFFER, 2)])  # 2 / 2
     ts["b"] = msg([(6000.00, 12, 1, A.CHANGE, E.BID, 3), (6000.25, 7, 1, A.CHANGE, E.OFFER, 2)])  # 3 / 3: trusted here
     ts["c"] = msg([(6000.00, 13, 1, A.CHANGE, E.BID, 3)])                                          # bid only: stays trusted
     if bad:
-        ts["bad"] = msg([(5999.50, 5, 2, A.DELETE, E.BID, 1)])                                      # never seen: bid streak 0
-        ts["r1"] = msg([(6000.00, 14, 1, A.CHANGE, E.BID, 3), (6000.25, 6, 1, A.CHANGE, E.OFFER, 2)])
-        ts["r2"] = msg([(6000.00, 15, 1, A.CHANGE, E.BID, 3), (6000.25, 5, 1, A.CHANGE, E.OFFER, 2)])
-        ts["r3"] = msg([(6000.00, 16, 1, A.CHANGE, E.BID, 3), (6000.25, 4, 1, A.CHANGE, E.OFFER, 2)])  # trusted again
+        ts["bad"] = msg([(5999.50, 5, 2, A.DELETE, E.BID, 1)])       # our level 3, the feed says 2: bid streak 0
+        ts["r1"] = msg([(6000.00, 14, 1, A.CHANGE, E.BID, 3), (5999.75, 6, 2, A.CHANGE, E.BID, 1)])
+        ts["r2"] = msg([(5999.50, 8, 3, A.CHANGE, E.BID, 2), (5999.00, 10, 5, A.CHANGE, E.BID, 4)])
+        ts["r3"] = msg([(5999.25, 4, 4, A.CHANGE, E.BID, 1), (6000.25, 6, 1, A.CHANGE, E.OFFER, 2)])  # every level again: trusted
     if lost:
         state["seq"] += 1                      # one packet of the channel never arrives
         if lost == "ours":
@@ -94,24 +99,36 @@ def test_learn_trusts_after_streak_on_each_side():
     assert rp.first_trusted_ts == ts["b"]
     assert [(a, b) for a, b, _ in rp.invalid] == [(ts["init"], ts["b"])]
     assert rp.n_learn_mismatch == 0 and rp.n_learn_untrust == 0 and rp.n_learn_crossed == 0
-    assert rp.n_learn_checks == 4 + 2 + 2 + 1 + 2 and rp.summary()["bootstrap"] == "learn"
+    assert rp.n_learn_checks == 10 + 2 + 2 + 1 + 2 and rp.summary()["bootstrap"] == "learn"
     ev = rp.events[-1]
     assert ev[4] == P(6000.00) and ev[6] == 3 and ev[7] == P(6000.25) and ev[14] == P(6000.125)
 
 
-def test_learn_loses_trust_on_a_level_we_never_saw():
+def test_learn_needs_every_level_confirmed_on_each_side():
+    """Touches of level 1 alone do not make a book trusted whose deeper levels were never seen."""
+    recs, ts = _stream(top_only=True, n_extra=5)
+    rp, _ = _replay(recs, bootstrap="learn", learn_streak=1)
+    assert len(rp.events) == 0 and rp.n_learn_mismatch == 0 and rp.n_learn_crossed == 0
+    assert rp.invalid == [(ts["init"], T0 + 10 ** 9, "cold")]
+    assert [(a, b) for a, b, _ in rp.invalid_for_streak(1)] == [(ts["init"], T0 + 10 ** 9)]
+
+
+def test_learn_loses_trust_on_a_level_that_disagrees():
     log = []
     recs, ts = _stream(bad=True)
     rp, _ = _replay(recs, bootstrap="learn", learn_streak=K, disagree_log=log, max_disagree=1)
     assert [int(e[0]) for e in rp.events] == [ts["b"], ts["c"], ts["r3"], T0 + 9 * 10 ** 7, T0 + 10 * 10 ** 7]
     assert [(a, b, r) for a, b, r in rp.invalid] == [(ts["init"], ts["b"], "cold"), (ts["bad"], ts["r3"], "learn")]
     assert rp.n_learn_mismatch == 1 and rp.n_learn_untrust == 1
-    # what disagreed: a Delete claiming level 2 for a price that is not in the book (rank 0); one example kept
-    assert rp.learn_mismatch_by == {(True, A.DELETE, 2, 0): 1}
-    assert len(log) == 1 and log[0]["ts"] == ts["bad"] and log[0]["entries"] == [(True, A.DELETE, 2, P(5999.50), 0, 5)]
-    assert log[0]["book"][0][0][0] == P(6000.00) and len(log[0]["book"][1]) == 2
-    # the other thresholds from the same trail: one agreeing bid message is enough at 1, never at 100
-    assert [(a, b) for a, b, _ in rp.invalid_for_streak(1)] == [(ts["bad"], ts["r1"])]
+    # what disagreed: a Delete claiming level 2 for a price that is our level 3; one example kept, with the
+    # last messages of that side up to and including the disagreeing one
+    assert rp.learn_mismatch_by == {(True, A.DELETE, 2, 3): 1}
+    assert len(log) == 1 and log[0]["ts"] == ts["bad"] and log[0]["entries"] == [(True, A.DELETE, 2, P(5999.50), 3, 5)]
+    assert log[0]["book"][0][0][0] == P(6000.00) and len(log[0]["book"][1]) == 5
+    assert list(log[0]["before"]) == ["bid"] and log[0]["before"]["bid"][-1][0] == ts["bad"]
+    assert log[0]["before"]["bid"][-1][2][0][0] == A.DELETE
+    # the other thresholds from the same trail: the streak is not what matters here, the re-confirmation is
+    assert [(a, b) for a, b, _ in rp.invalid_for_streak(1)] == [(ts["bad"], ts["r3"])]
     assert [(a, b) for a, b, _ in rp.invalid_for_streak(K)] == [(a, b) for a, b, _ in rp.invalid]
     assert [(a, b) for a, b, _ in rp.invalid_for_streak(100)] == [(ts["init"], T0 + 10 ** 9)]
 
@@ -151,7 +168,7 @@ def test_learn_loses_trust_when_a_lost_packet_took_our_update():
     assert [r for _, _, r in rp.invalid] == ["cold", "gap"]
     assert [(a, b, r) for a, b, r in rp.invalid][1] == (ts["gap"], T0 + 10 ** 9, "gap")
     assert rp.n_learn_untrust == 1
-    # after the gap both streaks start over: the two extra messages bring the bid streak to 3, the ask to 0
+    # after the gap both streaks and both sets of confirmed levels start over; the extra messages only touch level 1
     assert [int(e[0]) for e in rp.events] == [ts["b"], ts["c"]]
 
 
@@ -212,8 +229,9 @@ def test_build_keeps_only_its_own_security_id(tmp_path):
     res = sc.result()
     f = tmp_path / "dc3-glbx-a-20250203T150000.npz"
     np.savez(f, book=res.book, trade=res.trade, reset=res.reset, status=res.status, snap=res.snap, gap=res.gap)
-    mine = build([str(f)], SID, "ESH5", 0.25, str(tmp_path / "a.parquet"), bootstrap="learn", learn_streak=K)
-    other = build([str(f)], OTHER, "ESM5", 0.25, str(tmp_path / "b.parquet"), bootstrap="learn", learn_streak=K)
+    # depth 1: the other instrument only ever shows its best level
+    mine = build([str(f)], SID, "ESH5", 0.25, str(tmp_path / "a.parquet"), depth=1, bootstrap="learn", learn_streak=K)
+    other = build([str(f)], OTHER, "ESM5", 0.25, str(tmp_path / "b.parquet"), depth=1, bootstrap="learn", learn_streak=K)
     assert mine["events"] == 4 and mine["trades"] == 0 and mine["security_id"] == SID
     assert other["events"] == 2 and other["trades"] == 1 and other["security_id"] == OTHER
 
@@ -224,7 +242,7 @@ def test_two_files_with_clashing_message_ids_are_two_messages(tmp_path):
     from src.pipeline.build_buckets import load_entries
 
     res = _scan(_stream()[0])
-    first = res.book[res.book[:, 1] == 0]                          # 4 entries: the first message
+    first = res.book[res.book[:, 1] == 0]                          # 10 entries: the first message
     np.savez(tmp_path / "a.npz", book=first, trade=res.trade, reset=res.reset, status=res.status, snap=res.snap, gap=res.gap)
     np.savez(tmp_path / "b.npz", book=res.book, trade=res.trade, reset=res.reset, status=res.status, snap=res.snap, gap=res.gap)
     ents = load_entries([str(tmp_path / "a.npz"), str(tmp_path / "b.npz")])

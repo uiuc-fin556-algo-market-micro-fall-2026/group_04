@@ -120,6 +120,49 @@ def test_channel_gap_is_ours_only_if_the_rptseq_breaks():
     assert [(a, b, r) for a, b, r in rp.invalid] == [(t[0], t[1], "reset"), (t[4], T0 + 10**9, "gap")]
 
 
+def test_messages_keep_their_wire_order_inside_a_packet():
+    """Inside one packet the trade summary of an event comes before its book update and carries the smaller
+    RptSeq. Sorting by timestamp (equal inside a packet) with the book first would flag the trade as out of
+    order - 84,939 times on ESH5, 2025-02-04."""
+    recs = []
+    t = [T0 + i * 10**7 for i in range(4)]
+    recs.append((t[0], S.udp_frame(S.mdp_packet(100, t[0], [S.t4(t[0], 0x20, [310])]), dport=PORT)))
+    recs.append((t[1], S.udp_frame(S.mdp_packet(101, t[1], [S.t46(t[1], 0xA0, [
+        _e(SID, 6000.00, 10, 7, 1, A.NEW, E.BID), _e(SID, 6000.25, 8, 7, 1, A.NEW, E.OFFER)])]), dport=PORT)))
+    recs.append((t[2], S.udp_frame(S.mdp_packet(102, t[2], [
+        S.t48(t[2], 0, [dict(px=P(6000.25), size=3, sid=SID, rpt_seq=8, n_orders=2, aggressor=1, entry_id=1)]),
+        S.t46(t[2], 0, [_e(SID, 6000.25, 5, 9, 1, A.CHANGE, E.OFFER)])]), dport=PORT)))
+    res, rp = _run(recs)
+    assert len(res.book) == 3 and len(res.trade) == 1            # both messages of the third packet were decoded
+    assert rp.n_dup_or_old == 0 and len(rp.trades) == 1 and rp.trades[0, 1] == P(6000.25) and rp.trades[0, 2] == 3
+    assert [int(x) for x in rp.events[:, EV["ts_ns"]]] == [t[1], t[2]] and rp.events[-1][EV["ask_sz"]] == 5
+
+
+def test_delete_thru_and_delete_from_take_the_price_in_the_entry():
+    """FIX MDUpdateAction / CME MDP 3.0: Delete Thru removes levels 1 through the price in the entry (that
+    level and every better one); Delete From removes that level and every worse one. The Dec-1 code had Thru
+    the other way round and From without its own price; real ES data showed it on 2026-12-06."""
+    recs = []
+    t = [T0 + i * 10**7 for i in range(6)]
+    recs.append((t[0], S.udp_frame(S.mdp_packet(1, t[0], [S.t4(t[0], 0x20, [310])]), dport=PORT)))
+    recs.append((t[1], S.udp_frame(S.mdp_packet(2, t[1], [S.t46(t[1], 0xA0, [
+        _e(SID, 6000.00, 10, 1, 1, A.NEW, E.BID, 3), _e(SID, 5999.75, 5, 1, 2, A.NEW, E.BID), _e(SID, 5999.50, 7, 1, 3, A.NEW, E.BID),
+        _e(SID, 5999.25, 4, 1, 4, A.NEW, E.BID), _e(SID, 6000.25, 8, 1, 1, A.NEW, E.OFFER, 2), _e(SID, 6000.50, 4, 1, 2, A.NEW, E.OFFER),
+        _e(SID, 6000.75, 6, 1, 3, A.NEW, E.OFFER), _e(SID, 6010.00, 5, 1, 4, A.NEW, E.OFFER)])]), dport=PORT)))
+    # asks 6000.25 and 6000.50 are taken out: Delete Thru names the last of them
+    recs.append((t[2], S.udp_frame(S.mdp_packet(3, t[2], [S.t46(t[2], 0, [_e(SID, 6000.50, 0, 2, 0, A.DELETE_THRU, E.OFFER)])]), dport=PORT)))
+    # bids 5999.50 and 5999.25 go: Delete From names the first of them
+    recs.append((t[3], S.udp_frame(S.mdp_packet(4, t[3], [S.t46(t[3], 0, [_e(SID, 5999.50, 0, 3, 0, A.DELETE_FROM, E.BID)])]), dport=PORT)))
+    # the rest of the asks, from 6000.75 on
+    recs.append((t[4], S.udp_frame(S.mdp_packet(5, t[4], [S.t46(t[4], 0, [_e(SID, 6000.75, 0, 4, 0, A.DELETE_FROM, E.OFFER)])]), dport=PORT)))
+    res, rp = _run(recs)
+    ev = rp.events
+    assert [int(x) for x in ev[:, EV["ts_ns"]]] == [t[1], t[2], t[3], t[4]] and rp.n_level_mismatch == 0
+    assert ev[1][EV["ask_px"]] == P(6000.75) and ev[1][EV["n_levels_ask"]] == 2 and ev[1][EV["bid_px"]] == P(6000.00)
+    assert ev[2][EV["bid_px"]] == P(6000.00) and ev[2][EV["n_levels_bid"]] == 2 and ev[2][EV["depth_bid"]] == 15
+    assert ev[3][EV["ask_px"]] == NULL64 and ev[3][EV["spread"]] == NULL64 and ev[3][EV["n_levels_ask"]] == 0
+
+
 def test_snapshot_recovers_after_gap_and_level_check():
     recs = []
     t = [T0 + i * 10**7 for i in range(6)]

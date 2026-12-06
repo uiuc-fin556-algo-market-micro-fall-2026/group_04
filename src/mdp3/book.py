@@ -5,7 +5,9 @@ Rules implemented (CME MDP 3.0 – Market by Price, schema v13):
     as a consistency check, because after a Delete the levels below shift up (and after a New they shift
     down) without being re-sent. MBP10 means depth beyond 10 levels is invisible: stated as a limitation.
   * MDEntryType '0' Bid / '1' Offer are outright liquidity; 'E'/'F' are implied and are ignored for the
-    liquidity metrics; 'J' (BookReset) empties both sides for that instrument.
+    liquidity metrics; 'J' (BookReset) empties both sides for that instrument. MDUpdateAction Delete Thru
+    removes levels 1 through the price in the entry (it and every better one), Delete From removes that
+    level and every worse one.
   * RptSeq is per instrument and counts every message type of the instrument on its channel (MBP, MBO,
     implied, statistics, trades); the entries hold only some of them. So RptSeq recognises duplicates and
     out-of-order updates, and a jump on its own is not a loss. Packet loss is detected on the channel's packet
@@ -18,9 +20,12 @@ Rules implemented (CME MDP 3.0 – Market by Price, schema v13):
     instrument's own updates arrived on. After the reset the first T46 for the instrument is a full
     re-send (New entries for every level), so it is applied as a fresh book.
   * bootstrap="learn" (BookReplay) is for captures that carry none of these markers: the book starts
-    empty at the first captured update, every entry is applied, and the book is trusted once the feed's own
-    MDPriceLevel has agreed with the reconstructed rank for `learn_streak` consecutive messages on each
-    side. An open design decision (docs/decisions.md D15): validate on real days before relying on it.
+    empty at the first captured update, every entry is applied, and the book is trusted once every level on
+    each side has been confirmed since the book last lost trust and the feed's own MDPriceLevel has agreed
+    with the reconstructed rank for `learn_streak` consecutive messages on each side. An open design
+    decision (docs/decisions.md D15): validate on real days before relying on it.
+  * Messages are replayed in capture order, which is the wire order (inside a packet the trade summary of
+    an event comes before its book update); capture timestamps cannot give that order.
   * SecurityStatus30 (halt / close / ready) is carried on every event as `trading` so halted periods
     can be excluded from liquidity statistics.
 
@@ -30,6 +35,7 @@ entries (extract.py filtered them), so it is cheap relative to parsing.
 from __future__ import annotations
 
 from array import array
+from collections import deque
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
 
@@ -77,26 +83,33 @@ class ReplayResult:
     n_learn_crossed: int = 0   # learn mode: messages after which the reconstructed book was crossed
     learn_mismatch_by: dict = field(default_factory=dict)  # learn mode: (is_bid, action, level, our_rank) -> entries
     n_gaps_not_ours: int = 0   # channel gaps after which the instrument's RptSeq continued: nothing of it was lost
-    trail_ts: array = field(default_factory=lambda: array("q"))   # learn mode trail: (ts, streak_bid, streak_ask)
-    trail_sb: array = field(default_factory=lambda: array("q"))   # after every message that carried a check
-    trail_sa: array = field(default_factory=lambda: array("q"))
+    trail_ts: array = field(default_factory=lambda: array("q"))   # learn mode trail: after every message that carried a
+    trail_sb: array = field(default_factory=lambda: array("q"))   # check: (ts, streak_bid, streak_ask, levels confirmed
+    trail_sa: array = field(default_factory=lambda: array("q"))   # on the bid side, on the ask side) as bit masks
+    trail_mb: array = field(default_factory=lambda: array("q"))
+    trail_ma: array = field(default_factory=lambda: array("q"))
     t_first: int = -1
     t_end: int = -1
+    entry_counts: dict = field(default_factory=dict)   # (entry type, action) -> entries seen, all message types
+    after_batch: dict = field(default_factory=dict)    # (action, agreed) -> level checks right after a Delete Thru / From
 
     def invalid_for_streak(self, learn_streak: int) -> List[Tuple[int, int, str]]:
         """learn mode: the invalid intervals another threshold would have produced, from the recorded trail
-        (the book is trusted wherever both streaks are >= the threshold). Without a trail: the intervals themselves."""
+        (the book is trusted wherever both streaks are >= the threshold and every level of both sides has been
+        confirmed since the last reset). Without a trail: the intervals themselves."""
         k = max(1, int(learn_streak))
         if not self.trail_ts or self.bootstrap != "learn":
             return list(self.invalid)
+        full = (1 << self.depth_levels) - 1
         out: List[Tuple[int, int, str]] = []
         start = self.t_first if self.t_first >= 0 else 0
-        for ts, sb, sa in zip(self.trail_ts, self.trail_sb, self.trail_sa):
-            if min(sb, sa) >= k and start is not None:
+        for ts, sb, sa, mb, ma in zip(self.trail_ts, self.trail_sb, self.trail_sa, self.trail_mb, self.trail_ma):
+            ok = min(sb, sa) >= k and mb == full and ma == full
+            if ok and start is not None:
                 if ts > start:
                     out.append((start, ts, "learn"))
                 start = None
-            elif min(sb, sa) < k and start is None:
+            elif not ok and start is None:
                 start = ts
         if start is not None:
             out.append((start, self.t_end, "learn"))
@@ -160,10 +173,11 @@ class BookReplay:
         """bootstrap = "reset": the book is trusted only after a ChannelReset4 re-send, a 'J' entry or a
         snapshot (the protocol's own markers). bootstrap = "learn": for captures that carry none of these
         markers - the book starts empty at the first captured update, every entry is applied, and the book
-        is trusted once on *each* side the last `learn_streak` level-carrying messages in a row agreed with
-        the feed's own MDPriceLevel (a resting order we never saw makes the feed's level number disagree
-        with ours). A packet loss, a crossed book or a disagreeing message drops trust and the book
-        re-learns. Open, see docs/decisions.md D15: validate on real days before using it for any figure.
+        is trusted once, on *each* side, every one of the `depth_levels` levels has been confirmed by an
+        agreeing check since the book last lost trust and the last `learn_streak` level-carrying messages in
+        a row agreed with the feed's own MDPriceLevel (a resting order we never saw makes the feed's level
+        number disagree with ours). A packet loss, a crossed book or a disagreeing message drops trust and
+        the book re-learns. Open, see docs/decisions.md D15: validate on real days before using it for any figure.
 
         disagree_log: a list; in learn mode the first `max_disagree` messages whose level check failed are
         appended to it with the book as it stood afterwards (diagnostics for real data, not for builds)."""
@@ -195,13 +209,21 @@ class BookReplay:
         # (ts, streak_bid, streak_ask) so that other thresholds can be evaluated without a second replay
         self.streak_bid = 0
         self.streak_ask = 0
+        self.full_levels = (1 << self.depth_levels) - 1
+        # learn mode: levels 1..depth confirmed by an agreeing check on each side since its last reset (bit i = level i+1)
+        self.mask_bid = 0
+        self.mask_ask = 0
+        self.trail_ts, self.trail_sb, self.trail_sa = array("q"), array("q"), array("q")
+        self.trail_mb, self.trail_ma = array("q"), array("q")
         self.n_learn_checks = 0
         self.n_learn_mismatch = 0
         self.n_learn_untrust = 0
         self.first_trusted_ts: Optional[int] = None
         self.t_first: Optional[int] = None
         self.t_end: Optional[int] = None
-        self.trail_ts, self.trail_sb, self.trail_sa = array("q"), array("q"), array("q")
+        self.pending_batch = [0, 0]       # action of the last Delete Thru / From on each side, waiting for a level check
+        self.after_batch: Dict[Tuple[int, bool], int] = {}
+        self.side_log = (deque(maxlen=14), deque(maxlen=14)) if disagree_log is not None else None  # bids, asks
         self.n_learn_crossed = 0
         self.mismatch_by: Dict[Tuple[bool, int, int, int], int] = {}
         self.disagree_log = disagree_log
@@ -294,13 +316,13 @@ class BookReplay:
             side[px] = (size, n_orders)
         elif action == DELETE:
             side.pop(px, None)
-        elif action == DELETE_THRU:  # delete this level and every worse level
-            worse = (lambda k: k <= px) if etype == EntryType.BID else (lambda k: k >= px)
-            for k in [k for k in side if worse(k)]:
+        elif action == DELETE_THRU:  # levels 1 through the one in the message: this price and every better one
+            gone = (lambda k: k >= px) if etype == EntryType.BID else (lambda k: k <= px)
+            for k in [k for k in side if gone(k)]:
                 del side[k]
-        elif action == DELETE_FROM:  # delete every level worse than this price
-            worse = (lambda k: k < px) if etype == EntryType.BID else (lambda k: k > px)
-            for k in [k for k in side if worse(k)]:
+        elif action == DELETE_FROM:  # from the level in the message to the worst: this price and every worse one
+            gone = (lambda k: k <= px) if etype == EntryType.BID else (lambda k: k >= px)
+            for k in [k for k in side if gone(k)]:
                 del side[k]
         elif action == OVERLAY:
             self.n_dup_old += 1  # not used by futures outright books
@@ -404,11 +426,13 @@ class BookReplay:
 
     # ---- learn mode: captures that carry no reset markers ---------------------------
     def _learn_reset(self, ts: int):
-        """learn mode: the book was cleared or a gap was seen, so both streaks start over."""
+        """learn mode: the book was cleared, an update was lost or a level disagreed, so both streaks and both
+        sets of confirmed levels start over."""
         self.streak_bid = self.streak_ask = 0
-        self.trail_ts.append(ts)
-        self.trail_sb.append(0)
-        self.trail_sa.append(0)
+        self.mask_bid = self.mask_ask = 0
+        self.pending_batch = [0, 0]
+        for a, v in ((self.trail_ts, ts), (self.trail_sb, 0), (self.trail_sa, 0), (self.trail_mb, 0), (self.trail_ma, 0)):
+            a.append(v)
 
     def _rank(self, side: Dict[int, Tuple[int, int]], px: int, is_bid: bool) -> int:
         """1-based position of px on its side in the reconstructed book (0 if px is not there)."""
@@ -440,14 +464,17 @@ class BookReplay:
         if gap_ts is not None:
             self._lost_updates(gap_ts)
         ok_bid, ok_ask = True, True
+        bad_bid = bad_ask = False
         cleared = False
         checked: List[Tuple[bool, int, int, int, int, int]] = []  # (is_bid, action, level, px, our_rank, size)
+        mb = ma = 0  # levels this message found where the feed says they are (bit i = level i + 1)
+        side_rows = ([], []) if self.side_log is not None else None
         for r in rows:
             px, size, n_orders = int(r[B["px"]]), int(r[B["size"]]), int(r[B["n_orders"]])
             action, etype, lvl = int(r[B["action"]]), int(r[B["etype"]]), int(r[B["level"]])
             is_bid = etype == EntryType.BID
-            check = etype in (EntryType.BID, EntryType.OFFER) and action in (NEW, CHANGE, DELETE) \
-                and 1 <= lvl <= self.depth_levels
+            outright = etype in (EntryType.BID, EntryType.OFFER)
+            check = outright and action in (NEW, CHANGE, DELETE) and 1 <= lvl <= self.depth_levels
             rank = -1
             if check and action == DELETE:
                 # the level number of a Delete refers to the book *before* the deletion
@@ -457,18 +484,37 @@ class BookReplay:
                 cleared = True
             if check and action != DELETE:
                 rank = self._rank(self.book.bids if is_bid else self.book.asks, px, is_bid)
+            s = 0 if is_bid else 1
             if check:
                 self.n_learn_checks += 1
                 checked.append((is_bid, action, lvl, px, rank, size))
+                if self.pending_batch[s]:
+                    # the first level check after a Delete Thru / From tells whether it took the right levels
+                    k2 = (self.pending_batch[s], rank == lvl)
+                    self.after_batch[k2] = self.after_batch.get(k2, 0) + 1
+                    self.pending_batch[s] = 0
+                if rank == lvl:
+                    if is_bid:
+                        mb |= 1 << (lvl - 1)
+                    else:
+                        ma |= 1 << (lvl - 1)
+            elif outright and action in (DELETE_THRU, DELETE_FROM):
+                self.pending_batch[s] = action
+            if side_rows is not None and outright:
+                side_rows[s].append((action, lvl, px, size, n_orders))
+        if side_rows is not None:
+            for s in (0, 1):
+                if side_rows[s]:
+                    self.side_log[s].append((ts, rpt, tuple(side_rows[s])))
         seen_bid = any(c[0] for c in checked)
         seen_ask = any(not c[0] for c in checked)
         for is_bid, action, lvl, px, rank, size in checked:
             if rank != lvl:
                 self.mismatch_by[(is_bid, action, lvl, rank)] = self.mismatch_by.get((is_bid, action, lvl, rank), 0) + 1
                 if is_bid:
-                    ok_bid = False
+                    ok_bid, bad_bid = False, True
                 else:
-                    ok_ask = False
+                    ok_ask, bad_ask = False, True
         bad_levels = not (ok_bid and ok_ask)
         crossed = bool(self.book.bids) and bool(self.book.asks) and max(self.book.bids) > min(self.book.asks)
         if crossed:
@@ -479,17 +525,21 @@ class BookReplay:
         if cleared:
             self._learn_reset(ts)
         if seen_bid:
-            self.streak_bid = self.streak_bid + 1 if ok_bid else 0
+            self.streak_bid, self.mask_bid = (self.streak_bid + 1, self.mask_bid | mb) if ok_bid else (0, 0)
         if seen_ask:
-            self.streak_ask = self.streak_ask + 1 if ok_ask else 0
+            self.streak_ask, self.mask_ask = (self.streak_ask + 1, self.mask_ask | ma) if ok_ask else (0, 0)
         if seen_bid or seen_ask:
             self.n_learn_mismatch += 1 if bad_levels else 0
-            self.trail_ts.append(ts)
-            self.trail_sb.append(self.streak_bid)
-            self.trail_sa.append(self.streak_ask)
+            for a, v in zip((self.trail_ts, self.trail_sb, self.trail_sa, self.trail_mb, self.trail_ma),
+                            (ts, self.streak_bid, self.streak_ask, self.mask_bid, self.mask_ask)):
+                a.append(v)
             if bad_levels and self.disagree_log is not None and len(self.disagree_log) < self.max_disagree:
-                self.disagree_log.append(dict(ts=ts, rpt=rpt, crossed=crossed, entries=checked, book=self._top_snapshot()))
+                self.disagree_log.append(dict(
+                    ts=ts, rpt=rpt, crossed=crossed, entries=checked, book=self._top_snapshot(),
+                    before={} if self.side_log is None else
+                    {name: list(dq) for name, dq, bad in (("bid", self.side_log[0], bad_bid), ("ask", self.side_log[1], bad_ask)) if bad}))
         trusted = (self.streak_bid >= self.learn_streak and self.streak_ask >= self.learn_streak
+                   and self.mask_bid == self.full_levels and self.mask_ask == self.full_levels
                    and bool(self.book.bids) and bool(self.book.asks))
         if trusted and not self.valid:
             self._revalidate(ts)
@@ -508,7 +558,8 @@ class BookReplay:
         name). gaps: the GAP_COLS rows of the same files (channel packet-sequence gaps); without them packet
         loss goes unnoticed."""
         self.t_end = t_end
-        parts = []
+        parts = []  # (ts, kind, index, rows)
+        msg_ts, msg_seq, msg_mid = [], [], []  # of the book and trade parts, in array order
         if len(book):
             # split into messages: consecutive rows with the same msg_id
             mid = book[:, B["msg_id"]]
@@ -516,29 +567,53 @@ class BookReplay:
             ends = np.r_[starts[1:], len(mid)]
             for s, e in zip(starts, ends):
                 parts.append((int(book[s, B["ts_ns"]]), 2, s, book[s:e]))
+                msg_ts.append(parts[-1][0])
+                msg_seq.append(int(book[s, B["seq"]]))
+                msg_mid.append(int(book[s, B["msg_id"]]))
         if len(trade):
             for i in range(len(trade)):
                 parts.append((int(trade[i, T["ts_ns"]]), 3, i, trade[i:i + 1]))
+                msg_ts.append(parts[-1][0])
+                msg_seq.append(int(trade[i, T["seq"]]))
+                msg_mid.append(int(trade[i, T["msg_id"]]))
+        n_msg = len(parts)
+        others = []  # (ts, kind, index, rows, packet seq)
         if len(reset):
             for i in range(len(reset)):
-                parts.append((int(reset[i, R["ts_ns"]]), 0, i, reset[i:i + 1]))
+                others.append((int(reset[i, R["ts_ns"]]), 0, i, reset[i:i + 1], int(reset[i, R["seq"]])))
         if len(status):
             for i in range(len(status)):
-                parts.append((int(status[i, S["ts_ns"]]), 4, i, status[i:i + 1]))
+                others.append((int(status[i, S["ts_ns"]]), 4, i, status[i:i + 1], int(status[i, S["seq"]])))
         if len(snap):
             # one snapshot message = consecutive rows with identical (ts_ns, seq, sid)
             key = snap[:, [P["ts_ns"], P["seq"], P["sid"]]]
             starts = np.flatnonzero(np.r_[True, (key[1:] != key[:-1]).any(axis=1)])
             ends = np.r_[starts[1:], len(key)]
             for s, e in zip(starts, ends):
-                parts.append((int(snap[s, P["ts_ns"]]), 1, s, snap[s:e]))
+                others.append((int(snap[s, P["ts_ns"]]), 1, s, snap[s:e], int(snap[s, P["seq"]])))
         if gaps is not None and len(gaps):
             for i in range(len(gaps)):
-                parts.append((int(gaps[i, G["ts_ns"]]), 5, i, gaps[i:i + 1]))
-        # stable order: time, then priority (channel gap < channel reset < snapshot < book < trade < status),
-        # then arrival. A gap row carries the time of the first packet *after* the gap, so it is handled
-        # before the messages of that packet.
-        order = sorted(range(len(parts)), key=lambda i: (parts[i][0], -1 if parts[i][1] == 5 else parts[i][1], i))
+                others.append((int(gaps[i, G["ts_ns"]]), 5, i, gaps[i:i + 1], int(gaps[i, G["got"]])))
+        parts.extend(o[:4] for o in others)
+        # Messages are processed in capture order, which is the wire order: book and trade parts by msg_id
+        # (load_entries offsets the ids per file so files cannot clash). The timestamp cannot give that order -
+        # inside one packet the trade summary of an event comes before its book update and carries the smaller
+        # RptSeq. Rows without msg_id (channel gaps, resets, status, snapshots) are placed at the start of
+        # their packet, so a gap row is handled before the messages of the packet that follows it.
+        srt = np.zeros(len(parts), dtype=np.int64)
+        prio = np.zeros(len(parts), dtype=np.int64)
+        if n_msg:
+            cap = np.lexsort((np.arange(n_msg), np.asarray(msg_mid, dtype=np.int64)))
+            cap_ts = np.asarray(msg_ts, dtype=np.int64)[cap]
+            cap_seq = np.asarray(msg_seq, dtype=np.int64)[cap]
+            srt[cap] = 2 * np.arange(n_msg) + 1
+            for j, o in enumerate(others):
+                lo = int(np.searchsorted(cap_ts, o[0], side="left"))
+                hi = int(np.searchsorted(cap_ts, o[0], side="right"))
+                pos = lo + (int(np.searchsorted(cap_seq[lo:hi], o[4], side="left")) if hi > lo else 0)
+                srt[n_msg + j] = 2 * pos
+                prio[n_msg + j] = {5: 0, 0: 1, 1: 2, 4: 3}[o[1]]
+        order = sorted(range(len(parts)), key=lambda i: (srt[i], prio[i], i))
         if not self.valid and not self.invalid:
             # cold start: the book is unknown until the first reset / snapshot / BookReset
             self.invalid.append((parts[order[0]][0] if order else 0, -1, "cold"))
@@ -569,6 +644,10 @@ class BookReplay:
             self.invalid[-1] = (self.invalid[-1][0], int(t_end if t_end is not None else -1), self.invalid[-1][2])
         invalid = [iv for iv in self.invalid if (iv[1] < 0 or iv[1] > iv[0])]
         ev = np.asarray(self.events, dtype=np.int64).reshape(-1, len(EV_COLS))
+        entry_counts: dict = {}
+        if len(book):
+            u, c = np.unique(book[:, [B["etype"], B["action"]]], axis=0, return_counts=True)
+            entry_counts = {(chr(int(e)), int(ac)): int(n) for (e, ac), n in zip(u, c)}
         return ReplayResult(sid=self.sid, events=ev, trades=np.asarray(trades_out, dtype=np.int64).reshape(-1, 4),
                             status=np.asarray(status_out, dtype=np.int64).reshape(-1, 2), gaps=list(self.gaps),
                             invalid=invalid, n_book_msgs=self.n_msgs, n_entries=self.n_entries,
@@ -580,7 +659,9 @@ class BookReplay:
                             n_learn_untrust=self.n_learn_untrust,
                             first_trusted_ts=-1 if self.first_trusted_ts is None else int(self.first_trusted_ts),
                             trail_ts=self.trail_ts, trail_sb=self.trail_sb, trail_sa=self.trail_sa,
+                            trail_mb=self.trail_mb, trail_ma=self.trail_ma,
                             t_first=-1 if self.t_first is None else int(self.t_first),
                             t_end=-1 if t_end is None else int(t_end),
                             n_learn_crossed=self.n_learn_crossed, learn_mismatch_by=dict(self.mismatch_by),
-                            n_gaps_not_ours=self.n_gaps_not_ours)
+                            n_gaps_not_ours=self.n_gaps_not_ours, entry_counts=entry_counts,
+                            after_batch=dict(self.after_batch))
