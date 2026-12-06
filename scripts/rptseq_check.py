@@ -13,7 +13,8 @@ script lines the two up for one contract and one trading day:
   * how many of the skipped numbers are trade messages of the contract (those are in the entries);
   * jumps across a file boundary, where the per-file channel tracking cannot see a gap;
   * whether capture timestamps run backwards from one message to the next, and whether sorting the
-    messages by timestamp (as BookReplay does) makes RptSeq run backwards where capture order does not.
+    messages by timestamp (book before trade - the order BookReplay used until 2026-12-06) makes RptSeq run
+    backwards where capture order does not.
 
     python scripts/rptseq_check.py --entries /dev/shm/jf/entries --root /db_pcaps/glbx_pcaps \
         --dates 20250204 --contracts ESH5:5002 ESM5:4916
@@ -55,8 +56,8 @@ def _cols(rows, kind):
 
 
 def _orders(bm, tm):
-    """Book and trade messages merged two ways: in capture order (file, msg_id), and by capture timestamp the
-    way BookReplay sorts them (ts, then book before trade, then arrival)."""
+    """Book and trade messages merged two ways: in capture order (file, msg_id) - the wire order - and by
+    capture timestamp with the book before the trade, the order BookReplay used until 2026-12-06."""
     both = np.r_[bm, tm]
     return both[np.lexsort((both[:, 7], both[:, 2]))], both[np.lexsort((np.arange(len(both)), both[:, 6], both[:, 0]))]
 
@@ -161,8 +162,8 @@ def main(argv=None) -> int:
                       f"(more than 1 us: {int((inv & (back > 10 ** 3)).sum()):,}; more than 1 ms: {int((inv & (back > 10 ** 6)).sum()):,}; "
                       f"largest {max(int(back.max()), 0):,} ns)")
         print("message order:")
-        _backwards("book + trade in capture order (file, msg_id)", cap, 0)
-        _backwards("book + trade sorted by capture timestamp, as BookReplay does", by_ts, a.examples)
+        _backwards("book + trade in capture order (file, msg_id) - the order BookReplay uses", cap, 0)
+        _backwards("book + trade sorted by capture timestamp, book before trade (the order until 2026-12-06)", by_ts, a.examples)
         print("RptSeq between consecutive messages, book only (capture order):\n" + _report(bm, gts, tm[:, 1]))
         if len(tm):
             print("RptSeq between consecutive messages, book + trade in capture order:\n" + _report(cap, gts))

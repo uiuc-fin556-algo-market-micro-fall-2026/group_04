@@ -36,7 +36,7 @@ from src.pipeline.build_buckets import load_entries, only_sid  # noqa: E402
 from src.pipeline.run_all import _dates, trading_day_files  # noqa: E402
 
 BUCKET_NS = 5 * 60 * 10 ** 9
-ACTION = {0: "NEW", 1: "CHG", 2: "DEL"}
+ACTION = {0: "NEW", 1: "CHG", 2: "DEL", 3: "THRU", 4: "FROM", 5: "OVL", 6: "TRD"}
 
 
 def trade_check(res, invalid) -> tuple[int, int]:
@@ -75,7 +75,7 @@ def print_disagreements(log, by, n_show: int):
     for (_, action, _, _), n in by.items():
         total[action] = total.get(action, 0) + n
     print(f"  entries whose MDPriceLevel disagreed with the reconstructed book, by action: "
-          + " | ".join(f"{ACTION[a]} {total.get(a, 0):,}" for a in ACTION))
+          + " | ".join(f"{ACTION[a]} {total.get(a, 0):,}" for a in (0, 1, 2)))
     print("  by (side, action, feed's level -> rank in our book), most frequent first:")
     for (is_bid, action, lvl, rank), n in sorted(by.items(), key=lambda kv: -kv[1])[:25]:
         print(f"    {'bid' if is_bid else 'ask'} {ACTION.get(action, action)} level {lvl} -> our rank {rank}: {n:,}")
@@ -85,6 +85,25 @@ def print_disagreements(log, by, n_show: int):
                           f"(our rank {rk}, size {sz})" for b, a, l, px, rk, sz in x["entries"] if rk != l)
         print(f"    #{i + 1} {_utc(x['ts'])} UTC  rpt {x['rpt']}  {wrong}")
         print(f"        book after:  bid [{_levels(x['book'][0])}]  |  ask [{_levels(x['book'][1])}]")
+        for side, msgs in x.get("before", {}).items():
+            print(f"        {side} side, the last {min(8, len(msgs))} of {len(msgs)} messages with outright entries "
+                  f"up to and including this one (time rpt: action level @ price sizexorders):")
+            for ts, rpt, rows in msgs[-8:]:
+                print(f"            {_utc(ts)[11:]} {rpt}: " + " | ".join(
+                    f"{ACTION.get(a, a)} L{l if l else '-'} @{px / PRICE_SCALE:,.2f} {sz}x{n}" for a, l, px, sz, n in rows))
+
+
+def print_entry_counts(res):
+    """How many entries of each (type, action) the day carried, and whether the level check right after a
+    Delete Thru / From agreed (it takes the levels the feed no longer counts only if the action is read right)."""
+    ec = res.entry_counts
+    types = sorted({ty for ty, _ in ec})
+    print("  entries by entry type and action: " + " ; ".join(
+        f"'{t}': " + " | ".join(f"{ACTION.get(a, a)} {n:,}" for (ty, a), n in sorted(ec.items(), key=lambda kv: kv[0][1]) if ty == t)
+        for t in types))
+    ab = res.after_batch
+    print("  first level check after a Delete Thru / From on that side: "
+          + " ; ".join(f"{ACTION[a]}: agreed {ab.get((a, True), 0):,}, disagreed {ab.get((a, False), 0):,}" for a in (3, 4)))
 
 
 def main(argv=None) -> int:
@@ -130,6 +149,7 @@ def main(argv=None) -> int:
               f"({100.0 * sum(res.learn_mismatch_by.values()) / checks:.4f}%) in {res.n_learn_mismatch:,} messages "
               f"({100.0 * res.n_learn_mismatch / max(1, res.n_book_msgs):.3f}% of book msgs) | crossed books "
               f"{res.n_learn_crossed:,}", flush=True)
+        print_entry_counts(res)
         if a.disagree:
             print_disagreements(log, res.learn_mismatch_by, a.disagree)
         print(f"  {'K':>6} {'cov_mean':>9} {'buckets>=50%':>13} {'first_trust_min':>16} {'trust_lost':>11} {'untrusted_min':>14} "
