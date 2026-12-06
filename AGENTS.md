@@ -18,7 +18,10 @@
    **2026-12-05:** `/student_work` was no longer mounted after that day's reboot (it is not in `/etc/fstab`; ask the
    professor to remount it). Until it is back the pipeline runs from the RAM disk `/dev/shm/<netid>/` (on 12-05/06: `/dev/shm/jf`; 63 GB, lost on
    reboot; `scripts/run_day_by_day.sh` keeps one date at a time and resumes). That day `/home` had 15 GB free and no
-   quota. Keep large outputs off both.
+   quota. Keep large outputs off both. **The VM is shared — other students' jobs run on it.** Read `MemAvailable`
+   before starting a batch and stay well inside it: `scripts/build_period.sh` caps its own jobs ((available − 10 GB) /
+   6 GB). On 2026-12-06 sixteen parallel builds of the old replay exhausted the 125 GB, the desktop session went
+   black and the builds of several dates were killed.
 5. **One repo is the source of truth.** Feature branches, pull requests to `main`, never overwrite someone else's work.
    Code reaches the VM by `git pull`, never by retyping into the Guacamole terminal. The VM authenticates with a
    deploy key (`/home/<netid>/.ssh/id_ed25519`, registered under the repo's *Settings → Deploy keys*; the org policy
