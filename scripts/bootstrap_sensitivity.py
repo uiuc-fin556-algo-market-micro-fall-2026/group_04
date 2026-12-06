@@ -9,11 +9,11 @@ numbers for different thresholds come from the same reconstructed book.
 
 Per contract and threshold: mean coverage over the day's 5-minute buckets, share of buckets that pass the
 50 % gate, minutes until the book is first trusted, minutes without a trusted book afterwards and how often
-trust is lost, coverage by session, and the share of trusted trades that lie outside the quote that prevailed
-just before them (a wrong book shows up there). Once per contract, independent of the threshold: level checks
-that disagreed with the feed's own MDPriceLevel, crossed books, lost packets. --disagree N prints the first N
-disagreeing messages with the book as it stood afterwards. The numbers are evidence for a decision, not the
-decision.
+trust is lost, coverage by session, and the trades that lie outside the quote that prevailed just before them
+with their distance beyond it (a wrong book shows up next to the quote; settlement and block trades far from
+it). Once per contract, independent of the threshold: level checks that disagreed with the feed's own
+MDPriceLevel, crossed books, lost packets. --disagree N prints the first N disagreeing messages with the book
+as it stood afterwards. The numbers are evidence for a decision, not the decision.
 """
 from __future__ import annotations
 
@@ -39,12 +39,16 @@ BUCKET_NS = 5 * 60 * 10 ** 9
 ACTION = {0: "NEW", 1: "CHG", 2: "DEL", 3: "THRU", 4: "FROM", 5: "OVL", 6: "TRD"}
 
 
-def trade_check(res, invalid) -> tuple[int, int]:
-    """(trades checked, trades outside the quote). A trade is checked when the book was trusted without a
-    break from its last emitted quote up to the trade, so that quote was the prevailing one."""
+def trade_check(res, invalid, tick: float) -> dict:
+    """Trades against the quote that prevailed just before them. A trade is checked when the book was trusted
+    without a break from its last emitted quote up to the trade, so that quote was the prevailing one. Returns
+    how many were checked and, of those outside [bid, ask], how far beyond the quote they were (in ticks) and
+    on which side: a stale book shows up next to the quote, trades that never cross the book (settlement
+    trades, blocks) far from it."""
+    out = dict(checked=0, outside=0, above=0, below=0, dist=[0, 0, 0, 0])
     ev, tr = res.events, res.trades
     if len(ev) == 0 or len(tr) == 0:
-        return 0, 0
+        return out
     ts = ev[:, EV["ts_ns"]]
     k = np.searchsorted(ts, tr[:, 0], side="left") - 1  # the last quote strictly before the trade
     ok = k >= 0
@@ -59,7 +63,13 @@ def trade_check(res, invalid) -> tuple[int, int]:
         k, px = k[keep], px[keep]
     bid, ask = ev[k, EV["bid_px"]], ev[k, EV["ask_px"]]
     has_quote = (bid > 0) & (ask > 0)
-    return int(has_quote.sum()), int((has_quote & ((px < bid) | (px > ask))).sum())
+    above, below = has_quote & (px > ask), has_quote & (px < bid)
+    d = np.where(above, px - ask, np.where(below, bid - px, 0)) / (tick * PRICE_SCALE)
+    out.update(checked=int(has_quote.sum()), outside=int(above.sum() + below.sum()),
+               above=int(above.sum()), below=int(below.sum()),
+               dist=[int((d[above | below] <= 1.01).sum()), int(((d[above | below] > 1.01) & (d[above | below] <= 4.01)).sum()),
+                     int(((d[above | below] > 4.01) & (d[above | below] <= 20.01)).sum()), int((d[above | below] > 20.01).sum())])
+    return out
 
 
 def _utc(ts: int) -> str:
@@ -153,8 +163,10 @@ def main(argv=None) -> int:
         if a.disagree:
             print_disagreements(log, res.learn_mismatch_by, a.disagree)
         print(f"  {'K':>6} {'cov_mean':>9} {'buckets>=50%':>13} {'first_trust_min':>16} {'trust_lost':>11} {'untrusted_min':>14} "
-              f"{'trusted_events':>15} {'trades_outside':>16}  coverage by session")
+              f"{'trusted_events':>15} {'trades outside the prior quote':>44}  coverage by session")
         ev_ts = res.events[:, EV["ts_ns"]] if len(res.events) else np.zeros(0, np.int64)
+        mid_k = a.thresholds[len(a.thresholds) // 2]
+        longest = []
         for k in a.thresholds:
             r = copy.copy(res)
             r.invalid = res.invalid_for_streak(k)
@@ -167,11 +179,19 @@ def main(argv=None) -> int:
             untrusted = sum(max(0, min(iv[1], t_end) - max(iv[0], t_start)) for iv in r.invalid) / 60e9
             untrusted_events = sum(int(np.searchsorted(ev_ts, iv[1], "left") - np.searchsorted(ev_ts, iv[0], "left"))
                                    for iv in r.invalid)
-            n_tr, n_out = trade_check(res, r.invalid)
+            tc = trade_check(res, r.invalid, float(tick))
+            outside = (f"{tc['outside']:,} / {tc['checked']:,}  above {tc['above']:,}, below {tc['below']:,}  "
+                       f"ticks beyond: {'/'.join(f'{x:,}' for x in tc['dist'])}")
             print(f"  {k:>6} {df['coverage'].mean():>9.4f} {(df['coverage'] >= 0.5).mean():>13.3f} "
                   f"{(float('nan') if first is None else (first - t_start) / 60e9):>16.1f} {lost:>11d} {untrusted:>14.1f} "
-                  f"{len(res.events) - untrusted_events:>15,} {f'{n_out:,} / {n_tr:,}':>16}  "
+                  f"{len(res.events) - untrusted_events:>15,} {outside:>44}  "
                   + "  ".join(f"{s}={v:.3f}" for s, v in by.items()), flush=True)
+            if k == mid_k:
+                longest = sorted((iv for iv in r.invalid[1:] if iv[1] > iv[0]), key=lambda iv: iv[1] - iv[0], reverse=True)[:8]
+        print(f"  ticks beyond the quote: up to 1 / 2-4 / 5-20 / more than 20. Longest untrusted intervals at K={mid_k} "
+              f"after the first trust (start UTC, seconds, reason):")
+        for a_, b_, r_ in longest:
+            print(f"    {_utc(a_)}  {(b_ - a_) / 1e9:9.1f} s  {r_}")
     return 0
 
 
