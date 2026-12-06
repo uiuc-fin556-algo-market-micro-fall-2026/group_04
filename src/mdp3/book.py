@@ -19,11 +19,13 @@ Rules implemented (CME MDP 3.0 – Market by Price, schema v13):
   * ChannelReset4 carries ApplID = channel id; we match it against the UDP port (14000 + channel) the
     instrument's own updates arrived on. After the reset the first T46 for the instrument is a full
     re-send (New entries for every level), so it is applied as a fresh book.
-  * bootstrap="learn" (BookReplay) is for captures that carry none of these markers: the book starts
-    empty at the first captured update, every entry is applied, and the book is trusted once every level on
-    each side has been confirmed since the book last lost trust and the feed's own MDPriceLevel has agreed
-    with the reconstructed rank for `learn_streak` consecutive messages on each side. An open design
-    decision (docs/decisions.md D15): validate on real days before relying on it.
+Rules implemented (CME MDP 3.0 – Market by Price, schema v13):
+  * bootstrap="learn" is the default (docs/decisions.md D15, adopted 2026-12-06 after validation on real days):
+    the book starts empty at the first captured update, every entry is applied, and the book is trusted once
+    every level on each side has been confirmed since the book last lost trust and the feed's own MDPriceLevel
+    has agreed with the reconstructed rank for `learn_streak` consecutive messages on each side. This capture
+    carries no ChannelReset4, no 'J' entry and no snapshot, so the markers below never make a book trusted.
+  * bootstrap="reset" is for captures that do carry those markers.
   * Messages are replayed in capture order, which is the wire order (inside a packet the trade summary of
     an event comes before its book update); capture timestamps cannot give that order.
   * SecurityStatus30 (halt / close / ready) is carried on every event as `trading` so halted periods
@@ -168,16 +170,17 @@ class _Book:
 
 class BookReplay:
     def __init__(self, sid: int, depth_levels: int = 5, port: Optional[int] = None,
-                 bootstrap: str = "reset", learn_streak: int = 100,
+                 bootstrap: str = "learn", learn_streak: int = 100,
                  disagree_log: Optional[list] = None, max_disagree: int = 50, book_levels: int = 10):
-        """bootstrap = "reset": the book is trusted only after a ChannelReset4 re-send, a 'J' entry or a
-        snapshot (the protocol's own markers). bootstrap = "learn": for captures that carry none of these
-        markers - the book starts empty at the first captured update, every entry is applied, and the book
-        is trusted once, on *each* side, every one of the `depth_levels` levels has been confirmed by an
-        agreeing check since the book last lost trust and the last `learn_streak` level-carrying messages in
-        a row agreed with the feed's own MDPriceLevel (a resting order we never saw makes the feed's level
-        number disagree with ours). A packet loss, a crossed book or a disagreeing message drops trust and
-        the book re-learns. Open, see docs/decisions.md D15: validate on real days before using it for any figure.
+        """bootstrap = "learn" (the default since 2026-12-06, docs/decisions.md D15): for captures that carry no
+        reset marker - this one does not - the book starts empty at the first captured update, every entry is
+        applied, and the book is trusted once, on *each* side, every one of the `depth_levels` levels has been
+        confirmed by an agreeing check since the book last lost trust and the last `learn_streak` level-carrying
+        messages in a row agreed with the feed's own MDPriceLevel (a resting order we never saw makes the feed's
+        level number disagree with ours). A packet loss, a crossed book or a disagreeing message drops trust and
+        the book re-learns.
+        bootstrap = "reset": the book is trusted only after a ChannelReset4 re-send, a 'J' entry or a snapshot
+        (the protocol's own markers) - for captures that carry them.
 
         disagree_log: a list; in learn mode the first `max_disagree` messages whose level check failed are
         appended to it with the book as it stood afterwards (diagnostics for real data, not for builds).
@@ -587,88 +590,102 @@ class BookReplay:
         name). gaps: the GAP_COLS rows of the same files (channel packet-sequence gaps); without them packet
         loss goes unnoticed."""
         self.t_end = t_end
-        parts = []  # (ts, kind, index, rows)
-        msg_ts, msg_seq, msg_mid = [], [], []  # of the book and trade parts, in array order
+        # messages that carry a msg_id: book messages (consecutive rows with one id) and trade rows
         if len(book):
-            # split into messages: consecutive rows with the same msg_id
             mid = book[:, B["msg_id"]]
-            starts = np.flatnonzero(np.r_[True, mid[1:] != mid[:-1]])
-            ends = np.r_[starts[1:], len(mid)]
-            for s, e in zip(starts, ends):
-                parts.append((int(book[s, B["ts_ns"]]), 2, s, book[s:e]))
-                msg_ts.append(parts[-1][0])
-                msg_seq.append(int(book[s, B["seq"]]))
-                msg_mid.append(int(book[s, B["msg_id"]]))
-        if len(trade):
-            for i in range(len(trade)):
-                parts.append((int(trade[i, T["ts_ns"]]), 3, i, trade[i:i + 1]))
-                msg_ts.append(parts[-1][0])
-                msg_seq.append(int(trade[i, T["seq"]]))
-                msg_mid.append(int(trade[i, T["msg_id"]]))
-        n_msg = len(parts)
-        others = []  # (ts, kind, index, rows, packet seq)
-        if len(reset):
-            for i in range(len(reset)):
-                others.append((int(reset[i, R["ts_ns"]]), 0, i, reset[i:i + 1], int(reset[i, R["seq"]])))
-        if len(status):
-            for i in range(len(status)):
-                others.append((int(status[i, S["ts_ns"]]), 4, i, status[i:i + 1], int(status[i, S["seq"]])))
+            b_start = np.flatnonzero(np.r_[True, mid[1:] != mid[:-1]])
+            b_end = np.r_[b_start[1:], len(mid)]
+        else:
+            b_start = b_end = np.zeros(0, dtype=np.int64)
+        n_bm, n_tr = len(b_start), len(trade)
+        n_msg = n_bm + n_tr
+        # rows without a msg_id, as parallel arrays - source 0 = reset, 1 = snapshot (a message = consecutive rows
+        # with identical (ts_ns, seq, sid)), 2 = status, 3 = channel gap; the rows of entry k are [o_i[k], o_end[k])
         if len(snap):
-            # one snapshot message = consecutive rows with identical (ts_ns, seq, sid)
-            key = snap[:, [P["ts_ns"], P["seq"], P["sid"]]]
-            starts = np.flatnonzero(np.r_[True, (key[1:] != key[:-1]).any(axis=1)])
-            ends = np.r_[starts[1:], len(key)]
-            for s, e in zip(starts, ends):
-                others.append((int(snap[s, P["ts_ns"]]), 1, s, snap[s:e], int(snap[s, P["seq"]])))
-        if gaps is not None and len(gaps):
-            for i in range(len(gaps)):
-                others.append((int(gaps[i, G["ts_ns"]]), 5, i, gaps[i:i + 1], int(gaps[i, G["got"]])))
-        parts.extend(o[:4] for o in others)
+            skey = snap[:, [P["ts_ns"], P["seq"], P["sid"]]]
+            p_start = np.flatnonzero(np.r_[True, (skey[1:] != skey[:-1]).any(axis=1)])
+            p_end = np.r_[p_start[1:], len(skey)]
+        else:
+            p_start = p_end = np.zeros(0, dtype=np.int64)
+        sources = (reset, snap, status, gaps if gaps is not None else np.zeros((0, len(GAP_COLS)), np.int64))
+        n_rows = len(reset) + len(p_start) + len(status) + len(sources[3])
+        o_ts = np.zeros(n_rows, dtype=np.int64)
+        o_seq = np.zeros(n_rows, dtype=np.int64)
+        o_kind = np.zeros(n_rows, dtype=np.int64)
+        o_src = np.zeros(n_rows, dtype=np.int64)
+        o_i = np.zeros(n_rows, dtype=np.int64)
+        o_end = np.zeros(n_rows, dtype=np.int64)
+        at = 0
+        for src, (ts_c, seq_c, starts, ends) in enumerate((
+                (R["ts_ns"], R["seq"], np.arange(len(reset)), np.arange(1, len(reset) + 1)),
+                (P["ts_ns"], P["seq"], p_start, p_end),
+                (S["ts_ns"], S["seq"], np.arange(len(status)), np.arange(1, len(status) + 1)),
+                (G["ts_ns"], G["got"], np.arange(len(sources[3])), np.arange(1, len(sources[3]) + 1)))):
+            n = len(starts)
+            if n:
+                o_ts[at:at + n] = sources[src][starts, ts_c]
+                o_seq[at:at + n] = sources[src][starts, seq_c]
+                o_kind[at:at + n] = (0, 1, 4, 5)[src]
+                o_src[at:at + n] = src
+                o_i[at:at + n] = starts
+                o_end[at:at + n] = ends
+                at += n
         # Messages are processed in capture order, which is the wire order: book and trade parts by msg_id
         # (load_entries offsets the ids per file so files cannot clash). The timestamp cannot give that order -
         # inside one packet the trade summary of an event comes before its book update and carries the smaller
         # RptSeq. Rows without msg_id (channel gaps, resets, status, snapshots) are placed at the start of
         # their packet, so a gap row is handled before the messages of the packet that follows it.
-        srt = np.zeros(len(parts), dtype=np.int64)
-        prio = np.zeros(len(parts), dtype=np.int64)
+        key = np.zeros(n_msg + n_rows, dtype=np.int64)
+        prio = np.zeros(n_msg + n_rows, dtype=np.int64)
+        all_ts = np.concatenate([np.concatenate([book[b_start, 0], trade[:, 0]]), o_ts])
         if n_msg:
-            cap = np.lexsort((np.arange(n_msg), np.asarray(msg_mid, dtype=np.int64)))
-            cap_ts = np.asarray(msg_ts, dtype=np.int64)[cap]
-            cap_seq = np.asarray(msg_seq, dtype=np.int64)[cap]
-            srt[cap] = 2 * np.arange(n_msg) + 1
-            for j, o in enumerate(others):
-                lo = int(np.searchsorted(cap_ts, o[0], side="left"))
-                hi = int(np.searchsorted(cap_ts, o[0], side="right"))
-                pos = lo + (int(np.searchsorted(cap_seq[lo:hi], o[4], side="left")) if hi > lo else 0)
-                srt[n_msg + j] = 2 * pos
-                prio[n_msg + j] = {5: 0, 0: 1, 1: 2, 4: 3}[o[1]]
-        order = sorted(range(len(parts)), key=lambda i: (srt[i], prio[i], i))
+            cap = np.lexsort((np.arange(n_msg), np.concatenate([book[b_start, B["msg_id"]], trade[:, T["msg_id"]]]).astype(np.int64)))
+            rank = np.empty(n_msg, dtype=np.int64)      # capture order: message cap[p] is the p-th message
+            rank[cap] = np.arange(n_msg)
+            key[:n_msg] = 2 * rank + 1
+            if n_rows:
+                cap_ts, cap_seq = all_ts[:n_msg][cap], np.concatenate([book[b_start, B["seq"]], trade[:, T["seq"]]])[cap]
+                lo = np.searchsorted(cap_ts, o_ts, side="left")
+                hi = np.searchsorted(cap_ts, o_ts, side="right")
+                pos = lo.copy()
+                for j in np.flatnonzero(hi > lo):       # inside one timestamp: the first message of that packet
+                    pos[j] += np.searchsorted(cap_seq[lo[j]:hi[j]], o_seq[j], side="left")
+                key[n_msg:] = 2 * pos
+        if n_rows:
+            prio[n_msg:] = np.where(o_kind == 5, 0, np.where(o_kind == 0, 1, np.where(o_kind == 1, 2, 3)))
+        order = np.lexsort((np.arange(n_msg + n_rows), prio, key))
         if not self.valid and not self.invalid:
             # cold start: the book is unknown until the first reset / snapshot / BookReset
-            self.invalid.append((parts[order[0]][0] if order else 0, -1, "cold"))
+            self.invalid.append((int(all_ts[order[0]]) if len(order) else 0, -1, "cold"))
         trades_out = []
         status_out = []
-        for i in order:
-            ts, kind, _, rows = parts[i]
-            if kind == 0:
-                self.on_reset(ts, int(rows[0, R["port"]]), int(rows[0, R["appl_id"]]))
-            elif kind == 1:
-                r0 = rows[0]
-                self.on_snapshot(ts, int(r0[P["transact_time"]]), int(r0[P["rpt_seq"]]), rows)
-            elif kind == 2:
-                handler = self.on_book_message_learn if self.bootstrap == "learn" else self.on_book_message
-                handler(ts, int(rows[0, B["transact_time"]]), int(rows[0, B["match_event"]]), rows)
-            elif kind == 3:
-                r = rows[0]
+        handler = self.on_book_message_learn if self.bootstrap == "learn" else self.on_book_message
+        for i in order.tolist():
+            if i < n_bm:
+                rows = book[b_start[i]:b_end[i]]
+                handler(int(rows[0, 0]), int(rows[0, B["transact_time"]]), int(rows[0, B["match_event"]]), rows)
+            elif i < n_msg:
+                r = trade[i - n_bm]
+                ts = int(r[0])
                 trades_out.append([ts, int(r[T["px"]]), int(r[T["size"]]), int(r[T["aggressor"]])])
                 self.on_trade(ts, int(r[T["rpt_seq"]]))
-            elif kind == 4:
-                st = int(rows[0, S["status"]])
-                status_out.append([ts, st])
-                self.on_status(ts, st)
             else:
-                g0 = rows[0]
-                self.on_channel_gap(ts, int(g0[G["port"]]), int(g0[G["expected"]]), int(g0[G["got"]]))
+                k = i - n_msg
+                ts = int(o_ts[k])
+                rows = sources[o_src[k]][o_i[k]:o_end[k]]
+                kind = o_kind[k]
+                if kind == 0:
+                    self.on_reset(ts, int(rows[0, R["port"]]), int(rows[0, R["appl_id"]]))
+                elif kind == 1:
+                    r0 = rows[0]
+                    self.on_snapshot(ts, int(r0[P["transact_time"]]), int(r0[P["rpt_seq"]]), rows)
+                elif kind == 4:
+                    st = int(rows[0, S["status"]])
+                    status_out.append([ts, st])
+                    self.on_status(ts, st)
+                else:
+                    g0 = rows[0]
+                    self.on_channel_gap(ts, int(g0[G["port"]]), int(g0[G["expected"]]), int(g0[G["got"]]))
         if not self.valid and self.invalid and self.invalid[-1][1] < 0:
             self.invalid[-1] = (self.invalid[-1][0], int(t_end if t_end is not None else -1), self.invalid[-1][2])
         invalid = [iv for iv in self.invalid if (iv[1] < 0 or iv[1] > iv[0])]

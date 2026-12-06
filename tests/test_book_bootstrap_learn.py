@@ -1,13 +1,13 @@
-"""Learn-mode bootstrap (BookReplay(bootstrap="learn")): for captures that carry no reset markers.
+"""Learn-mode bootstrap (BookReplay, the default since 2026-12-06): for captures that carry no reset markers.
 
 Run: pytest tests/test_book_bootstrap_learn.py -v
 
-A stream without ChannelReset4, a 'J' entry or a snapshot leaves the default ("reset") replay cold for
+A stream without ChannelReset4, a 'J' entry or a snapshot leaves the marker-based ("reset") replay cold for
 ever. In learn mode the book starts empty at the first update and is trusted once, on each side, every one of
 the depth levels has been confirmed since the book last lost trust and the last K level-carrying messages
 agreed with the feed's own MDPriceLevel. Loss of trust comes from a level that disagrees, a crossed book, or a
 lost packet that took one of our updates with it - not from RptSeq jumps, which real data shows between most
-consecutive updates (other message types share the number). Open design decision: docs/decisions.md D15.
+consecutive updates (other message types share the number). docs/decisions.md D15.
 """
 import numpy as np
 import pandas as pd
@@ -104,10 +104,17 @@ def test_learn_keeps_only_the_published_depth():
     assert rp.events[-1][EV["bid_px"]] == P(6000.00) and rp.events[-1][EV["depth_bid"]] == 10   # depth over the one level asked for
 
 
-def test_default_mode_stays_cold_without_markers():
-    rp, _ = _replay(_stream()[0])
-    assert rp.bootstrap == "reset" and len(rp.events) == 0
-    assert len(rp.invalid) == 1 and rp.invalid[0][2] == "cold" and rp.invalid[0][1] == T0 + 10 ** 9
+def test_learn_is_the_default():
+    """Adopted for this capture on 2026-12-06 (D15): it carries no reset marker, so the marker-based rules
+    never make a book trusted."""
+    recs, ts = _stream()
+    rp, _ = _replay(recs)                                     # no bootstrap argument
+    assert rp.bootstrap == "learn" and rp.learn_streak == 100 and len(rp.events) == 0   # K = 100 is more messages than the stream has
+    rp, _ = _replay(recs, learn_streak=K)
+    assert [int(e[0]) for e in rp.events] == [ts["b"], ts["c"], T0 + 5 * 10 ** 7, T0 + 6 * 10 ** 7]
+    reset, _ = _replay(recs, bootstrap="reset")
+    assert reset.bootstrap == "reset" and len(reset.events) == 0
+    assert len(reset.invalid) == 1 and reset.invalid[0][2] == "cold" and reset.invalid[0][1] == T0 + 10 ** 9
     with np.testing.assert_raises(ValueError):
         BookReplay(SID, bootstrap="guess")
 
@@ -217,7 +224,7 @@ def test_build_passes_the_mode_through(tmp_path):
     f = tmp_path / "dc3-glbx-a-20250203T150000.npz"
     np.savez(f, book=res.book, trade=res.trade, reset=res.reset, status=res.status, snap=res.snap, gap=res.gap)
     cold = build([str(f)], SID, "ESH5", 0.25, str(tmp_path / "reset.parquet"), bootstrap="reset")
-    warm = build([str(f)], SID, "ESH5", 0.25, str(tmp_path / "learn.parquet"), bootstrap="learn", learn_streak=K)
+    warm = build([str(f)], SID, "ESH5", 0.25, str(tmp_path / "learn.parquet"), learn_streak=K)   # learn is the default
     assert cold["events"] == 0 and cold["bootstrap"] == "reset"
     assert warm["events"] == 4 and warm["bootstrap"] == "learn" and warm["first_trusted_ts"] == T0 + 3 * 10 ** 7
     # reset mode: the cold interval opens at the first message, so the bucket's first 10 ms count as covered

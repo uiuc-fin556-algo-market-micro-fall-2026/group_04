@@ -165,8 +165,9 @@ def main(argv=None):
     b.add_argument("--depth", type=int, default=5)
     b.add_argument("--bucket-min", type=int, default=5)
     b.add_argument("--min-coverage", type=float, default=0.5)
-    b.add_argument("--bootstrap", choices=("reset", "learn"), default="reset",
-                   help="learn: trust the book from the feed's own level numbers (captures without reset markers; D15)")
+    b.add_argument("--bootstrap", choices=("reset", "learn"), default="learn",
+                   help="learn (default): the book is learned from the first update (captures without reset markers, D15); "
+                        "reset: only after a ChannelReset4 re-send / J entry / snapshot")
     b.add_argument("--learn-streak", type=int, default=100)
     b.set_defaults(fn=cmd_build)
     i = sub.add_parser("inventory")

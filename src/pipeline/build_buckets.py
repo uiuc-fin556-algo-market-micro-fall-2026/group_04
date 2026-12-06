@@ -3,9 +3,11 @@
     python -m src.pipeline.build_buckets --entries /student_work/jiafeng4/entries --sid 5002 --symbol ESH5 \
         --tick 0.25 --files a.npz b.npz ... --out /student_work/jiafeng4/buckets/ESH5_20250203.parquet
 
-Book state carries across the files you pass, so pass a whole trading day *from its reset onward*: the
-Globex session (and the ChannelReset4 that makes the book trustworthy) starts at 17:00 Chicago = 22:00
-UTC (CDT) / 23:00 UTC (CST) on the *previous* calendar day. run_all build does this selection for you.
+Book state carries across the files you pass, so pass a whole trading day from the evening before: the Globex
+session starts at 17:00 Chicago = 22:00 UTC (CDT) / 23:00 UTC (CST) on the *previous* calendar day. run_all build
+adds the previous evening's files for you. The book is learned from the first update (bootstrap "learn", the
+default, docs/decisions.md D15): this capture carries no reset marker, so the first messages of a day are
+untrusted; the coverage file says how many and from when the book was trusted.
 
 Outputs: <out>.parquet (one row per 5-minute UTC bucket) and <out>.coverage.json (invalid intervals,
 gaps, counters) next to it.
@@ -58,7 +60,7 @@ def only_sid(ents: dict, sid: int) -> dict:
 
 
 def build(files, sid: int, symbol: str, tick: float, out: str, depth: int = 5, bucket_min: int = 5, min_coverage: float = 0.5,
-          bootstrap: str = "reset", learn_streak: int = 100) -> dict:
+          bootstrap: str = "learn", learn_streak: int = 100) -> dict:
     t0 = time.perf_counter()
     ents = only_sid(load_entries(files), sid)
     book = ents["book"]
@@ -99,9 +101,10 @@ def main(argv=None):
     ap.add_argument("--bucket-min", type=int, default=5)
     ap.add_argument("--min-coverage", type=float, default=0.5)
     ap.add_argument("--out", required=True, help="output .parquet path")
-    ap.add_argument("--bootstrap", choices=("reset", "learn"), default="reset",
-                    help="reset: trust the book only after a ChannelReset4 re-send / J entry / snapshot. "
-                         "learn: for captures without those markers (open decision, docs/decisions.md D15)")
+    ap.add_argument("--bootstrap", choices=("reset", "learn"), default="learn",
+                    help="learn (default): the book is learned from the first update and trusted once the feed's own "
+                         "level numbers confirm every level (captures without reset markers, D15). "
+                         "reset: trust the book only after a ChannelReset4 re-send / J entry / snapshot")
     ap.add_argument("--learn-streak", type=int, default=100,
                     help="learn mode: messages in a row with agreeing level numbers, per side, before the book is trusted")
     a = ap.parse_args(argv)

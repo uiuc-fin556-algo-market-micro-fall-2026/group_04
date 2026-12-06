@@ -20,8 +20,9 @@ def _run(records, **kw):
     # feed bytes directly through the scanner (same path as scan_file, minus the file)
     sc.scan_buffer(__import__("numpy").frombuffer(raw[24:], dtype=np.uint8), True)
     res = sc.result()
-    rp = BookReplay(SID, depth_levels=5, port=PORT).replay(res.book, res.trade, res.reset, res.status, res.snap, t_end=T0 + 10**9,
-                                                           gaps=res.gap)
+    # the marker-based rules, explicitly: learn is the default since this capture carries no marker (D15)
+    rp = BookReplay(SID, depth_levels=5, port=PORT, bootstrap="reset").replay(
+        res.book, res.trade, res.reset, res.status, res.snap, t_end=T0 + 10**9, gaps=res.gap)
     return res, rp
 
 

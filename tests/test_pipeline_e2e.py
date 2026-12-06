@@ -57,7 +57,9 @@ def test_extract_build_parquet(tmp_path):
     meta = json.loads((out / "dc3-glbx-a-20250203T210000.json").read_text(encoding="utf-8"))
     assert meta["columns"]["book"][7] == "sid"
     pq = tmp_path / "buckets" / "ESH5_20250203.parquet"
-    cov = build([str(out / "dc3-glbx-a-20250203T210000.npz"), str(out / "dc3-glbx-a-20250203T235000.npz")], SID, "ESH5", 0.25, str(pq))
+    # bootstrap="reset": this stream carries a ChannelReset4, so the marker-based rules apply (learn is the default)
+    cov = build([str(out / "dc3-glbx-a-20250203T210000.npz"), str(out / "dc3-glbx-a-20250203T235000.npz")], SID, "ESH5", 0.25, str(pq),
+                bootstrap="reset")
     assert cov["events"] == 4 and cov["gaps"] == 0 and cov["resets"] == 1  # 3 T46 in file A + 1 in file B
     df = pd.read_parquet(pq)
     assert {"symbol", "security_id", "bucket_start_utc", "spread_ticks", "spread_bp", "depth1_bid", "imbalance1", "rv_bp", "volume", "trades", "coverage", "session_name"} <= set(df.columns)
