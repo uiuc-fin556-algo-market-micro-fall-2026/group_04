@@ -153,10 +153,16 @@ session, trust never lost. On 12-06 the data lane adopted it as the default (`--
 stays available for captures that carry reset markers).
 
 **Open, in order:**
-1. *Roll (D19):* ESH5 expired on 2025-03-21. Fix the roll date to ESM5 from the volumes of both contracts before
-   any Feb–Apr "ES" figure is made.
-2. Trade prices are not quotes: 2 % (ESH5) to 14 % (ESM5) of trades lie more than 20 ticks outside the prevailing
-   quote, none within 20. The extractor does not keep the trade condition; add it before any trade-price metric.
+1. *Roll (D19):* ESH5 expired on 2025-03-21. By volume (`scripts/roll_date.py`) ESM5 overtakes ESH5 on 2025-03-17
+   (53 % of the volume that day, 74 % the next); `scripts/front_month.py --roll 20250317` builds the front-month
+   series on that date. For the team to confirm.
+2. *Rebuild every bucket file of 2026-12-06.* Their `spread_ticks`, `last_px`, `high_px` and `low_px` are a hundred
+   times too large (D20: the feed's price mantissa is 1e-9 of the display unit, 0.01 points for ES; the pipeline
+   assumed 1e-9 of a point). The scale is now read from the data. ESM5 for 03-23..04-30 was never built in that run
+   (`build()` raised SystemExit, fixed in 44c76b3). 2–14 % of trades print outside the quote that prevailed just
+   before them; their distance is to be recomputed with the right scale (the earlier "all more than 20 ticks" is
+   withdrawn). The extractor does not keep the trade condition; add it before any trade-price metric.
+3. ESH5 on the Sundays 03-09 and 03-16: 364,007 book messages but 3 level checks and 0 events - not understood yet.
 3. Identify the 13 channel ids missing from the config snapshot; confirm CL and ZN. MBO (template 47) is on every
    futures channel checked (310, 311, 314, 318, 344, 360, 382, 386) but the extractor does not decode it yet.
 4. Ask the professor to remount `/student_work` (RAM-disk results are lost on reboot).

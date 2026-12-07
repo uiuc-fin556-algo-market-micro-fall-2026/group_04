@@ -150,9 +150,13 @@ professor. Price fingerprints cross-checked against public settlement prices are
 - **Depth**: MBP10 publishes ten levels a side and says nothing about a level once it has fallen out of them, so the
   book keeps ten and depth beyond ten is not reconstructed. Implied entries (E/F) are excluded from outright liquidity
   (none appear in ES's T46 on the days checked).
-- **Trade prices are not quotes**: 2 % (ESH5) to 14 % (ESM5) of trades print more than 20 ticks outside the prevailing
-  quote, none within 20 — trades that never crossed the book (settlement-price trades and the like; the trade
-  condition is not extracted yet). Use quotes for spreads; volume includes them.
+- **Prices**: the feed's price mantissa is 1e-9 of the instrument's display unit, 0.01 index points for ES, so a
+  point is 1e11 raw units and a tick of 0.25 is 25,000,000,000 (D20). The pipeline reads one tick from the data and
+  records it in the coverage file. Files built before the evening of 2026-12-06 have spreads and prices a hundred
+  times too large: rebuild them; `scripts/sanity_check.py` refuses them.
+- **Trade prices**: 2 % (ESH5) to 14 % (ESM5) of trades print outside the quote that prevailed just before them.
+  How far away is being recomputed with the right scale (the earlier "all more than 20 ticks" is withdrawn). The
+  trade condition is not extracted yet.
 - **Roll**: ESH5 expired on 2025-03-21. A Feb–Apr "ES" figure must say which contract each date uses.
 - **Not decoded**: MBO (template 47) is on every futures channel checked, but the extractor does not decode it.
 - Sessions are defined in Tokyo / London / New York local cash-market time (`sessions.py`); the DST switches of
@@ -164,6 +168,8 @@ professor. Price fingerprints cross-checked against public settlement prices are
 | Check | Where |
 |---|---|
 | spreads never negative | `metrics._valid_mask` drops events with ask ≤ bid; `test_empty_side_spread_is_nan_not_negative` |
+| no spread below one tick, price scale recorded | `scripts/sanity_check.py` (hard); `tests/test_price_scale.py`. The feed's mantissa is 1e-9 of the display unit (D20) and the scale is read from the data |
+| the values look right | `scripts/bucket_peek.py`: price around 6,000 for ES in February 2025, a median spread of about one tick, depth in hundreds of contracts |
 | same day, same result | no randomness, no wall-clock anywhere; `sanity_check --compare` on a rerun |
 | level_mismatch = 0 | `*.coverage.json`; > 0 means an offset or book-logic problem |
 | the learned book agrees with the feed | `scripts/bootstrap_sensitivity.py`: level checks that disagreed, crossed books, trust losses, trades outside the prior quote |
@@ -192,5 +198,5 @@ $V scripts/sanity_check.py --parquet $W/buckets/ESH5_20250203_20250203.parquet -
 | `src/analysis/liquidity_clock.py` | the clock figure and the session-means table |
 | `scripts/bootstrap_sensitivity.py`, `scripts/rptseq_check.py` | validation of the learned book and of the loss rule on real days |
 | `scripts/roll_date.py`, `scripts/build_period.sh`, `scripts/front_month.py` | roll date, period build, joined table |
-| `scripts/liquidity_clock_figures.py`, `scripts/sanity_check.py` | figures, session table, quality gates |
-| `docs/decisions.md` | D15–D19: bootstrap, loss rule, ten-level window, wire order, roll |
+| `scripts/liquidity_clock_figures.py`, `scripts/sanity_check.py`, `scripts/bucket_peek.py` | figures, session table, quality gates, a look at the values |
+| `docs/decisions.md` | D15–D20: bootstrap, loss rule, ten-level window, wire order, roll, price scale |
