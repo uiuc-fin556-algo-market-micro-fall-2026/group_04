@@ -71,7 +71,10 @@ def build(files, sid: int, symbol: str, tick: float, out: str, depth: int = 5, b
     ents = load_entries(files, sid)
     book = ents["book"]
     if len(book) == 0:
-        raise SystemExit(f"no book entries for sid {sid} in {len(files)} files")
+        # an ordinary exception, not SystemExit: cmd_build catches it and goes on with the next contract (an
+        # expired contract has no entries - on 2026-12-06 SystemExit here stopped every build after ESH5's
+        # expiry before ESM5 was touched)
+        raise FileNotFoundError(f"no book entries for sid {sid} in {len(files)} files")
     t_start = int(book[:, 0].min()) // (bucket_min * 60 * 10**9) * (bucket_min * 60 * 10**9)
     last_ts = int(max(book[:, 0].max(), ents["trade"][:, 0].max() if len(ents["trade"]) else 0))
     bk = bucket_min * 60 * 10**9
