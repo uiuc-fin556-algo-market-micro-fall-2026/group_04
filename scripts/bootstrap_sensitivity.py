@@ -29,25 +29,28 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # run from anywhere
 
 from src.mdp3.book import EV, BookReplay  # noqa: E402
-from src.mdp3.metrics import bucket_metrics  # noqa: E402
-from src.mdp3.schema import PRICE_SCALE  # noqa: E402
+from src.mdp3.metrics import bucket_metrics, raw_tick_size  # noqa: E402
 from src.mdp3.sessions import label_sessions  # noqa: E402
 from src.pipeline.build_buckets import load_entries, only_sid  # noqa: E402
 from src.pipeline.run_all import _dates, trading_day_files  # noqa: E402
 
 BUCKET_NS = 5 * 60 * 10 ** 9
 ACTION = {0: "NEW", 1: "CHG", 2: "DEL", 3: "THRU", 4: "FROM", 5: "OVL", 6: "TRD"}
+SCALE = [1e11]   # raw units a point of the contract being printed; set from the contract's own data (raw_tick_size)
 
 
-def trade_check(res, invalid, tick: float) -> dict:
+def trade_check(res, invalid) -> dict:
     """Trades against the quote that prevailed just before them. A trade is checked when the book was trusted
     without a break from its last emitted quote up to the trade, so that quote was the prevailing one. Returns
-    how many were checked and, of those outside [bid, ask], how far beyond the quote they were (in ticks) and
-    on which side: a stale book shows up next to the quote, trades that never cross the book (settlement
-    trades, blocks) far from it."""
+    how many were checked and, of those outside [bid, ask], how far beyond the quote they were (in ticks of
+    the instrument - raw_tick_size, not an assumed scale) and on which side: a stale book shows up next to the
+    quote, trades that never cross the book (settlement trades, blocks) far from it."""
     out = dict(checked=0, outside=0, above=0, below=0, dist=[0, 0, 0, 0])
     ev, tr = res.events, res.trades
     if len(ev) == 0 or len(tr) == 0:
+        return out
+    rt = raw_tick_size(ev)
+    if not rt:
         return out
     ts = ev[:, EV["ts_ns"]]
     k = np.searchsorted(ts, tr[:, 0], side="left") - 1  # the last quote strictly before the trade
@@ -64,11 +67,11 @@ def trade_check(res, invalid, tick: float) -> dict:
     bid, ask = ev[k, EV["bid_px"]], ev[k, EV["ask_px"]]
     has_quote = (bid > 0) & (ask > 0)
     above, below = has_quote & (px > ask), has_quote & (px < bid)
-    d = np.where(above, px - ask, np.where(below, bid - px, 0)) / (tick * PRICE_SCALE)
+    d = np.where(above, px - ask, np.where(below, bid - px, 0)) / rt
     out.update(checked=int(has_quote.sum()), outside=int(above.sum() + below.sum()),
                above=int(above.sum()), below=int(below.sum()),
-               dist=[int((d[above | below] <= 1.01).sum()), int(((d[above | below] > 1.01) & (d[above | below] <= 4.01)).sum()),
-                     int(((d[above | below] > 4.01) & (d[above | below] <= 20.01)).sum()), int((d[above | below] > 20.01).sum())])
+               dist=[int((d[above | below] <= 1).sum()), int(((d[above | below] > 1) & (d[above | below] <= 4)).sum()),
+                     int(((d[above | below] > 4) & (d[above | below] <= 20)).sum()), int((d[above | below] > 20).sum())])
     return out
 
 
@@ -77,7 +80,7 @@ def _utc(ts: int) -> str:
 
 
 def _levels(rows) -> str:
-    return " ".join(f"{px / PRICE_SCALE:,.2f}/{sz}x{no}" for px, sz, no in rows)
+    return " ".join(f"{px / SCALE[0]:,.2f}/{sz}x{no}" for px, sz, no in rows)
 
 
 def print_disagreements(log, by, n_show: int):
@@ -91,7 +94,7 @@ def print_disagreements(log, by, n_show: int):
         print(f"    {'bid' if is_bid else 'ask'} {ACTION.get(action, action)} level {lvl} -> our rank {rank}: {n:,}")
     print(f"  the first {min(n_show, len(log))} disagreeing messages, with the book as it stood afterwards:")
     for i, x in enumerate(log[:n_show]):
-        wrong = "; ".join(f"{'bid' if b else 'ask'} {ACTION.get(a)} level {l} @ {px / PRICE_SCALE:,.2f} "
+        wrong = "; ".join(f"{'bid' if b else 'ask'} {ACTION.get(a)} level {l} @ {px / SCALE[0]:,.2f} "
                           f"(our rank {rk}, size {sz})" for b, a, l, px, rk, sz in x["entries"] if rk != l)
         print(f"    #{i + 1} {_utc(x['ts'])} UTC  rpt {x['rpt']}  {wrong}")
         print(f"        book after:  bid [{_levels(x['book'][0])}]  |  ask [{_levels(x['book'][1])}]")
@@ -100,13 +103,13 @@ def print_disagreements(log, by, n_show: int):
                   f"up to and including this one (time rpt: action level @ price sizexorders):")
             for ts, rpt, rows in msgs[-8:]:
                 print(f"            {_utc(ts)[11:]} {rpt}: " + " | ".join(
-                    f"{ACTION.get(a, a)} L{l if l else '-'} @{px / PRICE_SCALE:,.2f} {sz}x{n}" for a, l, px, sz, n in rows))
+                    f"{ACTION.get(a, a)} L{l if l else '-'} @{px / SCALE[0]:,.2f} {sz}x{n}" for a, l, px, sz, n in rows))
         for is_bid, px, seen in x.get("extras", [])[:6]:
             if seen is None:
                 when = "never mentioned by the feed"
             else:
                 when = f"last mentioned by the feed at {_utc(seen[0])[11:]} as {ACTION.get(seen[1])} L{seen[2] or '-'}"
-            print(f"        pushes it down: our {'bid' if is_bid else 'ask'} {px / PRICE_SCALE:,.2f} - {when}")
+            print(f"        pushes it down: our {'bid' if is_bid else 'ask'} {px / SCALE[0]:,.2f} - {when}")
 
 
 def print_entry_counts(res):
@@ -159,6 +162,10 @@ def main(argv=None) -> int:
                          disagree_log=log, max_disagree=a.disagree).replay(
             mine["book"], mine["trade"], mine["reset"], mine["status"], mine["snap"], t_end=t_end, gaps=mine["gap"])
         elapsed = time.perf_counter() - t0
+        rt = raw_tick_size(res.events)
+        SCALE[0] = rt / float(tick) if rt else 1e11
+        print(f"  price scale read from the data: one tick of {tick} = {rt:,} raw units, i.e. {SCALE[0]:g} raw units a point"
+              + ("" if rt else "  (fewer than two distinct prices: fallback)"))
         checks = max(1, res.n_learn_checks)
         print(f"\n== {symbol} (sid {sid}) ==  replay {elapsed:.0f} s | book levels kept {a.book_levels} | book msgs {res.n_book_msgs:,} | repeated/old "
               f"{res.n_dup_or_old:,} | lost packets that cost this instrument an update: {len(res.gaps):,} "
@@ -189,7 +196,7 @@ def main(argv=None) -> int:
                 inside[np.searchsorted(ev_ts, a_, "left"):np.searchsorted(ev_ts, b_, "left")] = True
             untrusted_events = int(inside.sum())
             first = int(ev_ts[~inside][0]) if (~inside).any() else None   # the first trusted quote
-            tc = trade_check(res, r.invalid, float(tick))
+            tc = trade_check(res, r.invalid)
             outside = (f"{tc['outside']:,} / {tc['checked']:,}  above {tc['above']:,}, below {tc['below']:,}  "
                        f"ticks beyond: {'/'.join(f'{x:,}' for x in tc['dist'])}")
             print(f"  {k:>6} {df['coverage'].mean():>9.4f} {(df['coverage'] >= 0.5).mean():>13.3f} "
@@ -198,7 +205,8 @@ def main(argv=None) -> int:
                   + "  ".join(f"{s}={v:.3f}" for s, v in by.items()), flush=True)
             if k == mid_k:
                 longest = sorted((iv for iv in r.invalid[1:] if iv[1] > iv[0]), key=lambda iv: iv[1] - iv[0], reverse=True)[:8]
-        print(f"  ticks beyond the quote: up to 1 / 2-4 / 5-20 / more than 20. Longest untrusted intervals at K={mid_k} "
+        print(f"  trades outside the prior quote, distance in ticks beyond it: up to 1 / 2-4 / 5-20 / more than 20. "
+              f"Longest untrusted intervals at K={mid_k} "
               f"after the first trust (start UTC, seconds, reason):")
         for a_, b_, r_ in longest:
             print(f"    {_utc(a_)}  {(b_ - a_) / 1e9:9.1f} s  {r_}")

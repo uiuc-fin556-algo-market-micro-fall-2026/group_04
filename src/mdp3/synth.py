@@ -170,5 +170,7 @@ def pcap_bytes(records: Sequence[Tuple[int, bytes]], nano: bool = True) -> bytes
 
 
 def price(x: float) -> int:
-    """0.25 -> 250000000 (PRICE9 mantissa)."""
-    return int(round(x * 1e9))
+    """6,000.25 -> 600,025,000,000,000, the way the real feed carries it: a mantissa in 1e-9 of the display unit
+    (0.01 index points for ES), measured on 2026-12-06. A tick of 0.25 is 25,000,000,000; the encoder used to
+    write 1e9 a point, the same wrong assumption as the decoder-side scale, so no test could see it."""
+    return int(round(x * 1e11))

@@ -53,7 +53,8 @@ def _make_buckets(tmp_path, symbol="ESH5", negative_spread=False) -> Path:
     out = tmp_path / f"{symbol}_test.parquet"
     df.to_parquet(out, index=False)
     (tmp_path / f"{symbol}_test.coverage.json").write_text(json.dumps({"symbol": symbol, "events": len(ev), "gaps": 0,
-                                                                        "invalid_intervals": 0, "level_mismatch": 0}), encoding="utf-8")
+                                                                        "invalid_intervals": 0, "level_mismatch": 0,
+                                                                        "price_scale": df.attrs.get("price_scale", 0.0)}), encoding="utf-8")
     return out
 
 
@@ -66,6 +67,25 @@ def test_sanity_check_passes_and_catches_negative_spread(tmp_path, capsys):
     bad = _make_buckets(tmp_path, symbol="BAD", negative_spread=True)
     assert sc.main(["--parquet", str(bad)]) == 1
     assert sc.main(["--parquet", str(good), "--compare", str(good)]) == 0
+
+
+def test_sanity_check_catches_a_spread_below_one_tick_and_a_file_without_a_price_scale(tmp_path, capsys):
+    """The first period build (2026-12-06) had spreads a hundred times too large and nothing looked; the
+    mirror image - a spread smaller than the tick - is what a wrong scale looks like the other way round."""
+    sc = _load_script("sanity_check")
+    f = _make_buckets(tmp_path, symbol="TINY")
+    df = pd.read_parquet(f)
+    df.loc[df.index[5], "spread_ticks"] = 0.01
+    df.to_parquet(f, index=False)
+    assert sc.main(["--parquet", str(f)]) == 1
+    assert "below one tick" in capsys.readouterr().err
+    old = _make_buckets(tmp_path, symbol="OLD")
+    cov_path = old.with_name(old.stem + ".coverage.json")
+    cov = json.loads(cov_path.read_text(encoding="utf-8"))
+    del cov["price_scale"]
+    cov_path.write_text(json.dumps(cov), encoding="utf-8")
+    assert sc.main(["--parquet", str(old)]) == 1
+    assert "no price_scale" in capsys.readouterr().err
 
 
 def test_sanity_check_fails_when_the_book_was_never_trusted(tmp_path, capsys):

@@ -55,7 +55,10 @@ NULL32 = (1 << 31) - 1
 NULL64 = (1 << 63) - 1
 NULLU32 = (1 << 32) - 1
 NULLU8 = 255
-PRICE_SCALE = 1e9  # PRICE9 / PRICENULL9 mantissa -> 9 decimal places (exponent is the constant -9)
+# Fallback only (bucket_metrics reads the scale from the data, metrics.raw_tick_size). The feed publishes a price as
+# a mantissa in 1e-9 of the instrument's display unit, 0.01 index points for ES: 6,041.75 arrives as 604,175,000,000,000.
+# Measured on the real feed on 2026-12-06; until then this constant was 1e9 ("PRICE9: nine implied decimals").
+PRICE_SCALE = 1e11
 
 
 @dataclass(frozen=True)

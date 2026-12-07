@@ -83,6 +83,7 @@ def build(files, sid: int, symbol: str, tick: float, out: str, depth: int = 5, b
         book, ents["trade"], ents["reset"], ents["status"], ents["snap"], t_end=t_end, gaps=ents["gap"])
     del ents, book  # the entry arrays are not needed any more; free them before the metrics (memory)
     df = bucket_metrics(rp, t_start, t_end, bucket_ns=bucket_min * 60 * 10**9, tick=tick, min_coverage=min_coverage)
+    meta = dict(df.attrs)   # the price scale and the raw size of a tick that bucket_metrics read from the data
     sess = label_sessions(df["bucket_start_ns"].to_numpy())
     for c in ("session", "session_name", "in_us_cash", "maintenance_halt"):
         df[c] = sess[c].to_numpy()
@@ -94,7 +95,9 @@ def build(files, sid: int, symbol: str, tick: float, out: str, depth: int = 5, b
     cov = dict(symbol=symbol, security_id=sid, tick=tick, files=[os.path.basename(f) for f in files],
                invalid_intervals_detail=[(int(a), int(b), r) for a, b, r in rp.invalid],
                gaps_detail=[(int(a), int(b), int(c)) for a, b, c in rp.gaps], **rp.summary(),
-               first_ts=int(t_start), last_ts=int(t_end), seconds=round(time.perf_counter() - t0, 1))
+               first_ts=int(t_start), last_ts=int(t_end), seconds=round(time.perf_counter() - t0, 1),
+               price_scale=float(meta.get("price_scale", 0.0)), raw_units_per_tick=int(meta.get("raw_units_per_tick", 0)),
+               trades_off_tick_grid=int(meta.get("trades_off_tick_grid", 0)))
     with open(os.path.splitext(out)[0] + ".coverage.json", "w", encoding="utf-8") as fh:
         json.dump(cov, fh, indent=1)
     return cov

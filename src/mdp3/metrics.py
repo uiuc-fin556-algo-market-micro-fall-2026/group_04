@@ -2,8 +2,8 @@
 
 Bucket = fixed UTC interval (default 5 min). Every metric is either time-weighted over the valid part of
 the bucket or a plain sum; coverage and trading fraction are reported alongside so that nobody reads a
-bucket that was mostly invalid or halted. Prices are PRICE9 mantissas on input and converted to points
-with ``price_scale`` (1e9).
+bucket that was mostly invalid or halted. Prices are the feed's mantissas on input; they are converted to points
+with a scale that ``raw_tick_size`` reads from the data (see there), or with ``price_scale`` when it is given.
 
 Definitions (spread and depth use outright levels only; implied entries never enter the book):
     spread_ticks       (ask1 - bid1) / tick
@@ -25,13 +25,30 @@ import numpy as np
 import pandas as pd
 
 from .book import EV, ReplayResult
-from .schema import NULL64
+from .schema import NULL64, PRICE_SCALE
 
 BUCKET_NS = 5 * 60 * 1_000_000_000
 
 
 def _valid_mask(ev: np.ndarray):
     return (ev[:, EV["bid_px"]] != NULL64) & (ev[:, EV["ask_px"]] != NULL64) & (ev[:, EV["bid_px"]] > 0) & (ev[:, EV["ask_px"]] > ev[:, EV["bid_px"]])
+
+
+def raw_tick_size(events: np.ndarray) -> int:
+    """One price step of the instrument in the feed's raw units: the greatest common divisor of the distances
+    between the distinct bid and ask prices it quotes (order prices lie on the tick grid).
+
+    CME publishes a price as a mantissa in 1e-9 of the instrument's *display unit*, which for ES is 0.01 index
+    points: 6,041.75 arrives as 604,175,000,000,000 and a tick of 0.25 as 25,000,000,000 - a hundred times
+    what "PRICE9, nine implied decimals" suggests. The Dec-1 code assumed 1e9 a point and so did the synthetic
+    encoder, so every test agreed; measured on the real feed on 2026-12-06. Trade prices are left out on purpose:
+    a settlement-price trade can lie between ticks. 0 when fewer than two distinct prices are quoted."""
+    u = np.unique(np.concatenate([events[:, EV["bid_px"]], events[:, EV["ask_px"]]]))
+    u = u[(u > 0) & (u != NULL64)]
+    if len(u) < 2:
+        return 0
+    d = np.diff(u)
+    return int(np.gcd.reduce(d[d > 0]))
 
 
 def _time_weighted(ts: np.ndarray, values: np.ndarray, mask: np.ndarray, edges: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -68,7 +85,10 @@ def _invalid_time_in_buckets(invalid, edges: np.ndarray) -> np.ndarray:
 
 
 def bucket_metrics(res: ReplayResult, t_start: int, t_end: int, bucket_ns: int = BUCKET_NS, tick: float = 0.25,
-                   price_scale: float = 1e9, min_coverage: float = 0.5) -> pd.DataFrame:
+                   price_scale: Optional[float] = None, min_coverage: float = 0.5) -> pd.DataFrame:
+    """tick: the instrument's minimum price increment in points. price_scale: raw units a point; by default it
+    is read from the data (raw_tick_size / tick) and only falls back to PRICE_SCALE when the data hold fewer
+    than two distinct prices."""
     edges = np.arange(t_start, t_end + bucket_ns, bucket_ns, dtype=np.int64)
     nb = len(edges) - 1
     ev = res.events
@@ -77,6 +97,12 @@ def bucket_metrics(res: ReplayResult, t_start: int, t_end: int, bucket_ns: int =
     length = np.full(nb, float(bucket_ns))
     inv = _invalid_time_in_buckets(res.invalid, edges)
     df["coverage"] = np.clip(1.0 - inv / length, 0.0, 1.0)
+    # raw units of one tick, and the scale that turns the feed's mantissas into points (raw_tick_size)
+    rt = raw_tick_size(ev) if len(ev) else 0
+    if price_scale is None:
+        price_scale = rt / tick if rt and tick else PRICE_SCALE
+    df.attrs["price_scale"] = price_scale
+    df.attrs["raw_units_per_tick"] = rt
     if len(ev):
         ts = ev[:, EV["ts_ns"]]
         two = _time_weighted(ts, np.ones(len(ts)), ev[:, EV["trading"]] == 1, edges)
@@ -87,7 +113,7 @@ def bucket_metrics(res: ReplayResult, t_start: int, t_end: int, bucket_ns: int =
         spread_bp = np.where(both, bp.astype(np.float64) / np.maximum(mid, 1) * 1e4, 0.0)
         n, d = _time_weighted(ts, spread_bp, both, edges)
         df["spread_bp"] = np.where(d > 0, n / np.maximum(d, 1), np.nan)
-        st, _ = _time_weighted(ts, np.where(both, bp.astype(np.float64) / scale / tick, 0.0), both, edges)
+        st, _ = _time_weighted(ts, np.where(both, bp.astype(np.float64) / (rt if rt else scale * tick), 0.0), both, edges)
         df["spread_ticks"] = np.where(d > 0, st / np.maximum(d, 1), np.nan)
         bid1 = ev[:, EV["bid_sz"]].astype(np.float64)
         ask1 = ev[:, EV["ask_sz"]].astype(np.float64)
@@ -146,6 +172,8 @@ def bucket_metrics(res: ReplayResult, t_start: int, t_end: int, bucket_ns: int =
         if 0 <= i < nb:
             gaps[i] += 1
     df["gaps"] = gaps
+    # trade prices that do not lie on the tick grid (a settlement-price trade may): reported, not changed
+    df.attrs["trades_off_tick_grid"] = int((tr[:, 1] % rt != 0).sum()) if rt and len(tr) else 0
     # hide metrics for buckets that are mostly invalid: the number would be a lie, not a finding
     hide = df["coverage"] < min_coverage
     for c in ("spread_bp", "spread_ticks", "depth1_bid", "depth1_ask", "depth5_bid", "depth5_ask", "imbalance1", "imbalance5", "rv_bp"):
