@@ -274,6 +274,9 @@ const lcVals=(k,m,stat)=>m==='coverage'?lcSeries(k).coverage:lcSeries(k)[m][stat
 const lcSM=(sym,metric,session)=>[...clocks.session_means.ES,...clocks.session_means.BTC].find(r=>r.symbol===sym&&r.metric===metric&&r.session===session)
 const lcNum=(n,m)=>finite(n)?fmt(n,m==='imbalance5'?4:m==='coverage'?3:Math.abs(n)>=100?1:Math.abs(n)>=10?2:3):'—'
 const lcX=()=>lcSeries('ES_front').hour_ct
+// Globex maintenance halt 16:00-17:00 CT (Mon-Thu): bins 16:00..16:55 are masked on the clock charts
+const lcHalt=i=>{const t=lcSeries('ES_front').time_ct[i];return t>='16:00'&&t<'17:00'}
+const lcMask=y=>y.map((v,i)=>lcHalt(i)?null:v)
 const lcTickText=h=>String(h).padStart(2,'0')+':00'
 function lcBands(labels=true){
  const bands=clocks.meta.session_bands_es_front_modal
@@ -286,25 +289,26 @@ function lcBands(labels=true){
  })
  const [c0,c1]=clocks.meta.us_cash_band_ct.map(s=>{const [h,m]=s.split(':').map(Number);return h+m/60})
  shapes.push({type:'rect',xref:'x',yref:'paper',x0:c0,x1:c1,y0:1,y1:1.03,fillcolor:amber,opacity:.9,line:{width:0}})
+ shapes.push({type:'rect',xref:'x',yref:'paper',x0:16,x1:17,y0:0,y1:1,fillcolor:theme.tick,opacity:.22,line:{width:0},layer:'below'})
  shapes.push({type:'line',xref:'x',yref:'paper',x0:17,x1:17,y0:0,y1:1,line:{color:theme.tick,dash:'dot',width:1}})
  if(labels){
   ann.push({x:17.1,y:0,yref:'paper',yanchor:'bottom',xanchor:'left',text:'17:00 reopen',showarrow:false,font:{size:9,color:theme.tick}})
-  ann.push({x:16.5,y:0,yref:'paper',yanchor:'bottom',text:'halt',showarrow:false,font:{size:9,color:theme.tick}})
+  ann.push({x:16.5,y:0,yref:'paper',yanchor:'bottom',text:labels?'Halt 16:00–17:00 CT':'Halt',showarrow:false,font:{size:9,color:theme.tick}})
  }
  return {shapes,annotations:ann}
 }
 const lcTimeAxis=()=>({...axis(),range:[0,24],tickvals:[0,2,4,6,8,10,12,14,16,18,20,22,24],ticktext:[0,2,4,6,8,10,12,14,16,18,20,22,24].map(lcTickText),title:{text:'Chicago time (America/Chicago)',font:{size:10}}})
-const lcPositive=arrays=>arrays.flat().every(v=>!finite(v)||v>0)
+const lcPositive=arrays=>arrays.map(lcMask).flat().every(v=>!finite(v)||v>0)
 function lcLine(name,y,color,yaxis='y'){
- return {name,x:lcX(),y:y.map(v=>finite(v)?v:null),type:'scatter',mode:'lines',yaxis,line:{color,width:2},connectgaps:false,
+ return {name,x:lcX(),y:lcMask(y).map(v=>finite(v)?v:null),type:'scatter',mode:'lines',yaxis,line:{color,width:2},connectgaps:false,
   customdata:lcSeries('ES_front').time_ct,hovertemplate:'%{customdata} CT · %{y:.4~g}<extra>'+name+'</extra>'}
 }
 function lcRibbon(k,m,color,yaxis='y'){
  if(m==='coverage')return []
  const c=lcSeries(k),x=lcX()
  return [
-  {name:k+' P75',x,y:c[m].p75.map(v=>finite(v)?v:null),type:'scatter',mode:'lines',line:{width:0,color},showlegend:false,hoverinfo:'skip',connectgaps:false,yaxis},
-  {name:k+' P25–P75',x,y:c[m].p25.map(v=>finite(v)?v:null),type:'scatter',mode:'lines',line:{width:0,color},fill:'tonexty',fillcolor:color+'33',hoverinfo:'skip',connectgaps:false,yaxis}
+  {name:k+' P75',x,y:lcMask(c[m].p75).map(v=>finite(v)?v:null),type:'scatter',mode:'lines',line:{width:0,color},showlegend:false,hoverinfo:'skip',connectgaps:false,yaxis},
+  {name:k+' P25–P75',x,y:lcMask(c[m].p25).map(v=>finite(v)?v:null),type:'scatter',mode:'lines',line:{width:0,color},fill:'tonexty',fillcolor:color+'33',hoverinfo:'skip',connectgaps:false,yaxis}
  ]
 }
 function lcMain(){
@@ -393,19 +397,6 @@ function lcSessionChart(){
  return chart('Session '+lc.stat+'s · '+lcInfo(m).label+(norm?' · indexed to Asia':''),[mk('ES_front','ES front',amber),mk('S42078358_front','BTC Feb',sky)],layout,
   '<div class="lc-inline"><button data-lc-norm="index" aria-pressed="'+norm+'">Index (Asia = 100)</button><button data-lc-norm="level" aria-pressed="'+(!norm)+'">Levels</button><span class="sub">Follows the metric and statistic selected above.</span></div>')
 }
-function lcSessionTable(){
- const syms=[['ES_front','ES front'],['ESH5','ESH5'],['ESM5','ESM5'],['S42078358_front','BTC Feb']]
- const rows=[]
- for(const m of LC_METRICS.filter(x=>x!=='coverage'))for(const [sym,name] of syms){
-  const grp=sym.startsWith('S4')?'BTC':'ES'
-  const find=s=>clocks.session_means[grp].find(x=>x.symbol===sym&&x.metric===m&&x.session===s)
-  const cells=LC_ORDER.map(s=>{const r=find(s);return r?lcNum(r.mean,m)+' <span class="sub">/ '+lcNum(r.median,m)+'</span>':'—'})
-  rows.push(['',lcInfo(m).label,name,...cells,LC_ORDER.map(s=>find(s)?.count??'—').join(' / ')])
- }
- return article('Session means · exact values from session_means_ES.csv and session_means_BTC_Feb.csv',
-  '<p class="sub lc-note">Each cell: mean <span>/ median</span>. Buckets labelled "off" are excluded, as in the source tables. Source: Jiafeng (Jeff) Li\'s MDP 3.0 bucket pipeline.</p>'+
-  table(['Metric','Series',...LC_ORDER.map(s=>LC_SESS[s]),'Buckets (n)'],rows),'wide')
-}
 function lcDaily(){
  const rows=clocks.daily
  const pick=k=>rows.filter(r=>r.series===k)
@@ -417,7 +408,7 @@ function lcDaily(){
  const annotations=roll?[{x:roll,y:1,yref:'paper',text:'ES roll → ESM5',showarrow:false,xanchor:'left',font:{size:9,color:violet}}]:[]
  return chart('Day-by-day stability · daily median 5-level bid depth',[mk(es,'ES front',amber),mk(btc,'BTC Feb',sky,'y2')],
   {xaxis:{...axis(),type:'date'},yaxis:{...axis(),title:{text:'ES front',font:{size:10,color:amber}}},yaxis2:{...right(),title:{text:'BTC Feb',font:{size:10,color:sky}}},shapes,annotations},
-  '<p class="sub lc-note">Grouped by UTC calendar date; weekend and holiday fragments show low coverage (hover).</p>','wide')
+  '', '')
 }
 function clocksView(){
  if(!clocks)return heading('Intraday Liquidity Clocks','Module 04')+article('Liquidity clocks','<div class="empty">portal/data/liquidity_clocks.json is missing.</div>')
@@ -426,12 +417,10 @@ function clocksView(){
  return heading('Intraday Liquidity Clocks · ES vs BTC','Module 04 · Jeff Li\'s 5-minute MDP 3.0 buckets · ES '+es.first_utc_date+' → '+es.last_utc_date+' · BTC '+btc.first_utc_date+' → '+btc.last_utc_date)+
   lcKpis()+lcControls()+
   '<div class="grid">'+chart('24-hour liquidity clock · '+lcInfo(lc.metric).label,main.traces,{...main.layout},
-   '<p class="sub lc-note">Shaded bands: modal session label per 5-minute bin (ES front). Top bar: US cash '+clocks.meta.us_cash_band_ct.join('–')+' CT. Bins are Chicago local time, DST-aware. Gaps are bins with no trusted buckets (maintenance halt).</p>','wide lc-main')+
+   '<p class="sub lc-note">Shaded bands: modal session label per 5-minute bin (ES front). Top bar: US cash '+clocks.meta.us_cash_band_ct.join('–')+' CT. Bins are Chicago local time, DST-aware. The 16:00–17:00 CT maintenance halt is masked.</p>','wide lc-main')+
   lcSmall('spread_bp')+lcSmall('depth5_bid')+lcSmall('rv_bp')+lcSmall('volume')+
-  lcSessionChart()+
-  article('How to read the clocks','<p>Sessions follow local cash-market hours: '+esc(clocks.meta.session_definitions.asia)+', '+esc(clocks.meta.session_definitions.europe)+', '+esc(clocks.meta.session_definitions.us)+'. '+esc(clocks.meta.dst_note)+' '+esc(clocks.meta.nan_note)+' Depth and volume are in contracts, so ES and BTC levels are not directly comparable; compare their shapes across the day or use the indexed session chart.</p>')+
-  lcSessionTable()+lcDaily()+
-  article('Liquidity-Clock Takeaway','<p>'+lcThesis()+' BTC realized volatility peaks in the Europe+US overlap ('+fmt(lcSM('S42078358_front','rv_bp','europe+us').mean,2)+' bp mean per 5 min), and so does ES ('+fmt(lcSM('ES_front','rv_bp','europe+us').mean,2)+' bp). Spreads and depth are time-weighted outright-book measures; implied liquidity is excluded.</p>','wide')+
+  lcSessionChart()+lcDaily()+
+  '<div class="notice lc-callout wide">'+lcThesis()+'</div>'+
   '</div>'
 }
 
