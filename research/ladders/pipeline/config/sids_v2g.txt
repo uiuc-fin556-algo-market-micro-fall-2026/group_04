@@ -1,0 +1,35 @@
+# SecurityID  SecurityGroup  contract  tick_raw  display_factor  note
+# Read by mdp3x extract (first column only) and mdp3book (first two columns). Raw prices are the
+# MDP3 PRICE9 values (mantissa * 1e-9); real price = raw * display_factor; ticks = raw spread / tick_raw.
+# Contracts were identified by price level + volume rank (no outright secdefs in the incremental feed);
+# display factors and ticks were checked against 2025-02-04 15:00 UTC mid prices.
+5002      ES  ESH5   25        0.01      .
+4916      ES  ESM5   25        0.01      .
+42288528  NQ  NQH5   25        0.01      .
+42005804  NQ  NQM5   25        0.01      .
+42005649  NQ  RTYH5  10        0.01      group-unconfirmed:NQ-schedule-proxy
+42000774  NQ  RTYM5  10        0.01      group-unconfirmed:NQ-schedule-proxy
+148071    NQ  NIYH5  5         1         group-unconfirmed:NQ-schedule-proxy
+1347      NQ  NIYM5  5         1         group-unconfirmed:NQ-schedule-proxy
+42002219  ZN  ZNH5   0.015625  1         .
+42004113  ZN  ZNM5   0.015625  1         .
+37014     CL  CLH5   1         0.01      .
+625061    CL  CLJ5   1         0.01      .
+423318    CL  CLK5   1         0.01      .
+134373    CL  CLM5   1         0.01      .
+896       NG  NGH5   1         0.001     .
+892       NG  NGJ5   1         0.001     .
+886       NG  NGK5   1         0.001     .
+885       NG  NGM5   1         0.001     .
+19604     GC  GCJ5?  1         0.1       GC-or-MGC
+16654     GC  GCJ5?  1         0.1       GC-or-MGC
+287       GC  GCM5?  1         0.1       GC-or-MGC
+4119885   GC  GCM5?  1         0.1       GC-or-MGC
+5556      SI  SIH5   5         0.001     .
+4119851   SI  SIK5   5         0.001     .
+19222     HG  HGH5   5         0.0001    .
+333196    HG  HGK5   5         0.0001    .
+42272     6E  6EH5   0.5       0.0001    .
+12494     6E  6EM5   0.5       0.0001    .
+57969     6J  6JH5   0.5       0.000001  .
+9131      6J  6JM5   0.5       0.000001  .
