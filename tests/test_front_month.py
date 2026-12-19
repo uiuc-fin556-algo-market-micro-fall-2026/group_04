@@ -65,3 +65,23 @@ def test_front_month_needs_the_roll_inside_the_range(tmp_path):
                         "--front", "ES_front", "--out", str(tmp_path / "x.parquet")], capture_output=True, text=True,
                        encoding="utf-8", errors="replace")
     assert r.returncode != 0 and "roll" in r.stderr + r.stdout
+
+
+def test_front_month_rolls_more_than_once(tmp_path):
+    """Bitcoin gets a new front month every few weeks: one roll date per roll, one contract more than rolls."""
+    _write_daily(tmp_path, "BTCH5", 100)
+    _write_daily(tmp_path, "BTCJ5", 200)
+    _write_daily(tmp_path, "BTCK5", 300)
+    out = tmp_path / "BTC.parquet"
+    cmd = [sys.executable, os.path.join(REPO, "scripts", "front_month.py"), "--buckets", str(tmp_path / "daily"),
+           "--first", NAMES[0], "--last", NAMES[-1], "--front", "BTC_front", "--out", str(out)]
+    r = subprocess.run(cmd + ["--roll", NAMES[1], NAMES[2], "--contracts", "BTCH5", "BTCJ5", "BTCK5"],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    assert r.returncode == 0, r.stderr[-800:]
+    front = pd.read_parquet(out)
+    front = front[front["symbol"] == "BTC_front"].sort_values("bucket_start_ns")
+    assert list(front["spread_ticks"].unique()) == [100.0, 201.0, 302.0, 303.0]
+    assert list(front["contract"].unique()) == ["BTCH5", "BTCJ5", "BTCK5"]
+    r = subprocess.run(cmd + ["--roll", NAMES[2], "--contracts", "BTCH5", "BTCJ5", "BTCK5"],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    assert r.returncode != 0 and "one date per roll" in r.stderr + r.stdout

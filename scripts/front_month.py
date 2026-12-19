@@ -7,8 +7,9 @@ The daily files come from scripts/build_period.sh: one <SYMBOL>_<D>_<D>.parquet 
 date. Each was built from the previous evening onward, so its first buckets repeat the last ones of the day
 before; only the buckets of date D itself (00:00-23:50 UTC) are kept, and a `date` column says which D.
 
-The front-month series takes the first contract before the roll date and the second one from it (--roll, from
-scripts/roll_date.py); its `contract` column says which one each row is. Those rows are copies, so the table
+The front-month series takes the first contract before the first roll date, the second one from it to the next
+roll, and so on (--roll takes one date per roll, from scripts/roll_date.py; --contracts one symbol more than there
+are rolls); its `contract` column says which one each row is. Those rows are copies, so the table
 holds a bucket once per contract and once more in the front series.
 """
 from __future__ import annotations
@@ -52,13 +53,15 @@ def main(argv=None) -> int:
     ap.add_argument("--buckets", required=True, help="directory with the daily Parquet files")
     ap.add_argument("--first", required=True)
     ap.add_argument("--last", required=True)
-    ap.add_argument("--roll", required=True, help="first date on which the second contract is the front month")
-    ap.add_argument("--contracts", nargs=2, required=True, help="SYMBOL_BEFORE SYMBOL_FROM_THE_ROLL")
+    ap.add_argument("--roll", nargs="+", required=True, help="first date on which the next contract is the front month: one per roll, in order")
+    ap.add_argument("--contracts", nargs="+", required=True, help="SYMBOL_BEFORE ... SYMBOL_LAST: one symbol more than roll dates")
     ap.add_argument("--front", required=True, help="symbol name of the rolled series")
     ap.add_argument("--out", required=True, help="output Parquet path")
     a = ap.parse_args(argv)
-    if not a.first <= a.roll <= a.last:
-        raise SystemExit("--roll must lie between --first and --last")
+    if len(a.roll) != len(a.contracts) - 1:
+        raise SystemExit("--roll needs one date per roll: one fewer than --contracts")
+    if a.roll != sorted(a.roll) or not all(a.first <= r <= a.last for r in a.roll):
+        raise SystemExit("--roll dates must lie between --first and --last, in order")
 
     tables = []
     for sym in a.contracts:
@@ -68,8 +71,14 @@ def main(argv=None) -> int:
         print(f"{sym}: {len(df):,} buckets on {df['date'].nunique() if len(df) else 0} dates"
               + (f"; no file for {len(no_file)} dates ({no_file[0]}..{no_file[-1]})" if no_file else "")
               + (f"; no bucket of their own on {len(empty)} dates ({', '.join(empty[:6])}{'...' if len(empty) > 6 else ''})" if empty else ""))
-    before, after = tables
-    front = pd.concat([before[before["date"] < a.roll], after[after["date"] >= a.roll]], ignore_index=True)
+    windows, parts = [], []
+    for i, df in enumerate(tables):
+        lo = a.first if i == 0 else a.roll[i - 1]
+        hi = a.roll[i] if i < len(a.roll) else None
+        part = df.iloc[0:0] if df.empty else (df[(df["date"] >= lo) & (df["date"] < hi)] if hi else df[df["date"] >= lo])
+        windows.append(f"{a.contracts[i]} from {lo}" + (f" until {hi}" if hi else ""))
+        parts.append(part)
+    front = pd.concat(parts, ignore_index=True)
     front["symbol"] = a.front
     for df in tables:
         df["symbol"] = df["contract"]
@@ -78,8 +87,7 @@ def main(argv=None) -> int:
     out = out[cols]
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     out.to_parquet(a.out, index=False)
-    print(f"\n{a.front}: {a.contracts[0]} until {front[front['date'] < a.roll]['date'].max()}, {a.contracts[1]} from "
-          f"{front[front['date'] >= a.roll]['date'].min()}; {len(front):,} buckets")
+    print(f"\n{a.front}: " + "; ".join(windows) + f"; {len(front):,} buckets")
     print("mean coverage by symbol (buckets with a quote of their own):")
     print(out.groupby("symbol")["coverage"].agg(["count", "mean"]).round(4).to_string())
     print(f"\nwritten: {a.out}  ({len(out):,} rows, {os.path.getsize(a.out) / 1e6:.1f} MB)")
