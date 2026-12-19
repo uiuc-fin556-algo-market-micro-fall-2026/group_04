@@ -274,7 +274,8 @@ code{color:var(--text)}
 .lc-inline span{padding:0 10px}
 @media(max-width:950px){.lc-row{grid-template-columns:1fr}}
 
-.lc-callout{align-self:start;border-left-color:var(--amber);color:var(--text);background:var(--panel);margin-top:12px;font:500 13px/1.45 var(--mono)}
+.lc-session-note{border-top:1px solid var(--line);padding:7px 12px}
+.lc-info{margin:6px 12px 10px;padding:6px 10px;border:1px solid var(--border);border-left:3px solid var(--steel);border-radius:var(--radius,2px);background:var(--raised);color:var(--copy);font-size:12.5px;line-height:1.45}
 
 /* Contract-size ladder study */
 .yy,.yy-stack,.yy-split,.yy-stats{display:grid;gap:12px;min-width:0}
@@ -351,7 +352,7 @@ code{color:var(--text)}
  & :is(.pills,.lc-inline,.yy-controls,h3) button:hover{background:var(--border)}
  & :is(.pills,.lc-inline,.yy-controls,h3) button:is(.selected,[aria-pressed=true]){background:var(--selected);color:white}
  & :is(.notice,.empty,.negative,.illiquid,.await){color:#A51C14}
- & :is(.lc-callout,.yy-source){border-left:3px solid var(--red);color:var(--text)}
+ & .yy-source{border-left:3px solid var(--red);color:var(--text)}
  & .outlook{border:1px dashed var(--red);border-radius:var(--radius)}
  & .outlook .card{border:0}
  & .yy-source{border-radius:var(--radius)}

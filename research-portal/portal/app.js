@@ -536,7 +536,8 @@ function lcSessionChart(){
   customdata:order.map(s=>lcNum(val(sym,s),m)),hovertemplate:'%{x}<br>'+name+': %{customdata}<extra></extra>'})
  const layout={barmode:'group',yaxis:{...axis(),title:{text:norm?'Index, Asia = 100':lcInfo(m).unit,font:{size:10}}},xaxis:{...axis()}}
  return chart('Session '+lc.stat+'s · '+lcInfo(m).label+(norm?' · indexed to Asia':''),[mk('ES_front','ES front',amber),mk('S42078358_front','BTC Feb',sky)],layout,
-  '<div class="lc-inline"><button data-lc-norm="index" aria-pressed="'+norm+'">Index (Asia = 100)</button><button data-lc-norm="level" aria-pressed="'+(!norm)+'">Levels</button><span class="sub">Follows the metric and statistic selected above.'+(lcHasST()?' Sessions follow Jeff\'s D21 table: US = whole New York session 09:30–16:00 ET; trusted buckets only (coverage ≥ 50%).':'')+'</span></div>')
+  '<div class="lc-inline"><button data-lc-norm="index" aria-pressed="'+norm+'">Index (Asia = 100)</button><button data-lc-norm="level" aria-pressed="'+(!norm)+'">Levels</button><span class="sub">Follows the metric and statistic selected above.'+(lcHasST()?' Sessions follow Jeff\'s D21 table: US = whole New York session 09:30–16:00 ET; trusted buckets only (coverage ≥ 50%).':'')+'</span></div>',
+  'wide lc-session','<p class="sub lc-note lc-session-note">'+lcThesis()+'</p>')
 }
 // Daily summaries use UTC dates. The clock above uses Chicago time.
 const lcDays=k=>clocks.daily.filter(r=>r.series===k&&r.coverage_mean>=.5)
@@ -580,7 +581,7 @@ function lcNotes(){
  const volume=t=>fmt(lcMask('ES_front',es.volume.mean)[es.time_ct.indexOf(t)],0)
  return '<p class="sub lc-note"><b>08:30 CT US cash open</b> · ES mean five-minute volume rises from '+volume('08:25')+' contracts at 08:25 to '+volume('08:30')+' at 08:30. The top bar marks 08:30–15:00 CT. Shading follows the most common ES session in each Chicago time slot, adjusted for daylight saving.</p>'+
   '<p class="sub lc-note">Spread and displayed depth are time-weighted within each five-minute bucket. For each time slot, choose the mean or median across days. The optional IQR band spans the 25th to 75th percentiles in single-axis views. Coverage shows the mean across all buckets. Other clock statistics require ≥50% trusted book time. We hide 16:00–16:55 CT and any bin with over 10% halts.</p>'+
-  (lc.mode==='roll'?'<p class="notice">Full contract histories include thin trading. June (ESM5) was the back month in early February. March (ESH5) ceased to be the front on March 17. Use ES Front for rolled spreads.</p>':'')
+  (lc.mode==='roll'?'<p class="lc-info">Full contract histories include thin trading. June (ESM5) was the back month in early February. March (ESH5) ceased to be the front on March 17. Use ES Front for rolled spreads.</p>':'')
 }
 function clocksView(){
  if(!clocks)return heading('Intraday Liquidity Clocks','Module 04')+article('Liquidity clocks','<div class="empty">portal/data/liquidity_clocks.json is missing.</div>')
@@ -592,7 +593,7 @@ function clocksView(){
   '<div class="grid">'+chart('24-hour liquidity clock · '+lcInfo(lc.metric).label,main.traces,{...main.layout},
    lcNotes(),'wide lc-main')+
   lcSmall('spread_bp')+lcSmall('depth5_bid')+lcSmall('rv_bp')+lcSmall('volume')+
-  lcSessionChart()+'<div class="notice lc-callout">'+lcThesis()+'</div>'+
+  lcSessionChart()+
   '<p class="sub wide">Both daily charts exclude UTC dates with mean book coverage below 50%, including short Sunday fragments. Hover for date-level coverage and volume.</p>'+
   lcDaily()+lcDistribution()+
   '</div>'
