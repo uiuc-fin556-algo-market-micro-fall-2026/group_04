@@ -1,0 +1,96 @@
+{
+  "window_start": "2025-02-01",
+  "window_end": "2025-04-30",
+  "fx_sources": [
+    "ECB"
+  ],
+  "vm_coverage": {
+    "cme_ladder": [
+      "gold"
+    ],
+    "cme_futures": [
+      "gold",
+      "silver",
+      "copper",
+      "crude",
+      "soybeans",
+      "soymeal"
+    ],
+    "cme_options": [
+      "gold",
+      "silver",
+      "copper",
+      "crude",
+      "soybeans",
+      "soymeal"
+    ]
+  },
+  "commodities": {
+    "gold": {
+      "prefix": "AU",
+      "suffix": "SHF",
+      "exchange": "SHFE",
+      "cme": "GC",
+      "dominant": "AU.SHF",
+      "china_unit": "RMB/g",
+      "cme_unit": "USD/troy oz",
+      "vat_factor": 1.0,
+      "note": ""
+    },
+    "silver": {
+      "prefix": "AG",
+      "suffix": "SHF",
+      "exchange": "SHFE",
+      "cme": "SI",
+      "dominant": "AG.SHF",
+      "china_unit": "RMB/kg",
+      "cme_unit": "USD/troy oz",
+      "vat_factor": 1.0,
+      "note": ""
+    },
+    "copper": {
+      "prefix": "CU",
+      "suffix": "SHF",
+      "exchange": "SHFE",
+      "cme": "HG",
+      "dominant": "CU.SHF",
+      "china_unit": "RMB/mt",
+      "cme_unit": "USD/lb",
+      "vat_factor": 1.13,
+      "note": "China includes 13% VAT. Divide by 1.13 for ex-VAT comparisons."
+    },
+    "crude": {
+      "prefix": "SC",
+      "suffix": "INE",
+      "exchange": "INE",
+      "cme": "CL",
+      "dominant": "SC.INE",
+      "china_unit": "RMB/bbl",
+      "cme_unit": "USD/bbl",
+      "vat_factor": 1.0,
+      "note": "Bonded warehouse, VAT-exempt."
+    },
+    "soybeans": {
+      "prefix": "A",
+      "suffix": "DCE",
+      "exchange": "DCE",
+      "cme": "ZS",
+      "dominant": "A.DCE",
+      "china_unit": "RMB/mt",
+      "cme_unit": "USD/bu",
+      "vat_factor": 1.0,
+      "note": "DCE a is domestic non-GMO versus CBOT GMO ZS."
+    },
+    "soymeal": {
+      "prefix": "M",
+      "suffix": "DCE",
+      "exchange": "DCE",
+      "cme": "ZM",
+      "dominant": "M.DCE",
+      "china_unit": "RMB/mt",
+      "cme_unit": "USD/short ton",
+      "vat_factor": 1.0,
+      "note": ""
+    }
+  }
+}

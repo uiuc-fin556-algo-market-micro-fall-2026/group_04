@@ -1,0 +1,91 @@
+{
+  "is_example_preview": true,
+  "commodities": {
+    "gold": [
+      {
+        "symbol": "GCJ5",
+        "timestamp": "2025-02-03T15:00:00Z",
+        "bids": [
+          [
+            2800.0,
+            4
+          ]
+        ],
+        "asks": [
+          [
+            2800.1,
+            6
+          ]
+        ],
+        "tier": "Full",
+        "alpha": -0.03,
+        "t_stat": -2.4,
+        "IS": 0.64,
+        "CS": 0.58,
+        "ILS": 0.72,
+        "midquote_bias": 0.01,
+        "session_volume": {
+          "Asia": 8200,
+          "Europe": 19400,
+          "US": 62100
+        }
+      },
+      {
+        "symbol": "QOJ5",
+        "timestamp": "2025-02-03T15:00:00Z",
+        "bids": [
+          [
+            2800.0,
+            4
+          ]
+        ],
+        "asks": [
+          [
+            2800.1,
+            6
+          ]
+        ],
+        "tier": "Mini",
+        "alpha": 0.14,
+        "t_stat": 5.7,
+        "IS": 0.09,
+        "CS": 0.16,
+        "ILS": 0.05,
+        "midquote_bias": -0.06,
+        "session_volume": {
+          "Asia": 310,
+          "Europe": 820,
+          "US": 2140
+        }
+      },
+      {
+        "symbol": "MGCJ5",
+        "timestamp": "2025-02-03T15:00:00Z",
+        "bids": [
+          [
+            2800.0,
+            4
+          ]
+        ],
+        "asks": [
+          [
+            2800.1,
+            6
+          ]
+        ],
+        "tier": "Micro",
+        "alpha": 0.08,
+        "t_stat": 4.2,
+        "IS": 0.27,
+        "CS": 0.26,
+        "ILS": 0.23,
+        "midquote_bias": 0.03,
+        "session_volume": {
+          "Asia": 5600,
+          "Europe": 12800,
+          "US": 37600
+        }
+      }
+    ]
+  }
+}

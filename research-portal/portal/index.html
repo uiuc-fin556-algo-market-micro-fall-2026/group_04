@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FIN 556 · Commodity Research Portal</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=Inter:wght@400;500;600;700&amp;family=Libre+Baskerville:wght@400;700&amp;family=Newsreader:opsz,wght@6..72,400..700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Source+Sans+3:wght@400;500;600;700&amp;family=Source+Serif+4:wght@400;500;600;700&amp;display=swap">
+<link rel="stylesheet" href="./styles.css">
+<script defer src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<header><div class="wrap top">
+<svg class="logo" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12v19M18 4v22M27 8v20"/><path stroke-width="5" d="M9 17v9M18 9v12M27 12v10"/></svg>
+<strong>FIN 556 <i>//</i> Commodity desk</strong>
+<span id="session"></span>
+<div class="themes" role="group" aria-label="Theme">
+ <button data-theme-choice="bloomberg" title="Bloomberg Quant Desk" aria-label="Bloomberg Quant Desk" aria-pressed="true"><span aria-hidden="true" style="--canvas:#0A0C0F;--first:#FF9E00;--second:#38BDF8"></span>Desk</button>
+ <button data-theme-choice="editorial" title="FT / AQR Editorial" aria-label="FT / AQR Editorial" aria-pressed="false"><span aria-hidden="true" style="--canvas:#F7F1E5;--first:#9E2A2B;--second:#1B5E3F"></span>Editorial</button>
+ <button data-theme-choice="swiss" title="Swiss Institutional White" aria-label="Swiss Institutional White" aria-pressed="false"><span aria-hidden="true" style="--canvas:#FFFFFF;--first:#0047AB;--second:#047857"></span>Swiss</button>
+ <button data-theme-choice="koyfin" title="Koyfin Modern Dark" aria-label="Koyfin Modern Dark" aria-pressed="false"><span aria-hidden="true" style="--canvas:#0E131B;--first:#22D3EE;--second:#F5B74F"></span>Koyfin</button>
+ <button data-theme-choice="memo" title="Hedge Fund Research Memo" aria-label="Hedge Fund Research Memo" aria-pressed="false"><span aria-hidden="true" style="--canvas:#FAF8F3;--first:#7C1D35;--second:#335C67"></span>Memo</button>
+</div>
+<div id="feeds" aria-label="Research data coverage"></div>
+<button id="print" aria-label="Print presentation"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6z"/></svg> Print</button>
+</div><nav class="wrap" aria-label="Research modules"></nav></header>
+<main class="wrap">Loading market data…</main>
+<footer class="wrap">FIN 556 &nbsp; / &nbsp; Commodity markets research <span>China daily data · Tushare &nbsp; / &nbsp; FX · <b id="fx"></b></span></footer>
+</body></html>
