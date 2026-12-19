@@ -118,3 +118,16 @@ def test_liquidity_clock_figure_renders(tmp_path):
     sm = session_means(df, "spread_bp")
     assert {"us", "asia", "europe+us"} <= set(sm["session_name"])  # this synthetic day has no Europe-only stretch
     matplotlib.pyplot.close("all")
+
+
+def test_liquidity_clock_curve_shares_the_axis_unit(tmp_path):
+    """2026-12-19: the first full-period build squeezed every curve into the first 1/60 of the x axis - the session
+    shading and the ticks are minutes of the Chicago day, the curve was plotted in hours."""
+    from src.analysis.liquidity_clock import liquidity_clock
+    fig = liquidity_clock(pd.read_parquet(_make_buckets(tmp_path)), "spread_bp", smooth=1)
+    ax = fig.axes[0]
+    curve = max(ax.lines, key=lambda ln: len(ln.get_xdata()))     # not the session axvlines
+    x = np.asarray(curve.get_xdata(), dtype=float)
+    assert x.min() > 8 * 60 and x.max() > 21 * 60   # 09:00-22:00 CST in minutes, the unit the shading is drawn in
+    assert ax.get_xticks().max() >= 24 * 60 - 1
+    matplotlib.pyplot.close("all")

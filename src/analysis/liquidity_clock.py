@@ -72,11 +72,11 @@ def liquidity_clock(df: pd.DataFrame, metric: str, symbols: Optional[Sequence[st
         if smooth > 1:
             prof = prof.rolling(smooth, center=True, min_periods=1).median()
         _shade_sessions(ax, g)
-        ax.plot(prof.index / 60, prof.values, color="#1F4E79", lw=1.6, label=f"{sym}: median {metric}")
+        ax.plot(prof.index, prof.values, color="#1F4E79", lw=1.6, label=f"{sym}: median {metric}")
         if show_cov:
             cov = g.groupby("ct_min")["coverage"].mean()
             ax2 = ax.twinx()
-            ax2.plot(cov.index / 60, cov.values, color="#C44E52", lw=0.8, alpha=0.7, label="mean coverage (right)")
+            ax2.plot(cov.index, cov.values, color="#C44E52", lw=0.8, alpha=0.7, label="mean coverage (right)")
             ax2.set_ylim(0, 1.05)
             ax2.set_ylabel("coverage", color="#C44E52", fontsize=8)
             ax2.tick_params(axis="y", colors="#C44E52", labelsize=8)
@@ -91,7 +91,8 @@ def liquidity_clock(df: pd.DataFrame, metric: str, symbols: Optional[Sequence[st
             ax.legend(h1 + h2, l1 + l2, fontsize=8, loc="upper left", bbox_to_anchor=(0.0, 0.90))
         else:
             ax.legend(fontsize=8, loc="upper left")
-    axes[-1, 0].set_xticks(range(0, 25, 2))
+    # the x axis is minutes of the Chicago day - the unit _shade_sessions draws in
+    axes[-1, 0].set_xticks(range(0, 24 * 60 + 1, 2 * 60))
     axes[-1, 0].set_xticklabels([f"{h:02d}:00" for h in range(0, 25, 2)])
     axes[-1, 0].set_xlabel("Chicago local time (Globex clock); sample Feb–Apr 2025, 5-minute buckets")
     fig.suptitle("Liquidity clock — median per time of day over the sample", y=0.995, fontsize=12)
