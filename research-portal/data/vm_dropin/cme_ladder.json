@@ -1,0 +1,44 @@
+{
+  "commodities": {
+    "gold": [
+      {
+        "symbol": "GCJ5",
+        "timestamp": "2025-02-04T00:00:00Z",
+        "bids": [],
+        "asks": [],
+        "tier": "Full",
+        "alpha": -0.00068,
+        "t_stat": -71.13,
+        "IS": 0.644968,
+        "CS": 0.7009,
+        "ILS": 0.375384,
+        "session_volume": {
+          "Asia": 15730,
+          "Europe": 47853,
+          "US": 57907
+        },
+        "midquote_bias": 10.5,
+        "midquote_bias_unit": "IS pp (Midquote \u2212 Microprice)"
+      },
+      {
+        "symbol": "MGCJ5",
+        "timestamp": "2025-02-04T00:00:00Z",
+        "bids": [],
+        "asks": [],
+        "tier": "Micro",
+        "alpha": 0.001593,
+        "t_stat": 149.4,
+        "IS": 0.355032,
+        "CS": 0.2991,
+        "ILS": 0.624616,
+        "session_volume": {
+          "Asia": 16481,
+          "Europe": 36497,
+          "US": 43665
+        },
+        "midquote_bias": -10.5,
+        "midquote_bias_unit": "IS pp (Midquote \u2212 Microprice)"
+      }
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "is_example_preview": true,
+  "commodities": {
+    "gold": [
+      {
+        "trade_date": "2025-02-03",
+        "contract": "GCJ5",
+        "settle_usd": 2800.0,
+        "vol": 50000,
+        "oi": 90000
+      }
+    ]
+  }
+}
