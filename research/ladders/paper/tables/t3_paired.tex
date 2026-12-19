@@ -1,0 +1,24 @@
+\begin{table}[!htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\caption{Same underlying, same large contract: finer-tick S minus coarser-tick S}
+\label{tab:paired}
+\begin{tabular}{lllrrcr|rrcr|r}
+\toprule
+& & $k$ & \multicolumn{4}{c|}{Midquote} & \multicolumn{4}{c|}{Microprice} & \\
+Underlying & Finer $-$ coarser & fine / coarse & Mean & ($t$ NW) & 95\% CI & Days $>0$ & Mean & ($t$ NW) & 95\% CI & Days $>0$ & Days \\
+\midrule
+GC & MGC $-$ QO & 1 / 2.5 & +0.267 & (40.6) & [0.257, 0.280] & 1.00 & +0.365 & (47.9) & [0.355, 0.378] & 1.00 & 60 \\
+GC & MGC $-$ 1OZ & 1 / 2.5 & +0.327 & (26.7) & [0.307, 0.350] & 1.00 & +0.452 & (34.0) & [0.430, 0.476] & 1.00 & 60 \\
+SI & SIL $-$ QI & 1 / 2.5 & +0.317 & (63.9) & [0.306, 0.325] & 1.00 & +0.303 & (17.0) & [0.273, 0.334] & 1.00 & 58 \\
+HG & MHG $-$ QC & 1 / 4 & +0.242 & (19.4) & [0.224, 0.268] & 1.00 & +0.287 & (13.1) & [0.242, 0.326] & 0.98 & 52 \\
+CL & MCL $-$ QM & 1 / 2.5 & +0.162 & (29.7) & [0.152, 0.172] & 0.98 & +0.066 & (10.6) & [0.052, 0.077] & 0.98 & 60 \\
+NG & MNG $-$ QG & 1 / 5 & +0.083 & (9.2) & [0.065, 0.090] & 0.92 & $-$0.044 & ($-$5.4) & [$-$0.061, $-$0.033] & 0.13 & 60 \\
+\bottomrule
+\end{tabular}
+\par\vspace{0.4em}
+\begin{minipage}{\linewidth}\footnotesize
+For each session date, the 1 ms information share of the finer-tick S (against B) minus that of the coarser-tick S (against the same B); both are estimated on the same day and the same B quotes. Mean over days; $t$ NW: Newey--West $t$-statistic (Bartlett kernel, 5 lags); 95\% CI: moving-block bootstrap (blocks of 5 days, 9,999 draws); Days $>0$: share of days with a positive difference. $k$: tick of S in B ticks.
+\end{minipage}
+\end{table}

@@ -1,0 +1,42 @@
+\begin{table}[!htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{Mean 1 ms information share of S by trading period and lag length}
+\label{tab:variants}
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+& \multicolumn{2}{c}{Whole day} & \multicolumn{2}{c}{Regular hours} & \multicolumn{2}{c}{Outside RTH} & \multicolumn{2}{c}{40 lags} & Days \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+Ladder & Mid & Micro & Mid & Micro & Mid & Micro & Mid & Micro & RTH \\
+\midrule
+\multicolumn{10}{l}{\emph{Panel A. Small contract with the same tick as B}} \\
+ES--MES & 0.432 & 0.485 & 0.442 & 0.495 & 0.414 & 0.474 & 0.435 & 0.488 & 59 \\
+NQ--MNQ & 0.512 & 0.607 & 0.512 & 0.636 & 0.508 & 0.570 & 0.514 & 0.608 & 59 \\
+RTY--M2K & 0.441 & 0.394 & 0.464 & 0.430 & 0.395 & 0.353 & 0.444 & 0.396 & 59 \\
+YM--MYM & 0.473 & 0.452 & 0.558 & 0.577 & 0.330 & 0.298 & 0.473 & 0.450 & 59 \\
+GC--MGC & 0.386 & 0.498 & 0.382 & 0.518 & 0.390 & 0.490 & 0.387 & 0.502 & 59 \\
+SI--SIL & 0.438 & 0.436 & 0.454 & 0.455 & 0.431 & 0.430 & 0.437 & 0.438 & 59 \\
+HG--MHG & 0.296 & 0.360 & 0.344 & 0.423 & 0.282 & 0.345 & 0.297 & 0.362 & 57 \\
+CL--MCL & 0.363 & 0.287 & 0.390 & 0.305 & 0.345 & 0.282 & 0.365 & 0.291 & 59 \\
+NG--MNG & 0.171 & 0.093 & 0.221 & 0.105 & 0.139 & 0.089 & 0.171 & 0.095 & 59 \\
+BTC--MBT & 0.639 & 0.599 & 0.628 & 0.588 & 0.625 & 0.610 & 0.637 & 0.602 & 59 \\
+ETH--MET & 0.294 & 0.182 & 0.266 & 0.203 & 0.313 & 0.180 & 0.280 & 0.177 & 59 \\
+\multicolumn{10}{l}{\emph{Panel B. Small contract with a coarser tick than B}} \\
+GC--QO & 0.119 & 0.134 & 0.141 & 0.170 & 0.111 & 0.120 & 0.118 & 0.133 & 59 \\
+GC--1OZ & 0.059 & 0.047 & 0.064 & 0.063 & 0.062 & 0.050 & 0.058 & 0.046 & 59 \\
+SI--QI & 0.117 & 0.135 & 0.127 & 0.132 & 0.114 & 0.144 & 0.116 & 0.135 & 57 \\
+HG--QC & 0.062 & 0.063 & 0.065 & 0.069 & 0.062 & 0.065 & 0.062 & 0.064 & 48 \\
+CL--QM & 0.201 & 0.222 & 0.208 & 0.235 & 0.196 & 0.214 & 0.198 & 0.222 & 59 \\
+NG--QG & 0.088 & 0.137 & 0.089 & 0.138 & 0.087 & 0.139 & 0.086 & 0.139 & 59 \\
+6E--E7 & 0.236 & 0.289 & 0.230 & 0.269 & 0.240 & 0.307 & 0.232 & 0.288 & 59 \\
+6E--M6E & 0.171 & 0.284 & 0.166 & 0.281 & 0.174 & 0.289 & 0.171 & 0.281 & 59 \\
+6J--J7 & 0.147 & 0.103 & 0.175 & 0.116 & 0.135 & 0.108 & 0.150 & 0.109 & 59 \\
+6J--MJY & 0.071 & 0.047 & 0.074 & 0.060 & 0.077 & 0.048 & 0.072 & 0.054 & 59 \\
+\bottomrule
+\end{tabular}
+\par\vspace{0.4em}
+\begin{minipage}{\linewidth}\footnotesize
+Means over session dates of the midpoint of the Hasbrouck bounds, 1 ms grid. Regular hours: 08:30--15:00 Chicago time; outside: the rest of the session (whole day minus regular hours, from the sufficient statistics). 40 lags: whole day with 40 instead of 20 lags (40 ms).
+\end{minipage}
+\end{table}

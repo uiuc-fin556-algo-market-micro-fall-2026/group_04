@@ -1,0 +1,31 @@
+\begin{table}[!htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{How the two kinds of small contract trade against the large one}
+\label{tab:mech}
+\begin{tabular}{llccccc}
+\toprule
+& S (finer / coarser) & Catch-up share & Pass-through & Pass-through & Crosses cleared & B-move of S trade \\
+Underlying & & of S trades & S$\to$B, 1 ms & B$\to$S, 1 ms & within 1 ms & minus B trade, 60 s \\
+\midrule
+GC & MGC / QO & 0.53 / 0.78 & 0.340 / 0.101 & 0.722 / 0.724 & 0.93 / 0.90 & $-$0.61 (-6.6) / $-$0.89 (-5.8) \\
+GC & MGC / 1OZ & 0.53 / 0.57 & 0.340 / 0.033 & 0.722 / 0.649 & 0.93 / 0.64 & $-$0.61 (-6.6) / +0.62 (0.2) \\
+SI & SIL / QI & 0.58 / 0.74 & 0.158 / 0.020 & 0.321 / 0.439 & 0.88 / 0.74 & $-$0.57 (-9.2) / $-$1.09 (-3.2) \\
+HG & MHG / QC & 0.61 / 0.78 & 0.189 / 0.050 & 0.529 / 0.728 & 0.85 / 0.65 & +0.19 (0.6) / $-$0.66 (-1.9) \\
+CL & MCL / QM & 0.52 / 0.78 & 0.092 / 0.038 & 0.256 / 0.216 & 0.65 / 0.66 & $-$0.13 (-1.4) / $-$0.17 (-2.6) \\
+NG & MNG / QG & 0.63 / 0.82 & 0.094 / 0.035 & 0.240 / 0.294 & 0.45 / 0.64 & +0.38 (2.7) / +0.09 (0.5) \\
+\midrule
+ES & MES & 0.41 & 0.143 & 0.583 & 0.91 & $-$0.28 (-5.5) \\
+NQ & MNQ & 0.44 & 0.680 & 0.620 & 0.91 & $-$0.62 (-4.1) \\
+RTY & M2K & 0.59 & 0.233 & 0.448 & 0.88 & $-$0.68 (-2.3) \\
+YM & MYM & 0.57 & 0.332 & 0.486 & 0.89 & $-$0.13 (-0.7) \\
+BTC & MBT & 0.50 & 0.211 & 0.165 & 0.40 & $-$0.31 (-0.3) \\
+ETH & MET & 0.49 & 0.017 & 0.109 & 0.50 & $-$0.07 (-0.1) \\
+\bottomrule
+\end{tabular}
+\par\vspace{0.4em}
+\begin{minipage}{\linewidth}\footnotesize
+Catch-up share: fraction of S aggressor trades that arrive when S's mid lags B's by at least half a B tick and move S toward B. Pass-through X$\to$Y: sum of Y's signed mid moves within 1 ms of a mid change of X over the sum of X's absolute mid changes. Crosses cleared: share of episodes in which one leg's bid exceeds the other's ask (in common units) that end within 1 ms, weighted by episodes per day. Last column: B's mid move 60 s after an S aggressor trade of 1--2 B-contract equivalents minus that after a B trade of the same notional, in B ticks, paired by day (day-clustered $t$ in parentheses). Upper panel: underlyings with two small contracts (finer / coarser tick); lower panel: same-tick ladders.
+\end{minipage}
+\end{table}

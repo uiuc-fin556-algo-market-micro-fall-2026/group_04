@@ -1,0 +1,31 @@
+\begin{table}[!htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Monte Carlo: information share of a contract that differs from B only in its tick}
+\label{tab:sim}
+\begin{tabular}{rrrrrrr|rrrrrr}
+\toprule
+& \multicolumn{6}{c|}{Equal information ($r_S=r_B=0.2$)} & \multicolumn{6}{c}{S refreshes half as often ($r_S=0.1$)} \\
+& Mid chg. & Fair & & \multicolumn{3}{c|}{Microprice} & Mid chg. & Fair & & \multicolumn{3}{c}{Microprice} \\
+$k$ & S/B & value & Mid & $\eta{=}0.05$ & $\eta{=}0.1$ & $\eta{=}0.2$ & S/B & value & Mid & $\eta{=}0.05$ & $\eta{=}0.1$ & $\eta{=}0.2$ \\
+\midrule
+\multicolumn{13}{l}{\emph{Panel A. Jump s.d. 0.6 B ticks}} \\
+1 & 1.00 & 0.495 & 0.493 & 0.495 & 0.495 & 0.496 & 0.94 & 0.185 & 0.197 & 0.190 & 0.205 & 0.246 \\
+2 & 0.53 & 0.504 & 0.203 & 0.468 & 0.405 & 0.312 & 0.50 & 0.184 & 0.091 & 0.179 & 0.172 & 0.160 \\
+2.5 & 0.43 & 0.495 & 0.194 & 0.440 & 0.352 & 0.243 & 0.41 & 0.188 & 0.119 & 0.178 & 0.159 & 0.132 \\
+4 & 0.27 & 0.503 & 0.089 & 0.378 & 0.240 & 0.130 & 0.25 & 0.188 & 0.040 & 0.155 & 0.111 & 0.070 \\
+5 & 0.21 & 0.501 & 0.068 & 0.323 & 0.179 & 0.088 & 0.20 & 0.182 & 0.031 & 0.130 & 0.080 & 0.045 \\
+\multicolumn{13}{l}{\emph{Panel B. Jump s.d. 1.4 B ticks}} \\
+1 & 1.00 & 0.489 & 0.489 & 0.489 & 0.488 & 0.488 & 0.92 & 0.186 & 0.189 & 0.187 & 0.190 & 0.199 \\
+2 & 0.71 & 0.502 & 0.355 & 0.496 & 0.479 & 0.434 & 0.66 & 0.183 & 0.140 & 0.183 & 0.181 & 0.177 \\
+2.5 & 0.60 & 0.496 & 0.300 & 0.483 & 0.455 & 0.387 & 0.56 & 0.188 & 0.144 & 0.186 & 0.182 & 0.168 \\
+4 & 0.39 & 0.503 & 0.178 & 0.475 & 0.409 & 0.288 & 0.37 & 0.192 & 0.077 & 0.186 & 0.169 & 0.131 \\
+5 & 0.32 & 0.499 & 0.129 & 0.449 & 0.357 & 0.221 & 0.30 & 0.185 & 0.056 & 0.171 & 0.144 & 0.097 \\
+\bottomrule
+\end{tabular}
+\par\vspace{0.4em}
+\begin{minipage}{\linewidth}\footnotesize
+Simulated information share of S (midpoint of the Hasbrouck bounds) from the same VECM (20 lags, 1 ms grid) and code as in the data. The efficient price jumps with probability 0.02 per millisecond; each contract refreshes its fair value $f$ (the last efficient price it has seen) with probability $r$ per millisecond and quotes a one-tick spread on its own grid of $k$ B ticks. Mid: midpoint of that quote. Micro: $b+k\cdot\min\{1,\max\{0,(f-b)/k+\eta e\}\}$ with $e\sim N(0,1)$ redrawn when $f$ changes, a microprice whose imbalance signal is noisy in proportion to the spread. Fair value: IS computed from $f$ itself (the benchmark: 0.5 under equal information). Mid chg. S/B: ratio of the numbers of mid changes of S and B. Means over 8 (panel A) and 4 (panel B) replications of 1.5 million milliseconds; the largest standard error of a mean is 0.006.
+\end{minipage}
+\end{table}

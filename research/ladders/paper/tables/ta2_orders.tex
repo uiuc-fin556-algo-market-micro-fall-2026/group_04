@@ -1,0 +1,40 @@
+\begin{table}[!htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{Order sizes from the market-by-order feed}
+\label{tab:orders}
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+& \multicolumn{3}{c}{New orders} & \multicolumn{4}{c}{Aggressor orders} & \multicolumn{2}{c}{Aggressors/day} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-8}\cmidrule(lr){9-10}
+Ladder & B: 1 lot & S: 1 lot & S: $\le$2 B eq. & B: 1 lot & S: 1 lot & S: $\le$1 B eq. & S mean (B eq.) & B & S \\
+\midrule
+ES--MES & 0.799 & 0.581 & 0.991 & 0.584 & 0.556 & 0.971 & 0.260 & 624,072 & 555,412 \\
+NQ--MNQ & 0.967 & 0.950 & 1.000 & 0.772 & 0.675 & 0.996 & 0.171 & 442,704 & 1,094,461 \\
+RTY--M2K & 0.846 & 0.867 & 0.997 & 0.715 & 0.774 & 0.997 & 0.145 & 116,966 & 57,396 \\
+YM--MYM & 0.981 & 0.957 & 0.998 & 0.773 & 0.738 & 0.998 & 0.150 & 91,885 & 96,912 \\
+GC--MGC & 0.932 & 0.879 & 0.998 & 0.715 & 0.663 & 0.995 & 0.175 & 101,000 & 98,002 \\
+SI--SIL & 0.934 & 0.877 & 0.999 & 0.720 & 0.806 & 0.991 & 0.271 & 27,559 & 11,768 \\
+HG--MHG & 0.896 & 0.867 & 1.000 & 0.729 & 0.769 & 0.999 & 0.138 & 17,023 & 6,764 \\
+CL--MCL & 0.873 & 0.757 & 0.999 & 0.717 & 0.700 & 0.995 & 0.171 & 62,693 & 21,280 \\
+NG--MNG & 0.645 & 0.664 & 1.000 & 0.690 & 0.697 & 1.000 & 0.153 & 36,996 & 4,361 \\
+BTC--MBT & 0.852 & 0.453 & 0.999 & 0.928 & 0.657 & 0.996 & 0.040 & 5,665 & 23,933 \\
+ETH--MET & 0.755 & 0.042 & 0.925 & 0.879 & 0.317 & 0.992 & 0.022 & 5,297 & 3,826 \\
+GC--QO & 0.932 & 0.833 & 0.957 & 0.715 & 0.728 & 0.952 & 0.680 & 101,000 & 2,434 \\
+GC--1OZ & 0.932 & 0.017 & 1.000 & 0.715 & 0.637 & 1.000 & 0.058 & 101,000 & 746 \\
+SI--QI & 0.928 & 0.669 & 0.778 & 0.726 & 0.833 & 0.953 & 0.665 & 21,586 & 230 \\
+HG--QC & 0.896 & 0.491 & 0.816 & 0.729 & 0.832 & 0.957 & 0.629 & 17,023 & 89 \\
+CL--QM & 0.873 & 0.740 & 0.911 & 0.717 & 0.836 & 0.949 & 0.633 & 62,693 & 2,906 \\
+NG--QG & 0.645 & 0.675 & 0.987 & 0.690 & 0.759 & 0.917 & 0.354 & 36,996 & 1,748 \\
+6E--E7 & 0.535 & 0.532 & 0.983 & 0.475 & 0.683 & 0.877 & 0.805 & 66,478 & 3,539 \\
+6E--M6E & 0.535 & 0.540 & 0.959 & 0.475 & 0.587 & 0.983 & 0.224 & 66,478 & 16,974 \\
+6J--J7 & 0.474 & 0.441 & 0.942 & 0.449 & 0.791 & 0.914 & 0.790 & 46,098 & 639 \\
+6J--MJY & 0.474 & 0.276 & 0.762 & 0.449 & 0.616 & 0.989 & 0.225 & 46,098 & 226 \\
+\bottomrule
+\end{tabular}
+\par\vspace{0.4em}
+\begin{minipage}{\linewidth}\footnotesize
+Shares of new limit orders and of aggressor orders by size, from the MBO records (order entries and the order-level fills of each match event). B eq.: size in B-contract equivalents. Size bins are whole size classes, so `$\le$1 B eq.' for a contract one tenth of B counts aggressors of 1 to 10 lots.
+\end{minipage}
+\end{table}

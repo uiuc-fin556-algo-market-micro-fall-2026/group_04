@@ -308,6 +308,8 @@ code{color:var(--text)}
 .yy-sim .plot,.yy-fine .plot{height:295px}
 .yy .yy-missing{margin:16px;border-left:2px solid var(--amber);background:var(--raised)}
 #team-ladder{border-top:2px solid var(--amber);padding-top:14px}
+.yy-terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.yy-daily .plot{height:340px}
 @media(max-width:900px){
  .yy-split,.yy .grid{grid-template-columns:minmax(0,1fr)}
  .yy>.yy-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
