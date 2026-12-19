@@ -84,6 +84,13 @@ async function run() {
     assert.match(main.innerHTML, /Forward-looking · Out-of-sample/i)
     assert.doesNotMatch(main.innerHTML, /daily violins/i)
     assert.match(main.innerHTML, /Micro Gold/)
+    assert.match(main.innerHTML, /How to read F2/)
+    assert.match(main.innerHTML, /All 21 ladders/)
+    assert.doesNotMatch(main.innerHTML, /not captured/)
+    assert.ok(charts.includes('Micro Bitcoin · front month'))
+    click({yyHours: 'us'})
+    assert.doesNotMatch(main.innerHTML, /not captured/)
+    click({yyHours: 'whole'})
   }
   if (!manifest.vm_coverage.cme_ladder.length) {
     assert.ok(!requests.includes('./data/cme_ladder.json'))

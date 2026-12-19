@@ -225,6 +225,8 @@ function studyView(s){
  return `<section class="yy">
   ${heading('Yicheng Yang · 60-day contract-size ladder study','<a href="#team-ladder">Jump to team VECM ↓</a>')}
   ${stats(s.kpis)}
+  ${s.terms?article('How to read F2 · definitions','<div class="yy-terms">'+s.terms.map(t=>
+   `<div class="yy-item"><b>${esc(t.term)}</b><p>${esc(t.text)}</p></div>`).join('')+'</div>'):''}
   <div class="yy-split yy-lead-split">
    ${yyScatterChart(s,yy,controls)}
    ${yyRankingChart(s,yy,'<p>Information share (IS) measures how much price discovery starts in the small contract. Each pair lists the large contract first.</p>')}
@@ -246,9 +248,11 @@ function studyView(s){
   <div class="grid">
    ${article('US hours vs overnight · microprice IS',table(['Pair','US hours','Overnight'],s.hours.map(r=>['',esc(r.pair),fmt(r.us,3),fmt(r.overnight,3)])))}
    ${article('Micro Bitcoin · February expiry',stats([{value:fmt(btc.before,3),label:btc.beforeDays+' days before'},{value:fmt(btc.after,3),label:btc.afterDays+' days after'}])+'<p>'+esc(btc.text)+'</p>')}
+   ${s.daily?yyDailyChart(s,yy):''}
    ${article('Method',list(s.method))}
    ${article('Data pipeline',list(s.pipeline))}
    ${article("What I can't claim yet",list(s.limitations))}
+   ${s.table?yyTable(s):''}
   </div>
   <aside class="outlook">
    ${article('Forward-looking · Out-of-sample · E-nano (August 2026)',
@@ -791,4 +795,30 @@ function yyPassChart(study,state,controls){
  const legend=yyLegend([['Same tick',sky],['Coarser tick',amber]])
  return yyBars('Pass-through within 1 ms · small / large',rows,
   controls+'<p>'+esc(study.passCaptions[state.pass])+'</p>'+legend,'yy-pass')
+}
+// Daily 1 ms information share of the small contract, one dot per session date.
+function yyDailyChart(study,state){
+ const key=state.measure==='midquote'?'mid':'mic', price=state.measure==='midquote'?'Midquote':'Microprice'
+ const nq=study.daily['NQ-MNQ|'+key]||[], bt=study.daily['BTC-MBT|'+key]||[], cut=study.btc.split
+ const groups=[['Micro Nasdaq-100',nq,sky],['Micro Bitcoin · 2nd month',bt.filter(r=>r[0]<cut),amber],
+  ['Micro Bitcoin · front month',bt.filter(r=>r[0]>=cut),amber]]
+ const data=groups.map(([name,rows,color])=>({name,type:'violin',x:rows.map(()=>name),y:rows.map(r=>r[1]),
+  text:rows.map(r=>r[0]),line:{color,width:1.5},fillcolor:/^#[0-9a-f]{6}$/i.test(color)?color+'59':color,
+  box:{visible:true,width:.16,fillcolor:'rgba(0,0,0,0)',line:{color:theme.font.color,width:1}},
+  meanline:{visible:false},points:'all',jitter:.4,pointpos:0,marker:{size:3.5,color:theme.font.color,opacity:.75},
+  spanmode:'hard',showlegend:false,
+  hovertemplate:'%{text} · IS %{y:.3f}<extra>'+name+'</extra>'}))
+ return chart('Daily information share · '+price,data,{
+  margin:{l:40,r:18,t:12,b:30},violinmode:'overlay',
+  xaxis:{...axis(),type:'category',fixedrange:true,showgrid:false},yaxis:{...axis(),range:[0,1],fixedrange:true},
+  shapes:[{type:'line',xref:'paper',x0:0,x1:1,y0:.5,y1:.5,layer:'below',line:{color:theme.font.color,dash:'dash',width:1}}]
+ },'<p>One dot per session date, with the middle half of days boxed. The February Bitcoin contracts are not in the capture, so the ladder uses the March contracts throughout: the second month until '+
+  esc(cut)+', the front month afterwards. The price measure follows the ranking toggle.</p>','yy-daily')
+}
+function yyTable(study){
+ const rows=study.table.map(r=>['',esc(r.pair),fmt(r.is_mid,3)+' <small>['+fmt(r.lo,3)+', '+fmt(r.hi,3)+']</small>',
+  fmt(r.cs_mid,3),fmt(r.ils_mid,3),fmt(r.is_mic,3),fmt(r.notional,3),fmt(r.k,1),esc(r.asset),esc(r.large)+' · '+esc(r.small)])
+ return article('All 21 ladders · full results',table(['Pair','IS mid [bounds]','CS mid','ILS mid','IS micro',
+  'Notional share','Tick k','Asset','Large · small contract'],rows)+
+  '<p>Means over session dates of the small contract’s shares, 1 ms grid. Bounds are the low and high Hasbrouck bounds with midquotes. Notional share and tick k as defined above.</p>','wide')
 }

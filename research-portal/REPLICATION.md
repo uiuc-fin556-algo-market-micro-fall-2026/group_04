@@ -57,6 +57,7 @@ Data already included (small aggregated daily summaries, no ticks):
 | `data/vm_dropin/cme_futures.json` | ~43 KB | CME daily dominant-contract settle/open/close, cleared volume, OI; 6 commodities × 57 dates |
 | `data/vm_dropin/cme_options.json` | ~842 KB | CME daily ATM IV, RV20, skew buckets, term structure, totals; 6 × 57 |
 | `data/vm_dropin/cme_ladder.json` = `portal/data/cme_ladder.json` | ~5 KB | Module 01 five matched contract pairs, 2025-02-04 |
+| `portal/data/yicheng_study.json` | ~37 KB | Module 01 60-day study: 21 ladders, written by `research/ladders/paper/build/make_portal.py` |
 | `portal/data/futures.json`, `portal/data/options.json`, `portal/data/manifest.json` | ~0.6 MB, ~3.4 MB, ~2 KB | merged China + CME portal reports the browser reads |
 
 ## 2. Hard rules for agents (non-negotiable)
@@ -160,15 +161,18 @@ Opening-gap regressions use observed closes and opens. The China close-to-close 
 
 ### Module 01 · CME contract-size ladder
 
-**Yicheng Yang’s 60-day study.** F2 reads `portal/data/yicheng_study.json` independently of the VM merge and manifest. Its `sources` notes map the displayed results to the captured study page. The team extractor below rebuilds only the five-pair drill-down. If the study file is unavailable, the drill-down still works.
-
-The checker defaults to the sibling workspace directory `yicheng_artifact`. To check the study against the original text captures, run this from `research-portal/` with the capture directory available locally.
+**Yicheng Yang’s 60-day study.** F2 reads `portal/data/yicheng_study.json` independently of the VM merge and manifest.
+The file is written from the aggregated results committed under `research/ladders/paper/` (tables/ and results/, no VM
+access needed); every number in it, including those inside sentences, comes from those files. From the repository root:
 
 ```bash
-python3 scripts/check_yicheng_study.py /workspace/yicheng_artifact
+cd research/ladders/paper
+python3 build/make_tables.py && python3 build/make_portal.py
 ```
 
-The check compares numeric values including signs, ignoring trailing zeros. It checks presence only. Verify pair and toggle assignments against the named captures separately. The Midquote · US hours capture duplicated Microprice · Overnight, so that ranking remains unavailable. The page omits unprinted scatter coordinates, daily points, violin statistics and confidence bounds.
+The second command reproduces the committed file byte for byte. The VM runs behind those results are
+`research/ladders/pipeline/scripts/stage7.sh` and `stage8.sh` (see `research/ladders/README.md`). The team extractor
+below rebuilds only the five-pair drill-down. If the study file is unavailable, the drill-down still works.
 
 **Team VECM drill-down.** The partial 2025-02-04 session covers Gold GCJ5/MGCJ5, Silver SIH5/SILH5, Copper HGH5/MHGH5
 and Crude CLH5/MCLH5 (Full/Micro), plus Soybeans ZSH5/XKH5 (Full/Mini).

@@ -6,7 +6,7 @@
 
 - [`REPORT.md`](REPORT.md) 是按课程报告格式写的总结。它是自动生成的：改 `REPORT.template.md`，然后运行 `paper/build/make_report.py`。
 - [`paper/main.pdf`](paper/main.pdf) 是论文全文。
-- 研究门户（`research-portal/`）的 F2 页面以交互方式展示这些结果。它的数据文件 `research-portal/portal/data/ladder_study.json` 由 `paper/build/make_portal.py` 生成。
+- 研究门户（`research-portal/`）的 F2 页面以交互方式展示这些结果。它的数据文件 `research-portal/portal/data/yicheng_study.json` 由 `paper/build/make_portal.py` 生成。
 
 这条线和流动性时钟主线用同一批 pcap，但解码器是自己写的，所以可以用来独立核对共用的数字。它还覆盖了主线没做的合约：NG 和 COMEX 金属（GC/SI/HG），这些都在采集数据里。
 

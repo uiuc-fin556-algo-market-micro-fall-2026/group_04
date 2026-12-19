@@ -6,7 +6,7 @@ This folder is Group 4's research track. It asks which contract of a CME size la
 
 - [`REPORT.md`](REPORT.md) is the write-up in the course report format. It is generated: edit `REPORT.template.md` and run `paper/build/make_report.py`.
 - [`paper/main.pdf`](paper/main.pdf) is the full paper.
-- The research portal's F2 tab (`research-portal/`) shows the results interactively. Its data file `research-portal/portal/data/ladder_study.json` is written by `paper/build/make_portal.py`.
+- The research portal's F2 tab (`research-portal/`) shows the results interactively. Its data file `research-portal/portal/data/yicheng_study.json` is written by `paper/build/make_portal.py`.
 
 It uses the same pcaps as the liquidity-clock track but runs its own decoder. That makes it an independent check on the shared numbers. It also covers the contracts the main track left out, NG and the COMEX metals (GC/SI/HG), which are in the capture.
 

@@ -57,7 +57,7 @@ Raw CME market data is huge and licensed, so **all heavy processing happens on t
 - **What's inside:** Headline findings and quick-jump cards into each module so presenters can frame the whole story before drilling into charts.
 
 ### `F2` · CME Contract-Size Ladder
-- **Yicheng Yang’s 60-day study** (`yicheng_study.json`) opens with 21 pairs across 13 underlyings. Switch price measures and sessions to compare information shares, then explore tick bias, trade pass-through and the Bitcoin expiry shift. The Midquote · US hours ranking was unavailable in the captured page.
+- **Yicheng Yang’s 60-day study** (`yicheng_study.json`) opens with 21 pairs across 13 underlyings and a definitions card. Switch price measures and sessions to compare information shares, then explore tick bias, trade pass-through, the Bitcoin expiry shift with daily distributions, and a full 21-ladder table (contract names, IS with bounds, CS, ILS). The file is written by `research/ladders/paper/build/make_portal.py` from the study's committed results; code and paper are in [`research/ladders/`](../research/ladders/).
 - **Team VECM drill-down** (`cme_ladder.json`) follows the study. Select a commodity to compare price discovery, session liquidity and midquote bias.
 - **Coverage** for the partial 2025-02-04 session includes Full/Micro gold, silver, copper and crude, plus Full/Mini soybeans (XK). The Feb 2 definitions showed no smaller soymeal (ZM) contract. See [VM rerun instructions](REPLICATION.md#module-01--cme-contract-size-ladder) for `vm_extractors/extract_cme_ladder.py`.
 
