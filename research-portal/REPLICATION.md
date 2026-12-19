@@ -101,7 +101,7 @@ mkdir -p /student_work/$NETID && cd /student_work/$NETID
 git clone https://github.com/FIN-556-Group4/fin556-team-project.git   # or: git pull
 cd fin556-team-project && git checkout feat/research-portal           # until the PR is merged; then main
 python3 -m venv /student_work/$NETID/venv
-/student_work/$NETID/venv/bin/pip install -r requirements.txt tushare   # pandas, numpy, pyarrow, pytest; tushare only for a China refresh
+/student_work/$NETID/venv/bin/pip install -r requirements.txt scipy tushare   # pandas, numpy, pyarrow, pytest, scipy; tushare only for a China refresh
 gcc --version && ls /usr/lib*/libzstd* /usr/lib/*-linux-gnu/libzstd* 2>/dev/null   # need gcc + libzstd (runtime)
 ```
 
@@ -127,20 +127,28 @@ Notes:
   slices read only a 12-second prefix.
 - Original run results: all 6 extractor tests passed (under `unittest`; pytest was not installed on the VM).
 
-### B3. Merge into the portal
+### B3. Load the shared China caches (VM) and merge into the portal
+
+**China inputs are required for the merge and are not in the repo** (Parquet is blocked by `.gitignore` and the data guard).
+On the UIUC lab VM, a shared read-only copy of all five caches (~3.2 MB total) is hosted at `/student_work/ziw5/china_raw/`:
+
+- `china_futures.parquet`
+- `china_fut_mapping.parquet`
+- `china_options_daily.parquet`
+- `china_options_basic.parquet`
+- `fx_usdcny.parquet`
+
+Copy (or symlink) them into `research-portal/data/raw/` before running the merge — no `TUSHARE_TOKEN` is needed:
 
 ```bash
 cd /student_work/$NETID/fin556-team-project/research-portal
+mkdir -p data/raw
+cp /student_work/ziw5/china_raw/*.parquet data/raw/                    # or: ln -sfn /student_work/ziw5/china_raw data/raw
 cp /student_work/$NETID/cme_futopt/out/cme_futures.json /student_work/$NETID/cme_futopt/out/cme_options.json data/vm_dropin/
 /student_work/$NETID/venv/bin/python -m pipeline.merge_vm_data          # rewrites portal/data/*.json
 ```
 
-**China inputs are required for the merge and are not in the repo** (Parquet is blocked by `.gitignore` and the data guard).
-`pipeline.merge_vm_data` rebuilds the China side from five local caches in `data/raw/`:
-`china_futures.parquet`, `china_fut_mapping.parquet`, `china_options_daily.parquet`, `china_options_basic.parquet`,
-`fx_usdcny.parquet`. Obtain them from Winston, or regenerate them with `python -m pipeline.fetch_china` using your own
-`TUSHARE_TOKEN` set in the environment (never written to a file). Without them the merge stops with a missing-file error;
-Option A still works because the merged `portal/data/` is committed.
+Note: `/student_work` on the VM is not guaranteed to persist across reboots (see `docs/decisions.md` D14). If `/student_work/ziw5/china_raw/` is missing after a reboot, ask Winston to restore it, or regenerate the five caches with `TUSHARE_TOKEN=... python -m pipeline.fetch_china` (set in your shell environment only, never written to a file). Without `data/raw/*.parquet` the merge stops with a missing-file error; Option A still works because the merged `portal/data/` is committed.
 
 The ladder file (`data/vm_dropin/cme_ladder.json`, Module 01) is not produced by `vm_extractors/`; keep the committed copy.
 
