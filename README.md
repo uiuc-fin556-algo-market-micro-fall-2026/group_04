@@ -121,6 +121,8 @@ CI (`.github/workflows/ci.yml`) runs the tests and the data guard on every push 
 `python scripts/session_table.py --parquet <files> --symbol <symbol>` prints the session table (Asia / Europe / US hours).
 
 Then follow [`docs/pipeline.md`](docs/pipeline.md) (on the VM, start with [`scripts/vm_setup.sh`](scripts/vm_setup.sh)).
+The first results and the commands behind them are in [`docs/results_liquidity_clocks.md`](docs/results_liquidity_clocks.md)
+(Bitcoin, February 2025, against ES).
 
 ```
 ├── AGENTS.md          rules of the road: red lines, map, layers, agent behaviour, status
@@ -131,7 +133,7 @@ Then follow [`docs/pipeline.md`](docs/pipeline.md) (on the VM, start with [`scri
 ├── scripts/           vm_setup.sh · check_no_data.py (data guard) · sanity_check.py · session_table.py
 ├── .githooks/         pre-commit that runs the data guard (enable: git config core.hooksPath .githooks)
 ├── .github/workflows/ CI: tests + data guard on every push / PR
-├── docs/              pipeline runbook, decisions log, team roles, meeting minutes
+├── docs/              pipeline runbook, decisions log, results note, team roles, meeting minutes
 ├── tests/             pytest, synthetic data only
 └── data/              local, gitignored — nothing in here is ever committed
 ```

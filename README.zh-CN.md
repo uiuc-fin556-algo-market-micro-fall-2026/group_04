@@ -112,6 +112,7 @@ git config core.hooksPath .githooks                     # pre-commit：拒绝数
 CI（`.github/workflows/ci.yml`）在每次 push / PR 上跑测试和数据防线；桶 Parquet 出来之后，`python scripts/sanity_check.py --parquet <文件>` 一条命令跑完计划里的合理性检查，`python scripts/session_table.py --parquet <文件> --symbol <symbol>` 打印时段表（亚洲 / 欧洲 / 美股时段）。
 
 然后照 [`docs/pipeline.zh-CN.md`](docs/pipeline.zh-CN.md) 走（VM 上从 [`scripts/vm_setup.sh`](scripts/vm_setup.sh) 开始）。
+第一批结果和它们背后的命令在 [`docs/results_liquidity_clocks.zh-CN.md`](docs/results_liquidity_clocks.zh-CN.md)（比特币 2025 年 2 月，对比 ES）。
 
 ```
 ├── AGENTS.md          行为守则：红线、地图、分层、智能体规则、状态（英文）
@@ -122,7 +123,7 @@ CI（`.github/workflows/ci.yml`）在每次 push / PR 上跑测试和数据防�
 ├── scripts/           vm_setup.sh · check_no_data.py（数据防线）· sanity_check.py · session_table.py
 ├── .githooks/         跑数据防线的 pre-commit（开启：git config core.hooksPath .githooks）
 ├── .github/workflows/ CI：每次 push / PR 跑测试 + 数据防线
-├── docs/              管道运行手册、决策记录、分工、会议纪要
+├── docs/              管道运行手册、决策记录、结果说明、分工、会议纪要
 ├── tests/             pytest，只用合成数据
 └── data/              本地占位目录，已 gitignore，永远不进仓库
 ```
