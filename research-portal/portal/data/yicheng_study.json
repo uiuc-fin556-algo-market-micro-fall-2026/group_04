@@ -1,0 +1,919 @@
+{
+  "kpis": [
+    {
+      "value": "21 pairs",
+      "label": "Large and small contracts on 13 underlyings"
+    },
+    {
+      "value": "60 days",
+      "label": "Feb–Apr 2025 · CME Globex MDP 3.0 Feed A · ~388 GB/day compressed"
+    },
+    {
+      "value": "+0.15",
+      "label": "Microprice information share per tenfold rise in the small contract’s notional share"
+    },
+    {
+      "value": "0.49 → 0.07",
+      "label": "Simulated midquote share with equal information, same tick vs a 5× coarser tick"
+    }
+  ],
+  "findings": [
+    {
+      "title": "Leadership follows activity",
+      "text": "The small contract leads when traders actually use it. A tenfold rise in its share of notional volume raises its information share by 0.09 with midquotes and 0.15 with microprices."
+    },
+    {
+      "title": "A coarse tick hides information",
+      "text": "Coarse-tick small contracts look uninformative with midquotes. A simulation with equally informed contracts shows that much of that gap comes from the midquote itself; with a microprice the tick coefficient halves."
+    },
+    {
+      "title": "What remains is entangled with activity",
+      "text": "With a spread control the remaining tick effect is not significant, and in the one underlying where activity is matched, natural gas, it reverses. I do not claim the tick itself causes it."
+    },
+    {
+      "title": "Small trades, fresh quotes",
+      "text": "Signing each trade with the aggressor side from the Trade Summary messages, a typical small-contract trade moves the large contract less than a large-contract trade of the same notional. Where the small contract leads, it does so through many small trades and frequent quote updates."
+    }
+  ],
+  "pairs": [
+    {
+      "pair": "BTC–MBT",
+      "asset": "Crypto",
+      "tick": "same"
+    },
+    {
+      "pair": "NQ–MNQ",
+      "asset": "Equity index",
+      "tick": "same"
+    },
+    {
+      "pair": "YM–MYM",
+      "asset": "Equity index",
+      "tick": "same"
+    },
+    {
+      "pair": "RTY–M2K",
+      "asset": "Equity index",
+      "tick": "same"
+    },
+    {
+      "pair": "SI–SIL",
+      "asset": "Metals",
+      "tick": "same"
+    },
+    {
+      "pair": "ES–MES",
+      "asset": "Equity index",
+      "tick": "same"
+    },
+    {
+      "pair": "GC–MGC",
+      "asset": "Metals",
+      "tick": "same"
+    },
+    {
+      "pair": "CL–MCL",
+      "asset": "Energy",
+      "tick": "same"
+    },
+    {
+      "pair": "HG–MHG",
+      "asset": "Metals",
+      "tick": "same"
+    },
+    {
+      "pair": "ETH–MET",
+      "asset": "Crypto",
+      "tick": "same"
+    },
+    {
+      "pair": "6E–E7",
+      "asset": "FX",
+      "tick": "coarse"
+    },
+    {
+      "pair": "CL–QM",
+      "asset": "Energy",
+      "tick": "coarse"
+    },
+    {
+      "pair": "6E–M6E",
+      "asset": "FX",
+      "tick": "coarse"
+    },
+    {
+      "pair": "NG–MNG",
+      "asset": "Energy",
+      "tick": "same"
+    },
+    {
+      "pair": "6J–J7",
+      "asset": "FX",
+      "tick": "coarse"
+    },
+    {
+      "pair": "GC–QO",
+      "asset": "Metals",
+      "tick": "coarse"
+    },
+    {
+      "pair": "SI–QI",
+      "asset": "Metals",
+      "tick": "coarse"
+    },
+    {
+      "pair": "NG–QG",
+      "asset": "Energy",
+      "tick": "coarse"
+    },
+    {
+      "pair": "6J–MJY",
+      "asset": "FX",
+      "tick": "coarse"
+    },
+    {
+      "pair": "HG–QC",
+      "asset": "Metals",
+      "tick": "coarse"
+    },
+    {
+      "pair": "GC–1OZ",
+      "asset": "Metals",
+      "tick": "coarse"
+    }
+  ],
+  "rankings": {
+    "midquote": {
+      "whole": [
+        {
+          "pair": "BTC–MBT",
+          "value": 0.639
+        },
+        {
+          "pair": "NQ–MNQ",
+          "value": 0.512
+        },
+        {
+          "pair": "YM–MYM",
+          "value": 0.473
+        },
+        {
+          "pair": "RTY–M2K",
+          "value": 0.441
+        },
+        {
+          "pair": "SI–SIL",
+          "value": 0.438
+        },
+        {
+          "pair": "ES–MES",
+          "value": 0.432
+        },
+        {
+          "pair": "GC–MGC",
+          "value": 0.386
+        },
+        {
+          "pair": "CL–MCL",
+          "value": 0.363
+        },
+        {
+          "pair": "HG–MHG",
+          "value": 0.296
+        },
+        {
+          "pair": "ETH–MET",
+          "value": 0.294
+        },
+        {
+          "pair": "6E–E7",
+          "value": 0.236
+        },
+        {
+          "pair": "CL–QM",
+          "value": 0.201
+        },
+        {
+          "pair": "6E–M6E",
+          "value": 0.171
+        },
+        {
+          "pair": "NG–MNG",
+          "value": 0.171
+        },
+        {
+          "pair": "6J–J7",
+          "value": 0.147
+        },
+        {
+          "pair": "GC–QO",
+          "value": 0.119
+        },
+        {
+          "pair": "SI–QI",
+          "value": 0.117
+        },
+        {
+          "pair": "NG–QG",
+          "value": 0.088
+        },
+        {
+          "pair": "6J–MJY",
+          "value": 0.071
+        },
+        {
+          "pair": "HG–QC",
+          "value": 0.062
+        },
+        {
+          "pair": "GC–1OZ",
+          "value": 0.059
+        }
+      ],
+      "us": null,
+      "overnight": [
+        {
+          "pair": "BTC–MBT",
+          "value": 0.625
+        },
+        {
+          "pair": "NQ–MNQ",
+          "value": 0.508
+        },
+        {
+          "pair": "SI–SIL",
+          "value": 0.431
+        },
+        {
+          "pair": "ES–MES",
+          "value": 0.414
+        },
+        {
+          "pair": "RTY–M2K",
+          "value": 0.395
+        },
+        {
+          "pair": "GC–MGC",
+          "value": 0.39
+        },
+        {
+          "pair": "CL–MCL",
+          "value": 0.345
+        },
+        {
+          "pair": "YM–MYM",
+          "value": 0.33
+        },
+        {
+          "pair": "ETH–MET",
+          "value": 0.313
+        },
+        {
+          "pair": "HG–MHG",
+          "value": 0.282
+        },
+        {
+          "pair": "6E–E7",
+          "value": 0.24
+        },
+        {
+          "pair": "CL–QM",
+          "value": 0.196
+        },
+        {
+          "pair": "6E–M6E",
+          "value": 0.174
+        },
+        {
+          "pair": "NG–MNG",
+          "value": 0.139
+        },
+        {
+          "pair": "6J–J7",
+          "value": 0.135
+        },
+        {
+          "pair": "SI–QI",
+          "value": 0.114
+        },
+        {
+          "pair": "GC–QO",
+          "value": 0.111
+        },
+        {
+          "pair": "NG–QG",
+          "value": 0.087
+        },
+        {
+          "pair": "6J–MJY",
+          "value": 0.077
+        },
+        {
+          "pair": "HG–QC",
+          "value": 0.062
+        },
+        {
+          "pair": "GC–1OZ",
+          "value": 0.062
+        }
+      ]
+    },
+    "microprice": {
+      "whole": [
+        {
+          "pair": "NQ–MNQ",
+          "value": 0.607
+        },
+        {
+          "pair": "BTC–MBT",
+          "value": 0.599
+        },
+        {
+          "pair": "GC–MGC",
+          "value": 0.498
+        },
+        {
+          "pair": "ES–MES",
+          "value": 0.485
+        },
+        {
+          "pair": "YM–MYM",
+          "value": 0.452
+        },
+        {
+          "pair": "SI–SIL",
+          "value": 0.436
+        },
+        {
+          "pair": "RTY–M2K",
+          "value": 0.394
+        },
+        {
+          "pair": "HG–MHG",
+          "value": 0.36
+        },
+        {
+          "pair": "6E–E7",
+          "value": 0.289
+        },
+        {
+          "pair": "CL–MCL",
+          "value": 0.287
+        },
+        {
+          "pair": "6E–M6E",
+          "value": 0.284
+        },
+        {
+          "pair": "CL–QM",
+          "value": 0.222
+        },
+        {
+          "pair": "ETH–MET",
+          "value": 0.182
+        },
+        {
+          "pair": "NG–QG",
+          "value": 0.137
+        },
+        {
+          "pair": "SI–QI",
+          "value": 0.135
+        },
+        {
+          "pair": "GC–QO",
+          "value": 0.134
+        },
+        {
+          "pair": "6J–J7",
+          "value": 0.103
+        },
+        {
+          "pair": "NG–MNG",
+          "value": 0.093
+        },
+        {
+          "pair": "HG–QC",
+          "value": 0.063
+        },
+        {
+          "pair": "6J–MJY",
+          "value": 0.047
+        },
+        {
+          "pair": "GC–1OZ",
+          "value": 0.047
+        }
+      ],
+      "us": [
+        {
+          "pair": "NQ–MNQ",
+          "value": 0.636
+        },
+        {
+          "pair": "BTC–MBT",
+          "value": 0.588
+        },
+        {
+          "pair": "YM–MYM",
+          "value": 0.577
+        },
+        {
+          "pair": "GC–MGC",
+          "value": 0.518
+        },
+        {
+          "pair": "ES–MES",
+          "value": 0.495
+        },
+        {
+          "pair": "SI–SIL",
+          "value": 0.455
+        },
+        {
+          "pair": "RTY–M2K",
+          "value": 0.43
+        },
+        {
+          "pair": "HG–MHG",
+          "value": 0.423
+        },
+        {
+          "pair": "CL–MCL",
+          "value": 0.305
+        },
+        {
+          "pair": "6E–M6E",
+          "value": 0.281
+        },
+        {
+          "pair": "6E–E7",
+          "value": 0.269
+        },
+        {
+          "pair": "CL–QM",
+          "value": 0.235
+        },
+        {
+          "pair": "ETH–MET",
+          "value": 0.203
+        },
+        {
+          "pair": "GC–QO",
+          "value": 0.17
+        },
+        {
+          "pair": "NG–QG",
+          "value": 0.138
+        },
+        {
+          "pair": "SI–QI",
+          "value": 0.132
+        },
+        {
+          "pair": "6J–J7",
+          "value": 0.116
+        },
+        {
+          "pair": "NG–MNG",
+          "value": 0.105
+        },
+        {
+          "pair": "HG–QC",
+          "value": 0.069
+        },
+        {
+          "pair": "GC–1OZ",
+          "value": 0.063
+        },
+        {
+          "pair": "6J–MJY",
+          "value": 0.06
+        }
+      ],
+      "overnight": [
+        {
+          "pair": "BTC–MBT",
+          "value": 0.61
+        },
+        {
+          "pair": "NQ–MNQ",
+          "value": 0.57
+        },
+        {
+          "pair": "GC–MGC",
+          "value": 0.49
+        },
+        {
+          "pair": "ES–MES",
+          "value": 0.474
+        },
+        {
+          "pair": "SI–SIL",
+          "value": 0.43
+        },
+        {
+          "pair": "RTY–M2K",
+          "value": 0.353
+        },
+        {
+          "pair": "HG–MHG",
+          "value": 0.345
+        },
+        {
+          "pair": "6E–E7",
+          "value": 0.307
+        },
+        {
+          "pair": "YM–MYM",
+          "value": 0.298
+        },
+        {
+          "pair": "6E–M6E",
+          "value": 0.289
+        },
+        {
+          "pair": "CL–MCL",
+          "value": 0.282
+        },
+        {
+          "pair": "CL–QM",
+          "value": 0.214
+        },
+        {
+          "pair": "ETH–MET",
+          "value": 0.18
+        },
+        {
+          "pair": "SI–QI",
+          "value": 0.144
+        },
+        {
+          "pair": "NG–QG",
+          "value": 0.139
+        },
+        {
+          "pair": "GC–QO",
+          "value": 0.12
+        },
+        {
+          "pair": "6J–J7",
+          "value": 0.108
+        },
+        {
+          "pair": "NG–MNG",
+          "value": 0.089
+        },
+        {
+          "pair": "HG–QC",
+          "value": 0.065
+        },
+        {
+          "pair": "GC–1OZ",
+          "value": 0.05
+        },
+        {
+          "pair": "6J–MJY",
+          "value": 0.048
+        }
+      ]
+    }
+  },
+  "simulation": {
+    "truth": 0.5,
+    "bars": [
+      {
+        "multiplier": 1,
+        "value": 0.49
+      },
+      {
+        "multiplier": 2,
+        "value": 0.2
+      },
+      {
+        "multiplier": 2.5,
+        "value": 0.19
+      },
+      {
+        "multiplier": 4,
+        "value": 0.09
+      },
+      {
+        "multiplier": 5,
+        "value": 0.07
+      }
+    ]
+  },
+  "fine": {
+    "midquote": [
+      {
+        "label": "Gold: MGC − 1OZ",
+        "value": 0.452
+      },
+      {
+        "label": "Gold: MGC − QO",
+        "value": 0.365
+      },
+      {
+        "label": "Silver: SIL − QI",
+        "value": 0.303
+      },
+      {
+        "label": "Copper: MHG − QC",
+        "value": 0.287
+      },
+      {
+        "label": "Crude oil: MCL − QM",
+        "value": 0.066
+      },
+      {
+        "label": "Natural gas: MNG − QG",
+        "value": -0.044
+      }
+    ],
+    "microprice": [
+      {
+        "label": "Gold: MGC − 1OZ",
+        "value": 0.327
+      },
+      {
+        "label": "Silver: SIL − QI",
+        "value": 0.317
+      },
+      {
+        "label": "Gold: MGC − QO",
+        "value": 0.267
+      },
+      {
+        "label": "Copper: MHG − QC",
+        "value": 0.242
+      },
+      {
+        "label": "Crude oil: MCL − QM",
+        "value": 0.162
+      },
+      {
+        "label": "Natural gas: MNG − QG",
+        "value": 0.083
+      }
+    ]
+  },
+  "tickNotes": [
+    "With the size-weighted microprice, the tick coefficient halves, from −0.106 to −0.053 (date-clustered t of 13.3).",
+    "Pooled with a spread control, the remaining microprice tick effect is −0.011 (Driscoll–Kraay t −0.9); without natural gas it is −0.090 (t −7.3). These ladders cannot cleanly separate the tick effect from activity."
+  ],
+  "passCaptions": {
+    "small": "Share of the small contract's midquote moves that pass through to the large contract within 1 ms.",
+    "large": "Share of the large contract's midquote moves that pass through to the small contract within 1 ms.",
+    "catch": "Share of the small contract's aggressor trades that arrive while its midquote lags the large one by at least half a large-contract tick and move it toward the large one."
+  },
+  "patterns": [
+    "Coarse-tick trades mostly catch up. When the small contract's midquote lags the large one's by at least half a large-contract tick, 78% of QO's aggressor trades move it toward GC, against 53% for MGC.",
+    "Only fine-tick quotes feed back. Gold's large-contract midquote moves pass through to MGC and QO at similar rates within a millisecond (0.722 and 0.724). The small contract's own moves pass through to GC only for the fine tick: 0.340 for MGC, against 0.101 for QO and 0.033 for 1OZ.",
+    "A typical small trade says less. Sixty seconds after an aggressor trade of one to two large-contract equivalents, the large contract's midquote has moved less after a small-contract trade than after a large-contract trade of the same notional."
+  ],
+  "impact": [
+    {
+      "value": "−0.28 · −0.62",
+      "label": "large-contract ticks, small trade minus large trade at 60 s: S&P 500 (t −5.5) and Nasdaq-100 (t −4.1)"
+    },
+    {
+      "value": "+2.6 · +15.1",
+      "label": "the same for rare small trades of 25 large-contract equivalents or more (t 2.8 and 3.6)"
+    }
+  ],
+  "hours": [
+    {
+      "pair": "Dow (YM–MYM)",
+      "us": 0.577,
+      "overnight": 0.298
+    },
+    {
+      "pair": "Russell 2000 (RTY–M2K)",
+      "us": 0.43,
+      "overnight": 0.353
+    },
+    {
+      "pair": "Nasdaq-100 (NQ–MNQ)",
+      "us": 0.636,
+      "overnight": 0.57
+    },
+    {
+      "pair": "S&P 500 (ES–MES)",
+      "us": 0.495,
+      "overnight": 0.474
+    }
+  ],
+  "btc": {
+    "before": 0.337,
+    "after": 0.779,
+    "beforeDays": 19,
+    "afterDays": 41,
+    "text": "At the February expiry, the Bitcoin ladder switches from the second month to the front month.",
+    "violin": "The daily violins show the distribution of information shares for Micro Nasdaq-100 and Micro Bitcoin. Bitcoin has two peaks, one for each contract month. The inner boxes mark the middle half of days and the lines mark the medians."
+  },
+  "robustness": "The checks cover regular trading hours only, other lags and grids, dropping one underlying at a time, front-month contracts only (from 3 March), and midquote vs microprice. The share result and the midquote–microprice gap are stable across them. The sign of the remaining tick effect is not.",
+  "method": [
+    "For each ladder (large contract B, small contract S) and date, use the expiry with the largest B volume.",
+    "Fit a bivariate VECM on a 1 ms grid of exchange timestamps. Report the midpoint of the Hasbrouck information-share bounds, with Gonzalo–Granger component shares and Putniņš ILS.",
+    "Do everything twice: with midquotes and with a size-weighted microprice, which moves with the queues inside the spread.",
+    "Regressions use date-clustered and Driscoll–Kraay errors, leave-one-out by underlying, and a moving-block bootstrap.",
+    "A Monte Carlo, run through the same estimator as the data, calibrates how much information share a coarse tick removes mechanically when S and B are equally informed."
+  ],
+  "pipeline": [
+    "Yicheng’s C decoder uses CME’s SBE schema and checks sequence numbers by channel. His book builder tracks gaps and validity at each price level independently of the team’s Python pipeline.",
+    "Exchange timestamps align each pair on 1, 10, 100 and 1000 ms grids. Python scripts produce the tables and figures from the estimates.",
+    "The capture does not contain every expiry: the February Bitcoin and Ether contracts and the March crude oil, natural gas and copper contracts are absent. On those dates the ladder uses the next expiry."
+  ],
+  "enano": {
+    "text": "On 3 August 2026 CME announced E-nano equity index futures for launch on 24 August, pending regulatory review: one-tenth the size of the Micro E-mini, on the S&P 500, Nasdaq-100, Russell 2000 and Dow. That turns each equity-index ladder into three rungs.",
+    "predictions": [
+      "Activity. If leadership follows activity, E-nano's information share should track its share of notional volume, rung by rung.",
+      "Tick. Whether E-nano keeps the Micro's tick decides whether the coarse-tick bias applies to it at all.",
+      "Design. The same pipeline extends to three legs: a three-price VECM per index and day, and Trade Summary signing for every rung.",
+      "Data. The course captures end in April 2025, before the launch, so this needs captures from after 24 August 2026."
+    ]
+  },
+  "limitations": [
+    "60 trading days on Feed A only. Packet loss is possible, so the pipeline reports coverage rather than assuming the book is whole.",
+    "Bitcoin shows the answer can depend on the contract month.",
+    "Information shares are only partly identified when both contracts update almost at once, as in the S&P 500 pair (E-mini vs Micro midquote share 0.432).",
+    "The microprice has its own noise, so the simulation brackets the tick bias rather than removing it.",
+    "The tick effect is identified within only five underlyings, and in natural gas, where activity is matched, it points the other way.",
+    "No trader identities; the ten-level book hides depth beyond ten levels, and implied liquidity is excluded."
+  ],
+  "attribution": {
+    "author": "Yicheng Yang",
+    "title": "Who discovers prices on a CME contract-size ladder?",
+    "github": "https://github.com/YichengYang-Ethan/cme-ladder-price-discovery",
+    "claude": "https://claude.ai/artifact/GXoaSFBM3u7WxAmanJPCij",
+    "text": "Yicheng Yang · University of Illinois Urbana-Champaign · FIN 556 Group 4 · Fall 2026. Yang directed AI coding assistants in writing parts of the code and text. Databento provided market data and AMD and Supermicro provided compute. The course license covers the packet captures. Only aggregated statistics are shared."
+  },
+  "sources": {
+    "kpis": "base.txt, headline and Data and pipeline",
+    "findings": "base.txt, Four findings",
+    "pairs": "base.txt, All 21 pairs, ranked. Tick classes follow the coarser-tick range and paired labels, cross-checked with v2_page_1.png, v2_page_5.png and v2_page_6.png.",
+    "rankings": {
+      "midquote.whole": "base.txt",
+      "midquote.us": "Uncaptured. midUS.txt repeats the microON.txt ranking.",
+      "midquote.overnight": "midON.txt (Midquote · Overnight by filename)",
+      "microprice.whole": "micro.txt",
+      "microprice.us": "microUS.txt",
+      "microprice.overnight": "microON.txt"
+    },
+    "simulation": "base.txt, A coarse tick hides information. Same tick is the unit multiplier.",
+    "fine": "Midquote from base.txt. Microprice from pairedMid.txt. Values follow the captured chart states, without unprinted interval endpoints.",
+    "tickNotes": "base.txt, A coarse tick hides information",
+    "passCaptions": "Same dumps as pass.",
+    "patterns": "base.txt, Three patterns",
+    "impact": "base.txt, 60 s impact under Three patterns",
+    "hours": "base.txt, US hours vs overnight. Also checked against microUS.txt and microON.txt.",
+    "btc": "base.txt, It can depend on the contract month and Distribution across days. dailyMicro.txt and violinMicro.txt supply no daily observations.",
+    "robustness": "base.txt, Robustness",
+    "method": "base.txt, Method",
+    "pipeline": "base.txt, Data and pipeline and After our 19 December meeting",
+    "enano": "base.txt, The next rung and What this study predicts",
+    "limitations": "base.txt, What I can't claim yet",
+    "attribution": "base.txt, title, Code and data, Use of AI and thanks. The Claude artifact URL is absent from the captures.",
+    "captures": "source.txt contains the default and alternate states. The hover text remains fixed when the ranking changes.",
+    "pass": "Small → large from base.txt, Large → small from l2s.txt, Catch-up trades from catch.txt."
+  },
+  "pass": [
+    {
+      "label": "MGC / GC",
+      "group": "Metals and energy",
+      "tick": "same",
+      "small": 0.34,
+      "large": 0.722,
+      "catch": 0.53
+    },
+    {
+      "label": "QO / GC",
+      "group": "Metals and energy",
+      "tick": "coarse",
+      "small": 0.101,
+      "large": 0.724,
+      "catch": 0.78
+    },
+    {
+      "label": "1OZ / GC",
+      "group": "Metals and energy",
+      "tick": "coarse",
+      "small": 0.033,
+      "large": 0.649,
+      "catch": 0.57
+    },
+    {
+      "label": "SIL / SI",
+      "group": "Metals and energy",
+      "tick": "same",
+      "small": 0.158,
+      "large": 0.321,
+      "catch": 0.58
+    },
+    {
+      "label": "QI / SI",
+      "group": "Metals and energy",
+      "tick": "coarse",
+      "small": 0.02,
+      "large": 0.439,
+      "catch": 0.74
+    },
+    {
+      "label": "MHG / HG",
+      "group": "Metals and energy",
+      "tick": "same",
+      "small": 0.189,
+      "large": 0.529,
+      "catch": 0.61
+    },
+    {
+      "label": "QC / HG",
+      "group": "Metals and energy",
+      "tick": "coarse",
+      "small": 0.05,
+      "large": 0.728,
+      "catch": 0.78
+    },
+    {
+      "label": "MCL / CL",
+      "group": "Metals and energy",
+      "tick": "same",
+      "small": 0.092,
+      "large": 0.256,
+      "catch": 0.52
+    },
+    {
+      "label": "QM / CL",
+      "group": "Metals and energy",
+      "tick": "coarse",
+      "small": 0.038,
+      "large": 0.216,
+      "catch": 0.78
+    },
+    {
+      "label": "MNG / NG",
+      "group": "Metals and energy",
+      "tick": "same",
+      "small": 0.094,
+      "large": 0.24,
+      "catch": 0.63
+    },
+    {
+      "label": "QG / NG",
+      "group": "Metals and energy",
+      "tick": "coarse",
+      "small": 0.035,
+      "large": 0.294,
+      "catch": 0.82
+    },
+    {
+      "label": "MES / ES",
+      "group": "Equity indices",
+      "tick": "same",
+      "small": 0.143,
+      "large": 0.583,
+      "catch": 0.41
+    },
+    {
+      "label": "MNQ / NQ",
+      "group": "Equity indices",
+      "tick": "same",
+      "small": 0.68,
+      "large": 0.62,
+      "catch": 0.44
+    },
+    {
+      "label": "M2K / RTY",
+      "group": "Equity indices",
+      "tick": "same",
+      "small": 0.233,
+      "large": 0.448,
+      "catch": 0.59
+    },
+    {
+      "label": "MYM / YM",
+      "group": "Equity indices",
+      "tick": "same",
+      "small": 0.332,
+      "large": 0.486,
+      "catch": 0.57
+    },
+    {
+      "label": "MBT / BTC",
+      "group": "Crypto",
+      "tick": "same",
+      "small": 0.211,
+      "large": 0.165,
+      "catch": 0.5
+    },
+    {
+      "label": "MET / ETH",
+      "group": "Crypto",
+      "tick": "same",
+      "small": 0.017,
+      "large": 0.109,
+      "catch": 0.49
+    }
+  ]
+}

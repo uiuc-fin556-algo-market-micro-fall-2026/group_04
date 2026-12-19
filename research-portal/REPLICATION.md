@@ -145,14 +145,24 @@ cd /student_work/$NETID/fin556-team-project/research-portal
 mkdir -p data/raw
 cp /student_work/ziw5/china_raw/*.parquet data/raw/                    # or: ln -sfn /student_work/ziw5/china_raw data/raw
 cp /student_work/$NETID/cme_futopt/out/cme_futures.json /student_work/$NETID/cme_futopt/out/cme_options.json data/vm_dropin/
-/student_work/$NETID/venv/bin/python -m pipeline.merge_vm_data          # rewrites portal/data/*.json
+/student_work/$NETID/venv/bin/python -m pipeline.merge_vm_data          # rebuilds the merged reports and manifest
 ```
 
 Note: `/student_work` on the VM is not guaranteed to persist across reboots (see `docs/decisions.md` D14). If `/student_work/ziw5/china_raw/` is missing after a reboot, ask Winston to restore it, or regenerate the five caches with `TUSHARE_TOKEN=... python -m pipeline.fetch_china` (set in your shell environment only, never written to a file). Without `data/raw/*.parquet` the merge stops with a missing-file error; Option A still works because the merged `portal/data/` is committed.
 
 ### Module 01 · CME contract-size ladder
 
-The partial 2025-02-04 session covers Gold GCJ5/MGCJ5, Silver SIH5/SILH5, Copper HGH5/MHGH5
+**Yicheng Yang’s 60-day study.** F2 reads `portal/data/yicheng_study.json` independently of the VM merge and manifest. Its `sources` notes map the displayed results to the captured study page. The team extractor below rebuilds only the five-pair drill-down. If the study file is unavailable, the drill-down still works.
+
+To check the study against the original text captures, run this from `research-portal/` with the capture directory available locally.
+
+```bash
+python3 scripts/check_yicheng_study.py /workspace/yicheng_artifact
+```
+
+The check compares numeric values including signs, ignoring trailing zeros. It checks presence only. Verify pair and toggle assignments against the named captures separately. The Midquote · US hours capture duplicated Microprice · Overnight, so that ranking remains unavailable. The page omits unprinted scatter coordinates, daily points, violin statistics and confidence bounds.
+
+**Team VECM drill-down.** The partial 2025-02-04 session covers Gold GCJ5/MGCJ5, Silver SIH5/SILH5, Copper HGH5/MHGH5
 and Crude CLH5/MCLH5 (Full/Micro), plus Soybeans ZSH5/XKH5 (Full/Mini).
 The 2025-02-02 CME definitions showed no mini or micro for Soymeal (ZM). XK is mini soybean.
 
@@ -225,7 +235,7 @@ Mar 1 and Apr 8–9 were empty. Details and spot checks: [`vm_extractors/EXTRACT
 - ATM IV ranges (from the extraction summary): gold 13.84–24.93%, silver 25.95–36.69%, copper 20.67–39.12%,
   crude 24.10–46.19%, soybeans 13.13–21.06%, soymeal 15.21–30.50%.
 - **Scope today**: Modules 02–03 carry the daily CME futures (settle/open/close, volume, OI) and options
-  (ATM IV, skew, term structure, volume, OI) for all six commodities. Module 01 covers five pairs for the partial 2025-02-04 session.
+  (ATM IV, skew, term structure, volume, OI) for all six commodities. Module 01 combines Yang’s 60-day study with five team pairs for the partial 2025-02-04 session.
 - Method caveats: closes are the last observed trade before the session end, not official closing marks; volume/OI are
   received cleared reports, possibly preliminary; weekly definition broadcasts can miss strikes added mid-week; option
   totals describe mapped families; Black-76 uses 4.25% continuous discounting and calendar DTE/365; rolls and missing

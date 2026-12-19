@@ -1,0 +1,51 @@
+"""Check study numbers against a local directory of rendered page text dumps."""
+
+import argparse
+from decimal import Decimal
+import json
+from pathlib import Path
+import re
+
+STUDY = Path(__file__).resolve().parents[1] / "portal/data/yicheng_study.json"
+NUMBER = re.compile(r"(?<![\w.])[+−-]?\d+(?:\.\d+)?(?!\w|\.\d)")
+URL = re.compile(r"https?://\S+")
+
+
+def numbers(text):
+    for match in NUMBER.finditer(URL.sub("", text)):
+        yield Decimal(match.group().replace("−", "-"))
+
+
+def values(obj, path="$"):
+    if isinstance(obj, dict):
+        for key, value in obj.items():
+            yield from values(value, f"{path}.{key}")
+    elif isinstance(obj, list):
+        for index, value in enumerate(obj):
+            yield from values(value, f"{path}[{index}]")
+    elif isinstance(obj, Decimal):
+        yield path, obj
+    elif isinstance(obj, str):
+        for value in numbers(obj):
+            yield path, value
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("captures", type=Path, help="Directory containing the original .txt dumps")
+    args = parser.parse_args()
+    dumps = sorted(args.captures.glob("*.txt"))
+    if not dumps:
+        parser.error(f"No text dumps found in {args.captures}")
+    printed = {n for file in dumps for n in numbers(file.read_text(encoding="utf-8"))}
+    data = json.loads(STUDY.read_text(encoding="utf-8"), parse_float=Decimal, parse_int=Decimal)
+    entries = list(values(data))
+    missing = [(path, value) for path, value in entries if value not in printed]
+    for path, value in missing:
+        print(f"{path}: {value} missing from captures")
+    print(f"Checked {len(entries)} numbers against {len(dumps)} text dumps. Missing: {len(missing)}")
+    return int(bool(missing) or not entries)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

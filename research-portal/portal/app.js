@@ -178,6 +178,57 @@ function draw({id,data,layout}){
   margin:{l:42,r:22,t:36,b:36},legend:{orientation:'h',y:1.02,yanchor:'bottom',font:theme.legend},hovermode:'closest',xaxis:axis(),yaxis:axis(),...layout},
   {responsive:true,displayModeBar:false,scrollZoom:false})
 }
+let study
+const yy={measure:'midquote',hours:'whole',fine:'midquote',pass:'small'}
+function yyControls(field,label,choices){
+ return `<div class="yy-controls" role="group" aria-label="${label}"><small>${label}</small>`+
+  Object.entries(choices).map(([value,text])=>
+   `<button data-yy-${field}="${value}" aria-pressed="${yy[field]===value}">${text}</button>`
+  ).join('')+'</div>'
+}
+function studyView(s){
+ if(!s)return ''
+ const prices={midquote:'Midquote',microprice:'Microprice'}
+ const controls=yyControls('measure','Price measure',prices)+
+  yyControls('hours','Hours',{whole:'Whole day',us:'US hours',overnight:'Overnight'})
+ const list=items=>'<ul>'+items.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>'
+ const stats=items=>'<div class="yy-stats">'+items.map(({value,label})=>
+  `<div><strong>${esc(value)}</strong><p>${esc(label)}</p></div>`).join('')+'</div>'
+ const {btc,attribution:a}=s
+ const findings=s.findings.map(f=>`<div class="yy-item"><b>${esc(f.title)}</b><p>${esc(f.text)}</p></div>`).join('')
+ const link=(url,label)=>url?`<a href="${esc(url)}" target="_blank" rel="noopener">${label} ↗</a>`:''
+ return `<section class="yy">
+  ${heading('Yicheng Yang · 60-day contract-size ladder study','<a href="#team-ladder">Jump to team VECM ↓</a>')}
+  ${stats(s.kpis)}
+  <div class="yy-split">
+   ${yyRankingChart(s,yy,'<p>Information share (IS) measures how much price discovery starts in the small contract. Each pair lists the large contract first.</p>'+controls)}
+   ${article('Four findings',findings+'<p><b>Robustness</b> · '+esc(s.robustness)+'</p>')}
+  </div>
+  <div class="grid">
+   ${yySimulationChart(s)}
+   ${yyFineChart(s,yy,yyControls('fine','Price measure',prices))}
+   ${article('How much does the tick explain?',list(s.tickNotes),'wide')}
+  </div>
+  <div class="yy-split">
+   ${yyPassChart(s,yy,yyControls('pass','Trade view',{small:'Small → large',large:'Large → small',catch:'Catch-up trades'}))}
+   <div class="yy-stack">
+    ${article('Three patterns · aggressor-signed trades',
+     '<p>Each Trade Summary records a single aggressing order, its side and the resting orders it filled. The aggressor side gives the direction of the trade.</p>'+list(s.patterns))}
+    ${article('Impact after 60 s · small minus large',stats(s.impact))}
+   </div>
+  </div>
+  <div class="grid">
+   ${article('US hours vs overnight · microprice IS',table(['Pair','US hours','Overnight'],s.hours.map(r=>['',esc(r.pair),fmt(r.us,3),fmt(r.overnight,3)])))}
+   ${article('Micro Bitcoin · February expiry',stats([{value:fmt(btc.before,3),label:btc.beforeDays+' days before'},{value:fmt(btc.after,3),label:btc.afterDays+' days after'}])+'<p>'+esc(btc.text)+' '+esc(btc.violin)+'</p>')}
+   ${article('Method',list(s.method))}
+   ${article('Data pipeline',list(s.pipeline))}
+   ${article('E-nano · August 2026 predictions','<p>'+esc(s.enano.text)+'</p>'+list(s.enano.predictions))}
+   ${article("What I can't claim yet",list(s.limitations))}
+  </div>
+  <p class="yy-source"><b>${esc(a.author)} · ${esc(a.title)}</b> ${link(a.github,'Study code')} ${link(a.claude,'Claude artifact')}<br>${esc(a.text)}</p>
+ </section>`
+}
+
 function ladderView(){
  const list=keys.filter(k=>ladder.commodities[k]?.length)
  if(!list.includes(key)) key=list[0]
@@ -185,7 +236,8 @@ function ladderView(){
  const banner=ladder.is_example_preview?`<div class="notice"><b>AWAITING YICHENG VM DATA — SCHEMA PREVIEW ONLY</b>${drop('ladder')}</div>`:''
  const symbols=k=>ladder.commodities[k].filter(r=>r.tier).map(r=>r.symbol).join('/') || manifest.commodities[k].cme
  const session=ladder.is_example_preview?'':' · '+esc(rows[0]?.timestamp?.slice(0,10))+' · Partial session'
- const head=heading('CME Contract-Size Ladder',"Module 01 · Yicheng’s research"+session)+banner+pills(list,symbols)
+ const head=studyView(study)+'<div id="team-ladder">'+
+  heading('Our Feb 4, 2025 VECM drill-down (team pipeline)','Module 01'+session)+'</div>'+banner+pills(list,symbols)
  if(!tiers.length)return head+article('Order book snapshots',`<p>${rows.length} snapshots supplied. Export tier statistics for VECM and price discovery charts.</p>`)
  const labels=tiers.map(r=>esc(r.tier)),colors=[amber,sky,green]
  const bars=(fields,get)=>fields.map((f,i)=>trace(esc(f),labels,tiers.map(r=>get(r,f)),colors[i%3],'bar'))
@@ -456,13 +508,13 @@ function render(preserve=false){
  window.scrollTo?.(0,0)
 }
 async function load(name){
- const response=await fetch('./data/'+name+'.json')
+ const response=await fetch('./data/'+name+'.json',{cache:'no-store'})
  if(!response.ok)throw Error(name)
  return response.json()
 }
 async function init(){
  ;[manifest,futures,options]=await Promise.all(['manifest','futures','options'].map(load))
- clocks=await load('liquidity_clocks').catch(()=>null)
+ ;[clocks,study]=await Promise.all(['liquidity_clocks','yicheng_study'].map(name=>load(name).catch(()=>null)))
  keys=Object.keys(manifest.commodities)
  document.querySelector('#fx').textContent=manifest.fx_sources.join(', ')
  if(manifest.vm_coverage.cme_ladder.length)ladder=await load('cme_ladder').catch(()=>null)
@@ -477,6 +529,16 @@ async function init(){
   nav.querySelector?.('.selected')?.focus()
  })
  document.addEventListener('click',e=>{
+  const yyHit=e.target.closest('[data-yy-measure],[data-yy-hours],[data-yy-fine],[data-yy-pass]')
+  if(yyHit){
+   const field=Object.keys(yy).find(f=>yyHit.dataset['yy'+title(f)]!==undefined)
+   if(field){
+    yy[field]=yyHit.dataset['yy'+title(field)]
+    render(true)
+    document.querySelector('[data-yy-'+field+'][aria-pressed=true]')?.focus?.({preventScroll:true})
+    return
+   }
+  }
   const lcHit=e.target.closest('[data-lc-metric],[data-lc-mode],[data-lc-stat],[data-lc-iqr],[data-lc-log],[data-lc-norm]')
   const lcBtn=lcHit&&['lcMetric','lcMode','lcStat','lcIqr','lcLog','lcNorm'].some(k=>lcHit.dataset?.[k]!==undefined)?lcHit:null
   if(lcBtn){
@@ -506,7 +568,7 @@ async function init(){
   else if(d.pick)key=d.pick
   else if(d.tab!==undefined)tab=Number(d.tab)
   else return
-  render()
+  render(tab===1 && !!d.pick)
   document.querySelector(d.tab!==undefined?'nav .selected':'.pills .selected')?.focus?.({preventScroll:true})
  })
  main.addEventListener('keydown',e=>{
@@ -517,3 +579,75 @@ async function init(){
 document.addEventListener('DOMContentLoaded',()=>init().catch(err=>{
  main.textContent='Unable to load the research portal. Check local files and server. '+err.message
 }))
+
+// Use numeric row positions so the trade chart can reserve a line for each group.
+function yyBars(title,rows,extra,cls,{range=[0,1],shapes=[]}={}){
+ const y=[],annotations=[]
+ rows.forEach((row,i)=>{
+  if(row.group && row.group!==rows[i-1]?.group){
+   annotations.push({x:0,xref:'paper',xanchor:'left',y:i+annotations.length,
+    text:'<b>'+esc(row.group)+'</b>',showarrow:false,font:{color:theme.font.color,size:11}})
+  }
+  y.push(i+annotations.length)
+ })
+ return chart(title,[{
+  name:title,type:'bar',orientation:'h',x:rows.map(r=>r.value),y,width:.64,
+  marker:{color:rows.map(r=>r.color)},text:rows.map(r=>r.text),textposition:'outside',
+  textfont:{color:theme.font.color,size:11},cliponaxis:false,constraintext:'none',
+  customdata:rows.map(r=>esc(r.detail||r.label)),hovertemplate:'%{customdata} · %{text}<extra></extra>'
+ }],{
+  margin:{l:92,r:30,t:8,b:30},shapes,annotations,
+  xaxis:{...axis(),range,fixedrange:true,zerolinecolor:theme.tick},
+  yaxis:{...axis(),fixedrange:true,range:[y.at(-1)+.55,-.55],tickmode:'array',tickvals:y,
+   ticktext:rows.map(r=>esc(r.label)+'  '),tickfont:{color:theme.font.color,size:11},
+   showgrid:false,zeroline:false}
+ },extra,cls)
+}
+function yyLegend(items,note=''){
+ return '<div class="yy-legend sub">'+items.map(([name,color])=>
+  `<span><b style="color:${color}">■</b> ${esc(name)}</span>`).join('')+note+'</div>'
+}
+function yyRankingChart(study,state,controls){
+ const title='All 21 pairs, ranked', ranking=study.rankings[state.measure][state.hours]
+ if(!ranking)return article(title,controls+`<p class="yy-missing">Midquote · US hours values were not captured from Yicheng's page</p>`,'yy-ranking')
+ const assets={'Equity index':sky,Metals:amber,Energy:green,FX:rose,Crypto:violet}
+ const legend=yyLegend(Object.entries(assets),'<span>◆ Coarser small-contract tick</span><span>┄ Even split at 0.5</span>')
+ const rows=ranking.map(({pair,value})=>{
+  const {asset,tick}=study.pairs.find(p=>p.pair===pair)
+  return {label:(tick==='coarse'?'◆ ':'')+pair,value,text:fmt(value,3),color:assets[asset],
+   detail:pair+' · '+asset+' · '+(tick==='coarse'?'Coarser tick':'Same tick')}
+ })
+ return yyBars(title,rows,controls+legend,'yy-ranking',{shapes:[
+  {type:'line',x0:.5,x1:.5,yref:'paper',y0:0,y1:1,layer:'below',line:{color:theme.font.color,dash:'dash',width:1}}
+ ]})
+}
+function yySimulationChart(study){
+ const {bars,truth}=study.simulation
+ return chart('Tick size simulation · midquote information share',[{
+  name:'Simulated share',type:'bar',x:bars.map(r=>r.multiplier+'×'),y:bars.map(r=>r.value),
+  text:bars.map(r=>fmt(r.value,2)),textposition:'outside',textfont:{color:theme.font.color},
+  hovertemplate:'%{x} tick · %{text}<extra></extra>',marker:{color:sky}
+ }],{
+  margin:{l:40,r:18,t:12,b:30},bargap:.42,
+  xaxis:{...axis(),type:'category',fixedrange:true,showgrid:false},
+  yaxis:{...axis(),range:[0,.6],fixedrange:true},
+  shapes:[{type:'line',xref:'paper',x0:0,x1:1,y0:truth,y1:truth,layer:'below',line:{color:amber,dash:'dash',width:1}}],
+  annotations:[{xref:'paper',x:1,xanchor:'right',y:truth,yanchor:'bottom',showarrow:false,
+   text:'Truth '+fmt(truth,2),font:{color:amber}}]
+ },'<p>Both contracts are equally informed. Only the small contract’s tick changes, from the same size to five times as large.</p>','yy-sim')
+}
+function yyFineChart(study,state,controls){
+ const rows=study.fine[state.fine].map(({label,value})=>({
+  label:label.split(': ').at(-1),detail:label,value,text:(value>0?'+':'')+fmt(value,3),color:value<0?rose:green
+ }))
+ return yyBars('Fine tick minus coarse tick · mean daily IS difference',rows,controls,'yy-fine',{range:[-.2,.6]})
+}
+function yyPassChart(study,state,controls){
+ const rows=study.pass.map(r=>({
+  label:r.label,group:r.group,value:r[state.pass],text:fmt(r[state.pass],state.pass==='catch'?2:3),
+  color:r.tick==='coarse'?amber:sky
+ }))
+ const legend=yyLegend([['Same tick',sky],['Coarser tick',amber]])
+ return yyBars('Pass-through within 1 ms · small / large',rows,
+  controls+'<p>'+esc(study.passCaptions[state.pass])+'</p>'+legend,'yy-pass')
+}

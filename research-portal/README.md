@@ -56,9 +56,10 @@ Raw CME market data is huge and licensed, so **all heavy processing happens on t
 - **What it is:** The landing overview that ties all four research modules together on one screen.
 - **What's inside:** Headline findings and quick-jump cards into each module so presenters can frame the whole story before drilling into charts.
 
-### `F2` · CME Contract-Size Ladder (`cme_ladder.json`)
+### `F2` · CME Contract-Size Ladder
+- **Yicheng Yang’s 60-day study** (`yicheng_study.json`) opens with 21 pairs across 13 underlyings. Switch price measures and sessions to compare information shares, then explore tick bias, trade pass-through and the Bitcoin expiry shift. The Midquote · US hours ranking was unavailable in the captured page.
+- **Team VECM drill-down** (`cme_ladder.json`) follows the study. Select a commodity to compare price discovery, session liquidity and midquote bias.
 - **Coverage** for the partial 2025-02-04 session includes Full/Micro gold, silver, copper and crude, plus Full/Mini soybeans (XK). The Feb 2 definitions showed no smaller soymeal (ZM) contract. See [VM rerun instructions](REPLICATION.md#module-01--cme-contract-size-ladder) for `vm_extractors/extract_cme_ladder.py`.
-- **What's inside:** Price-discovery and contract-size ladder metrics showing how liquidity and information share split across contract sizes.
 
 ### `F3` · Cross-Market Futures (`futures.json`)
 - **What it is:** Side-by-side comparison of **CME/CBOT vs. China domestic futures** across 6 commodities (57 CME trading days from Feb 3 – Apr 29, 2025; 54 dates aligned with China).

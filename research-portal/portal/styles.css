@@ -14,7 +14,7 @@ button:hover,tr:hover td,tr:focus td{background:var(--raised)}
 .top,nav,.heading,.pair,.pills,.cardhead,footer,#feeds,h3,.legend,h3 span{display:flex;align-items:center}
 header,.card,.metrics,.pills{background:var(--panel)}
 header,.top,h3,.matrix .heading{border-bottom:1px solid var(--border)}
-.top{min-height:46px;gap:10px;font:500 11px var(--mono);white-space:nowrap;text-transform:uppercase}
+.top{min-height:46px;flex-wrap:wrap;gap:10px;font:500 11px var(--mono);white-space:nowrap;text-transform:uppercase}
 .logo{width:26px;color:var(--amber)}
 .top strong{font-size:15px;letter-spacing:.02em}
 .top i{font-style:normal;color:var(--amber)}
@@ -273,3 +273,41 @@ code{color:var(--text)}
 @media(max-width:950px){.lc-row{grid-template-columns:1fr}}
 
 .lc-callout{border-left-color:var(--amber);color:var(--text);background:var(--panel);margin-top:12px;font:500 13px/1.45 var(--mono)}
+
+/* Contract-size ladder study */
+.yy,.yy-stack,.yy-split,.yy-stats{display:grid;gap:12px;min-width:0}
+.yy{grid-template-columns:minmax(0,1fr);margin-bottom:24px}
+.yy .heading{margin:0}
+.yy a{color:var(--amber);text-underline-offset:3px}
+.yy-split{grid-template-columns:minmax(0,1.6fr) minmax(340px,1fr)}
+.yy-stack{align-content:start}
+.yy-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--border)}
+.yy>.yy-stats{grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--border)}
+.yy-stats div,.yy-item,.yy-source{padding:14px 16px;background:var(--panel)}
+.yy-stats strong{font:600 clamp(18px,1.65vw,26px)/1.4 var(--mono);color:var(--amber)}
+.yy p,.yy li{line-height:1.55}
+.yy-item{border-bottom:1px solid var(--line)}
+.yy-item p,.yy-stats p{margin-top:5px}
+.yy ul{margin:12px 16px;padding-left:16px;color:var(--copy)}
+.yy li+li{margin-top:10px}
+.yy li::marker{color:var(--amber)}
+.yy-source a{display:inline-block;margin-left:10px}
+.yy-controls,.yy-legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 12px}
+.yy-controls small{min-width:108px;color:var(--head)}
+.yy-controls button{border:1px solid var(--border);padding:6px 10px;font:600 12px var(--mono)}
+.yy-controls [aria-pressed=true]{color:var(--amber);background:var(--selected);border-color:currentColor}
+.yy-legend{gap:6px 14px;color:var(--copy)}
+.yy-ranking .plot{height:620px}
+.yy-pass .plot{height:570px}
+.yy-sim .plot,.yy-fine .plot{height:295px}
+.yy .yy-missing{margin:16px;border-left:2px solid var(--amber);background:var(--raised)}
+#team-ladder{border-top:2px solid var(--amber);padding-top:14px}
+@media(max-width:900px){
+ .yy-split,.yy .grid{grid-template-columns:minmax(0,1fr)}
+ .yy>.yy-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .yy-controls small{width:100%}
+}
+@media(max-width:520px){
+ .yy-controls button{padding:6px;font-size:11px}
+ .yy-stats div{padding:10px}
+}
