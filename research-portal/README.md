@@ -38,7 +38,7 @@ Raw CME market data is huge and licensed, so **all heavy processing happens on t
                     │
                     ▼  (only tiny summary JSONs leave the VM)
   [3. Committed Portal Data]  (research-portal/portal/data/)
-      ├── cme_ladder.json         (1 KB)
+      ├── cme_ladder.json         (5 KB)
       ├── futures.json            (630 KB)
       ├── options.json            (3.37 MB)
       └── liquidity_clocks.json   (434 KB)
@@ -57,7 +57,7 @@ Raw CME market data is huge and licensed, so **all heavy processing happens on t
 - **What's inside:** Headline findings and quick-jump cards into each module so presenters can frame the whole story before drilling into charts.
 
 ### `F2` · CME Contract-Size Ladder (`cme_ladder.json`)
-- **What it is:** Compares standard vs. mini/micro CME contract tiers on the same underlying.
+- **Coverage** for the partial 2025-02-04 session includes Full/Micro gold, silver, copper and crude, plus Full/Mini soybeans (XK). The Feb 2 definitions showed no smaller soymeal (ZM) contract. See [VM rerun instructions](REPLICATION.md#module-01--cme-contract-size-ladder) for `vm_extractors/extract_cme_ladder.py`.
 - **What's inside:** Price-discovery and contract-size ladder metrics showing how liquidity and information share split across contract sizes.
 
 ### `F3` · Cross-Market Futures (`futures.json`)

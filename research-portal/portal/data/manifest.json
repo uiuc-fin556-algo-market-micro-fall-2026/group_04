@@ -6,7 +6,11 @@
   ],
   "vm_coverage": {
     "cme_ladder": [
-      "gold"
+      "gold",
+      "silver",
+      "copper",
+      "crude",
+      "soybeans"
     ],
     "cme_futures": [
       "gold",

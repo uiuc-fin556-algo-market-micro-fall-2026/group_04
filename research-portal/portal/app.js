@@ -93,7 +93,7 @@ const preview='AWAITING VM DATA — SCHEMA PREVIEW'
 let manifest,futures,options,ladder,clocks,keys,tab=0,key='gold',plots=[]
 const title=k=>k[0].toUpperCase()+k.slice(1)
 const pair=k=>manifest.commodities[k].prefix+'/'+manifest.commodities[k].cme
-const pills=list=>`<div class="pills">${list.map(k=>`<button data-pick="${k}" aria-pressed="${key===k}" class="${key===k?'selected':''}"><i class="${tab===1&&ladder.is_example_preview?'waiting':'live'}"></i><b>${pair(k)}</b> ${title(k)}</button>`).join('')}</div>`
+const pills=(list,label=pair)=>`<div class="pills">${list.map(k=>`<button data-pick="${k}" aria-pressed="${key===k}" class="${key===k?'selected':''}"><i class="${tab===1&&ladder.is_example_preview?'waiting':'live'}"></i><b>${esc(label(k))}</b> ${title(k)}</button>`).join('')}</div>`
 
 function spark(rows){
  const y=rows.slice(-20).map(r=>r.settle_usd), low=Math.min(...y), range=Math.max(...y)-low||1
@@ -179,11 +179,13 @@ function draw({id,data,layout}){
   {responsive:true,displayModeBar:false,scrollZoom:false})
 }
 function ladderView(){
- const list=Object.keys(ladder.commodities).filter(k=>ladder.commodities[k].length)
+ const list=keys.filter(k=>ladder.commodities[k]?.length)
  if(!list.includes(key)) key=list[0]
  const rows=ladder.commodities[key]||[], tiers=rows.filter(r=>r.tier)
  const banner=ladder.is_example_preview?`<div class="notice"><b>AWAITING YICHENG VM DATA — SCHEMA PREVIEW ONLY</b>${drop('ladder')}</div>`:''
- const head=heading('CME Contract-Size Ladder',"Module 01 · Yicheng’s research")+banner+pills(list)
+ const symbols=k=>ladder.commodities[k].filter(r=>r.tier).map(r=>r.symbol).join('/') || manifest.commodities[k].cme
+ const session=ladder.is_example_preview?'':' · '+esc(rows[0]?.timestamp?.slice(0,10))+' · Partial session'
+ const head=heading('CME Contract-Size Ladder',"Module 01 · Yicheng’s research"+session)+banner+pills(list,symbols)
  if(!tiers.length)return head+article('Order book snapshots',`<p>${rows.length} snapshots supplied. Export tier statistics for VECM and price discovery charts.</p>`)
  const labels=tiers.map(r=>esc(r.tier)),colors=[amber,sky,green]
  const bars=(fields,get)=>fields.map((f,i)=>trace(esc(f),labels,tiers.map(r=>get(r,f)),colors[i%3],'bar'))
@@ -191,11 +193,18 @@ function ladderView(){
  const stamp=ladder.is_example_preview?`<small class="waiting">${preview}</small>`:''
  const leader=tiers.reduce((a,b)=>a.ILS>b.ILS?a:b)
  const summary=metrics([['Contract tiers',tiers.length],['Highest ILS',esc(leader.symbol)],['ILS',pct(leader.ILS)],['IS',pct(leader.IS)],['CS',pct(leader.CS)]])
+ const smaller=list.flatMap(k=>{
+  const r=ladder.commodities[k].find(r=>r.tier==='Micro'||r.tier==='Mini')
+  return r?[['',title(k),esc(r.symbol),r.tier,pct(r.IS),pct(r.CS),pct(r.ILS)]]:[]
+ })
+ const tierComparison=smaller.length>1?article('Price discovery · Micro and Mini contracts',
+  table(['Commodity','Contract','Tier','IS','CS','ILS'],smaller)+
+  '<p>Shares are relative to each matching Full contract. The preceding evening is missing. One partial session cannot establish persistent leadership.</p>','wide'):''
  return head+summary+'<div class="grid">'+article('VECM summary',stamp+table(['Tier','Contract','α','t-stat','IS','CS','ILS'],tiers.map(r=>['',esc(r.tier),esc(r.symbol),fmt(r.alpha,4),fmt(r.t_stat),pct(r.IS),pct(r.CS),pct(r.ILS)])),'wide')+
  chart('Price discovery shares',bars(['IS','CS','ILS'],(r,f)=>r[f]),{yaxis:percent(),barmode:'group'},stamp)+
  chart('Session liquidity · contracts',bars(sessions,(r,f)=>r.session_volume?.[f]),{},stamp)+
  chart('Midquote bias · '+(tiers.find(r=>r.midquote_bias_unit)?.midquote_bias_unit||manifest.commodities[key].cme_unit),bars(['Bias'],r=>r.midquote_bias),{},stamp)+
- article('Trading Implications',stamp+'<p>Use IS, CS and ILS to identify the contract that reacts first. Compare session volume and midquote bias before routing an order to a smaller tier. Volume alone cannot establish the cost of crossing the spread.</p>')+'</div>'
+ article('Trading Implications',stamp+'<p>Use IS, CS and ILS to identify the contract that reacts first. Compare session volume and midquote bias before routing an order to a smaller tier. Volume alone cannot establish the cost of crossing the spread.</p>')+tierComparison+'</div>'
 }
 function liquidity(rows,opt){
  const prefix=opt?'total_':''

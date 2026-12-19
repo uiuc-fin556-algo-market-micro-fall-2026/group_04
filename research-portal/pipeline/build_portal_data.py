@@ -98,9 +98,9 @@ def main(root=ROOT):
     raw, drop, out = root/'data/raw', root/'data/vm_dropin', root/'portal/data'
     out.mkdir(parents=True, exist_ok=True)
 
-    def write(name, data):
+    def write(name, data, *, ensure_ascii=True):
         temp = out/(name+'.tmp')
-        temp.write_text(json.dumps(clean(data), allow_nan=False, indent=2)+'\n')
+        temp.write_text(json.dumps(clean(data), allow_nan=False, indent=2, ensure_ascii=ensure_ascii)+'\n')
         temp.replace(out/(name+'.json'))
 
     vm = {}
@@ -111,7 +111,7 @@ def main(root=ROOT):
     if not (drop/'cme_ladder.json').exists():
         ladder.unlink(missing_ok=True)
     else:
-        write('cme_ladder', dict(commodities=vm['cme_ladder']))
+        write('cme_ladder', dict(commodities=vm['cme_ladder']), ensure_ascii=False)
 
     def read(name):
         df = pd.read_parquet(raw/(name+'.parquet'))

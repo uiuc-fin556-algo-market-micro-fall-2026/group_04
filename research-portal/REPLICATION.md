@@ -39,7 +39,7 @@ research-portal/
 ├── pipeline/                 China fetch + analytics + merge of VM drop-in JSON into portal/data
 ├── data/vm_dropin/           aggregated CME JSON inputs: cme_futures.json, cme_options.json, cme_ladder.json
 ├── tests/                    test_pipeline.py (unittest), portal_smoke.cjs (Node)
-└── vm_extractors/            CME extraction code that ran on the UIUC VM (src/ of /student_work/ziw5/cme_futopt)
+└── vm_extractors/            CME extraction code that ran on the UIUC VM
     ├── run.py                driver: builds ./fast, scans the slices in slices.txt, then builds the JSON
     ├── read.c, stream.h, decode.h   C reader: zstd pcap -> text lines (definitions, stats, trades, opens)
     ├── data.py               weekly instrument definitions (templates 54/55) -> cache/<sunday>.def
@@ -56,7 +56,7 @@ Data already included (small aggregated daily summaries, no ticks):
 |---|---:|---|
 | `data/vm_dropin/cme_futures.json` | ~43 KB | CME daily dominant-contract settle/open/close, cleared volume, OI; 6 commodities × 57 dates |
 | `data/vm_dropin/cme_options.json` | ~842 KB | CME daily ATM IV, RV20, skew buckets, term structure, totals; 6 × 57 |
-| `data/vm_dropin/cme_ladder.json` = `portal/data/cme_ladder.json` | ~1 KB | Module 01 Gold Full/Micro ladder summary, 2025-02-04 |
+| `data/vm_dropin/cme_ladder.json` = `portal/data/cme_ladder.json` | ~5 KB | Module 01 five matched contract pairs, 2025-02-04 |
 | `portal/data/futures.json`, `portal/data/options.json`, `portal/data/manifest.json` | ~0.6 MB, ~3.4 MB, ~2 KB | merged China + CME portal reports the browser reads |
 
 ## 2. Hard rules for agents (non-negotiable)
@@ -150,7 +150,24 @@ cp /student_work/$NETID/cme_futopt/out/cme_futures.json /student_work/$NETID/cme
 
 Note: `/student_work` on the VM is not guaranteed to persist across reboots (see `docs/decisions.md` D14). If `/student_work/ziw5/china_raw/` is missing after a reboot, ask Winston to restore it, or regenerate the five caches with `TUSHARE_TOKEN=... python -m pipeline.fetch_china` (set in your shell environment only, never written to a file). Without `data/raw/*.parquet` the merge stops with a missing-file error; Option A still works because the merged `portal/data/` is committed.
 
-The ladder file (`data/vm_dropin/cme_ladder.json`, Module 01) is not produced by `vm_extractors/`; keep the committed copy.
+### Module 01 · CME contract-size ladder
+
+The partial 2025-02-04 session covers Gold GCJ5/MGCJ5, Silver SIH5/SILH5, Copper HGH5/MHGH5
+and Crude CLH5/MCLH5 (Full/Micro), plus Soybeans ZSH5/XKH5 (Full/Mini).
+The 2025-02-02 CME definitions showed no mini or micro for Soymeal (ZM). XK is mini soybean.
+
+From `research-portal/` on fin556btvmcli, use Python 3, bash, zstd, bc and the existing built
+tools and analysis scripts in `/student_work/ziw5/cme-ladder-price-discovery/pipeline`.
+The extractor needs writable scratch space under `/student_work/ziw5`.
+
+```bash
+python3 vm_extractors/extract_cme_ladder.py --workers 12 --out /student_work/ziw5/f2_results
+```
+
+Copy only the resulting `cme_ladder.json` into `data/vm_dropin/` and run the portal rebuild.
+Compare its manifest coverage with `manifest_vm_coverage_cme_ladder.json` in the results directory.
+See [the extraction notes](vm_extractors/CME_LADDER_EXTRACTION.md) for session boundaries,
+unresolved updates, crossed books and the sensitivity of the thin XK estimates.
 
 ### B3b. Rebuild the 04 Liquidity Clocks summary (VM, optional)
 
@@ -208,8 +225,7 @@ Mar 1 and Apr 8–9 were empty. Details and spot checks: [`vm_extractors/EXTRACT
 - ATM IV ranges (from the extraction summary): gold 13.84–24.93%, silver 25.95–36.69%, copper 20.67–39.12%,
   crude 24.10–46.19%, soybeans 13.13–21.06%, soymeal 15.21–30.50%.
 - **Scope today**: Modules 02–03 carry the daily CME futures (settle/open/close, volume, OI) and options
-  (ATM IV, skew, term structure, volume, OI) for all six commodities. Module 01 has the 2025-02-04 Gold Full/Micro
-  ladder summary only.
+  (ATM IV, skew, term structure, volume, OI) for all six commodities. Module 01 covers five pairs for the partial 2025-02-04 session.
 - Method caveats: closes are the last observed trade before the session end, not official closing marks; volume/OI are
   received cleared reports, possibly preliminary; weekly definition broadcasts can miss strikes added mid-week; option
   totals describe mapped families; Black-76 uses 4.25% continuous discounting and calendar DTE/365; rolls and missing
