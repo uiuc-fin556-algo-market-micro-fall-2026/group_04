@@ -1,29 +1,109 @@
-# FIN 556 · Commodity Research Portal
+# FIN 556 Group 4 — Research Portal Guide (Team Overview)
 
-> **Replicating this portal?** Start with [REPLICATION.md](REPLICATION.md): Option A serves the included, pre-merged data in one command; Option B regenerates the CME futures/options JSON from `/db_pcaps/` on the UIUC VM with [`vm_extractors/`](vm_extractors/), merges it, and runs the tests. It also lists the hard data rules and the verified coverage and caveats.
+Everything is now live on `main` in `FIN-556-Group4/fin556-team-project` under `research-portal/`.
 
-Winston’s final presentation covers six China–CME pairs from February through April 2025. LIVE means local data is loaded for this historical window. China observations come from Tushare and cached FX fixes. The UIUC VM is the sole CME source. No external CME vendor, API key or market-data SDK is used.
+---
 
-## Launch
+## 1. How to Open the Portal (10 Seconds)
 
-Run `./run_portal.sh` and open http://127.0.0.1:8556. Override the port with `PORT=9000 ./run_portal.sh`. The server binds to loopback. The browser loads Plotly 2.35.2 from its CDN. Market data stays local.
-
-## Refresh China data
-
-From the project root, activate the existing environment. A refresh needs a configured `TUSHARE_TOKEN`. Skip the fetch to reuse local parquet caches.
+No installs or build steps needed — just pull `main` and start a local web server:
 
 ```bash
-source <your-venv>/bin/activate
-python -m pipeline.fetch_china --refresh
-python -m pipeline.build_portal_data
+git checkout main && git pull
+bash research-portal/run_portal.sh
 ```
 
-The fetcher writes five caches to `data/raw/`. Analytics aligns options with their own futures contract, uses paired closes for traded strikes with positive closes, and otherwise uses paired settlements. Four valid active OTM strikes trigger active-only interpolation. Missing wings remain blank outside the strike range. The builder writes strict JSON into `portal/data/`. The ES module reads the manifest and the futures and options reports directly.
+Then open **http://127.0.0.1:8556** in your browser.
+*(Don't double-click `index.html` directly — the browser needs a local server to load the JSON data files.)*
 
-## Add VM coverage
+- Press **`F1`–`F5`** (or click the top bar) to switch tabs.
+- Use the **top-right theme switcher** to toggle between 5 visual styles (`Desk`, `Editorial`, `Swiss`, `Koyfin`, `Memo`).
 
-Place any available `cme_ladder.json`, `cme_futures.json` and `cme_options.json` in `data/vm_dropin/` following [the handoff schema](VM_DATA_SCHEMAS.md). Run `python -m pipeline.merge_vm_data` and reload. Futures and options comparisons appear under each commodity’s `cross_market` field. Ladder statistics use a separate file. AWAITING VM DATA — SCHEMA PREVIEW identifies illustrative ladder values. Never submit example files as market data.
+---
 
-## Verify
+## 2. How the Pipeline Works (End to End)
 
-Run `python -m unittest discover -s tests -v` and `node tests/portal_smoke.cjs`. The latter checks rendering logic and chart inputs with a stubbed browser and plotting API.
+Raw CME market data is huge and licensed, so **all heavy processing happens on the UIUC VM (`fin556btvmcli`)** and **only small aggregated JSON files (< 5 MB)** live in GitHub:
+
+```text
+  [1. Raw Data on UIUC VM]
+      ├── /db_pcaps/                         (CME Globex MDP 3.0 captures, Feb–Apr 2025)
+      ├── /student_work/ziw5/china_raw/      (China Tushare futures, options & USDCNY FX)
+      └── /student_work/jiafeng4/buckets/    (Jeff's 5-min MDP 3.0 order-book buckets)
+                    │
+                    ▼
+  [2. VM Extractors & Merge Pipeline]
+      ├── research-portal/vm_extractors/     (C/Python CME decoders + liquidity-clock aggregator)
+      └── research-portal/pipeline/          (Aligns CME & China dates, FX, contract units)
+                    │
+                    ▼  (only tiny summary JSONs leave the VM)
+  [3. Committed Portal Data]  (research-portal/portal/data/)
+      ├── cme_ladder.json         (1 KB)
+      ├── futures.json            (630 KB)
+      ├── options.json            (3.37 MB)
+      └── liquidity_clocks.json   (434 KB)
+                    │
+                    ▼
+  [4. Static Interactive Portal]  (research-portal/portal/)
+      └── index.html + app.js + styles.css   (Plotly charts, 5 tabs, 5 themes)
+```
+
+---
+
+## 3. What Each Portal Tab Includes
+
+### `F1` · Executive Signal Matrix
+- **What it is:** The landing overview that ties all four research modules together on one screen.
+- **What's inside:** Headline findings and quick-jump cards into each module so presenters can frame the whole story before drilling into charts.
+
+### `F2` · CME Contract-Size Ladder (`cme_ladder.json`)
+- **What it is:** Compares standard vs. mini/micro CME contract tiers on the same underlying.
+- **What's inside:** Price-discovery and contract-size ladder metrics showing how liquidity and information share split across contract sizes.
+
+### `F3` · Cross-Market Futures (`futures.json`)
+- **What it is:** Side-by-side comparison of **CME/CBOT vs. China domestic futures** across 6 commodities (57 CME trading days from Feb 3 – Apr 29, 2025; 54 dates aligned with China).
+- **What's inside:** FX-adjusted price/basis comparisons, cross-market spreads, return co-movement, and volume/open-interest dynamics built from `/db_pcaps/` + China Tushare futures caches.
+
+### `F4` · Cross-Market Options & Volatility (`options.json`)
+- **What it is:** Implied volatility and options-surface comparison between US (CME) and China commodity options.
+- **What's inside:** Interactive IV smiles/surfaces, term structure, skew, and cross-market volatility differentials aligned across the Feb–Apr 2025 window.
+
+### `F5` · Intraday Liquidity Clocks (`liquidity_clocks.json`)
+- **What it is:** 24-hour Chicago-time (`America/Chicago`) intraday microstructure comparison of **ES front-month (Feb 3 – Apr 30, 2025)** vs. **CME Bitcoin Feb front-month (`S42078358`, Feb 3 – Feb 28, 2025)** built directly from Jeff's MDP 3.0 5-minute order-book buckets.
+- **What's inside:**
+  - **Headline KPI strip:** Trading days, US vs. Asia 5-level bid depth (`ES` rises `2.13×` from ~103 to ~219 contracts; `BTC` stays flat near ~12–13), US spreads (`0.476 bp` ES vs. `4.930 bp` BTC), and Europe+US volatility peak (`19.43 bp` ES vs. `27.44 bp` BTC).
+  - **Main 24-Hour Clock:** Switch across all 8 metrics (spread in bp/ticks, top-of-book & 5-level bid/ask depth, 5-level imbalance, 5-min realized vol, 5-min volume, coverage), 4 comparison modes (`ES vs BTC` dual-axis, `ES` with IQR band, `ESH5 vs ESM5` March roll, `BTC` with IQR band), Mean/Median, and linear/log scale. The 16:00–17:00 CT Globex maintenance halt is cleanly masked so overnight curves stay readable.
+  - **4-Panel Overview:** Spread, 5-Level Bid Depth, Realized Vol, and Volume side by side for quick slide viewing.
+  - **Session Means & Daily Stability:** Asia / Europe / US indexed comparison (using Jeff's D21 trusted-book rule and full New York US session) next to day-by-day depth stability marking the March 17 ES roll.
+
+---
+
+## 4. Where Shared Files Live on the UIUC VM
+
+Both folders below use `711` permissions on the top folder (so `ls /student_work/<user>` is blocked, just go straight to the subfolder path):
+
+- **Winston's shared data:**
+  - `/student_work/ziw5/china_raw/` — China Tushare futures, options & FX Parquets
+  - `/student_work/ziw5/cme_futopt/out/` — Extracted CME futures & options JSONs
+  - `/student_work/ziw5/fin556-portal/portal/data/` — Merged portal JSONs
+  - `/student_work/ziw5/liqclock/` — Liquidity-clock extractor & output JSON
+- **Jeff's shared data:**
+  - `/student_work/jiafeng4/buckets/` — ES & BTC 5-minute Parquets and D21 session CSVs
+
+---
+
+## 5. Three Quick Ground Rules Before Pushing Changes
+
+1. **Never commit raw data or Parquets** — only code, docs, and small aggregated JSONs under 5 MB.
+2. **Run the two checks** from the repo root before pushing:
+   ```bash
+   python3 scripts/check_no_data.py
+   node research-portal/tests/portal_smoke.cjs
+   ```
+3. **Full step-by-step rebuild instructions** live in `research-portal/REPLICATION.md`.
+
+---
+
+## Reference Docs
+- [REPLICATION.md](REPLICATION.md) — full step-by-step instructions to serve Option A or rebuild all CME, China, and Liquidity Clocks JSONs from the UIUC VM (Option B).
+- [VM_DATA_SCHEMAS.md](VM_DATA_SCHEMAS.md) — handoff schemas for `cme_ladder.json`, `cme_futures.json`, and `cme_options.json`.
