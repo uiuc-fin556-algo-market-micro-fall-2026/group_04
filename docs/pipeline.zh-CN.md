@@ -84,6 +84,7 @@ sid 会被回收（2025 年的 42003617 现在是别的合约），**不要用�
 | 价差永不为负 | `metrics._valid_mask` 剔除 ask≤bid 的事件；`test_empty_side_spread_is_nan_not_negative` |
 | 同一天重跑结果一致 | 全流程无随机数、无墙钟；`extract` 的 JSON/npz 字节级可比 |
 | level_mismatch = 0 | `*.coverage.json`，>0 说明偏移或簿逻辑有问题 |
+| 覆盖率不到 50% 的桶没有指标，也不进任何时段统计（成交量也一样） | `bucket_metrics`；`session_means` / `session_table` / 时钟曲线按 `coverage` 过滤（D21） |
 | 成交量：开盘 > 午盘 | 在 Parquet 上：`df.groupby('session_name')['volume'].mean()` |
 | 成交量对账 | T48 的 `volume` 按 UTC 日求和 vs CME 公开日成交量（同一合约） |
 

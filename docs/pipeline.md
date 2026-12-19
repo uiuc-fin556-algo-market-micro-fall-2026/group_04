@@ -110,10 +110,19 @@ scripts/build_period.sh $V /db_pcaps/glbx_pcaps $W/entries $W/buckets/daily 2025
 $V scripts/front_month.py --buckets $W/buckets/daily --first 20250203 --last 20250430 --roll <ROLL DATE> \
      --contracts ESH5 ESM5 --front ES_front --out $W/buckets/ES_20250203_20250430.parquet
 
-# 3.5 the liquidity-clock figures and the session table
+# 3.5 the liquidity-clock figures and the session tables
 $V scripts/liquidity_clock_figures.py --parquet $W/buckets/ES_20250203_20250430.parquet --out $W/figs \
      --front ES_front --compare ESH5 ESM5
+#   writes session_means.csv (per session label) and session_table.csv (three cash sessions) next to the figures;
+#   the table of one symbol on its own, without drawing anything:
+$V scripts/session_table.py --parquet $W/buckets/ES_20250203_20250430.parquet --symbol ES_front --markdown
 ```
+
+Session statistics count a bucket only when its book was trusted for at least half of the time (D21). `bucket_metrics`
+blanks the book metrics in the other buckets, but volume is a plain sum that stays 0 there: over every bucket of the
+February 2025 Bitcoin contract the US-hours mean volume is 51 contracts per 5 minutes, over the trusted ones 59. The
+US row of `session_table` is the whole New York session, 09:30–16:00 (`in_us_cash`); the label `us` is the afternoon
+only, the morning is `europe+us`.
 
 `run_all build --dates A-B` also builds a whole range as one file (the book carries from day to day); use it only
 when the entries of the range fit in memory. `scripts/run_day_by_day.sh` is the bounded-space variant that extracts
@@ -173,7 +182,7 @@ professor. Price fingerprints cross-checked against public settlement prices are
 | same day, same result | no randomness, no wall-clock anywhere; `sanity_check --compare` on a rerun |
 | level_mismatch = 0 | `*.coverage.json`; > 0 means an offset or book-logic problem |
 | the learned book agrees with the feed | `scripts/bootstrap_sensitivity.py`: level checks that disagreed, crossed books, trust losses, trades outside the prior quote |
-| a bucket with < 50 % coverage has no metrics | `bucket_metrics`; `coverage` column next to every metric |
+| a bucket with < 50 % coverage has no metrics | `bucket_metrics`; `coverage` column next to every metric. Such a bucket is also left out of every session statistic, volume included (`session_means`, `session_table`, the clock curve; D21) |
 | volume at the open > lunch | `scripts/sanity_check.py` (soft); on 02-04: 12,006 vs 9,010 contracts per bucket |
 | volume reconciliation | daily sum of T48 `volume` vs CME's public daily volume for the same contract |
 
@@ -195,8 +204,8 @@ $V scripts/sanity_check.py --parquet $W/buckets/ESH5_20250203_20250203.parquet -
 | `src/mdp3/sessions.py` | session labels (DST-safe) + Globex maintenance-halt flag |
 | `src/mdp3/synth.py` | synthetic encoder (tests; also the minimal reference implementation of the protocol) |
 | `src/pipeline/*.py` | `extract_file` / `inventory` / `build_buckets` / `run_all` |
-| `src/analysis/liquidity_clock.py` | the clock figure and the session-means table |
+| `src/analysis/liquidity_clock.py` | the clock figure; `session_means` (per session label) and `session_table` (Asia / Europe / US cash hours), trusted buckets only |
 | `scripts/bootstrap_sensitivity.py`, `scripts/rptseq_check.py` | validation of the learned book and of the loss rule on real days |
 | `scripts/roll_date.py`, `scripts/build_period.sh`, `scripts/front_month.py` | roll date, period build, joined table |
-| `scripts/liquidity_clock_figures.py`, `scripts/sanity_check.py`, `scripts/bucket_peek.py` | figures, session table, quality gates, a look at the values |
+| `scripts/liquidity_clock_figures.py`, `scripts/session_table.py`, `scripts/sanity_check.py`, `scripts/bucket_peek.py` | figures and session tables, the session table on its own, quality gates, a look at the values |
 | `docs/decisions.md` | D15–D20: bootstrap, loss rule, ten-level window, wire order, roll, price scale |

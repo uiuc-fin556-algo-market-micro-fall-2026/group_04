@@ -117,7 +117,8 @@ git config core.hooksPath .githooks                     # pre-commit: refuse dat
 ```
 
 CI (`.github/workflows/ci.yml`) runs the tests and the data guard on every push and PR; after the bucket Parquet exists,
-`python scripts/sanity_check.py --parquet <files>` runs the plan's sanity checks in one go.
+`python scripts/sanity_check.py --parquet <files>` runs the plan's sanity checks in one go, and
+`python scripts/session_table.py --parquet <files> --symbol <symbol>` prints the session table (Asia / Europe / US hours).
 
 Then follow [`docs/pipeline.md`](docs/pipeline.md) (on the VM, start with [`scripts/vm_setup.sh`](scripts/vm_setup.sh)).
 
@@ -125,9 +126,9 @@ Then follow [`docs/pipeline.md`](docs/pipeline.md) (on the VM, start with [`scri
 ├── AGENTS.md          rules of the road: red lines, map, layers, agent behaviour, status
 ├── src/mdp3/          CME MDP 3.0 decoder (numba), MBP book replay, 5-min metrics, session labels
 ├── src/pipeline/      command line: inventory · extract_file · build_buckets · run_all
-├── src/analysis/      liquidity-clock figure + session means (layer 4 starter)
+├── src/analysis/      liquidity-clock figure + session tables (layer 4 starter)
 ├── notebooks/         01_liquidity_clocks.py — analysis starter with TODOs (percent script)
-├── scripts/           vm_setup.sh · check_no_data.py (data guard) · sanity_check.py
+├── scripts/           vm_setup.sh · check_no_data.py (data guard) · sanity_check.py · session_table.py
 ├── .githooks/         pre-commit that runs the data guard (enable: git config core.hooksPath .githooks)
 ├── .github/workflows/ CI: tests + data guard on every push / PR
 ├── docs/              pipeline runbook, decisions log, team roles, meeting minutes

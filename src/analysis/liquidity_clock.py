@@ -13,6 +13,7 @@ Usage:
 from __future__ import annotations
 
 from typing import Optional, Sequence
+from zoneinfo import ZoneInfo
 
 import matplotlib
 import matplotlib.pyplot as plt
@@ -37,6 +38,27 @@ def _minute_of_day(df: pd.DataFrame) -> np.ndarray:
     return (ct.dt.hour * 60 + ct.dt.minute).to_numpy()
 
 
+def _trusted(df: pd.DataFrame, min_coverage: float = 0.5) -> pd.Series:
+    """Buckets whose book was trusted for at least half of their time: the only ones a session statistic counts.
+
+    `bucket_metrics` blanks the book metrics in the other buckets, but volume is a plain sum and stays 0 there
+    (a shut market, a day without captures). Averaged over every bucket, the US-hours volume of the February 2025
+    Bitcoin sample is 51 contracts per 5 minutes; over the trusted ones it is 59 (found 2026-12-19).
+    """
+    if "coverage" not in df:
+        return pd.Series(True, index=df.index)
+    return df["coverage"] >= min_coverage
+
+
+def us_cash_hours(df: pd.DataFrame) -> pd.Series:
+    """Inside New York 09:30-16:00: the table's `in_us_cash` column, or the bucket start in New York time."""
+    if "in_us_cash" in df:
+        return df["in_us_cash"].astype(bool)
+    ny = pd.to_datetime(df["bucket_start_utc"], utc=True).dt.tz_convert(ZoneInfo("America/New_York"))
+    s = ny.dt.hour * 3600 + ny.dt.minute * 60 + ny.dt.second
+    return (s >= 9 * 3600 + 30 * 60) & (s < 16 * 3600)
+
+
 def _shade_sessions(ax, sample_df: Optional[pd.DataFrame] = None):
     ax.axvspan(8 * 60 + 30, 15 * 60, color="#4C72B0", alpha=0.10, lw=0)   # US cash 09:30-16:00 New York = 08:30-15:00 Chicago
     ax.axvspan(17 * 60, 24 * 60, color="#4C72B0", alpha=0.06, lw=0)
@@ -56,19 +78,23 @@ def liquidity_clock(df: pd.DataFrame, metric: str, symbols: Optional[Sequence[st
                     save: Optional[str] = None, show_cov: bool = True):
     """One panel per symbol: median `metric` per 5-minute bucket of the Chicago day across all days in `df`.
 
-    Buckets with coverage < 0.5 already carry NaN metrics (metrics.py hides them), so the mean is over
-    trustworthy buckets only; the share of such buckets per time of day is drawn as a thin line when show_cov.
+    Only buckets whose book was trusted for at least half of the time enter the median (`_trusted`): for the book
+    metrics that makes no difference, metrics.py already blanks them elsewhere, but volume is a plain sum, and a
+    Sunday afternoon on which the market is shut must not count as a day that traded 0. The share of trusted
+    buckets per time of day is drawn as a thin line when show_cov. The sample dates on the x axis are read from
+    the trusted buckets.
     """
     if metric not in METRICS:
         raise ValueError(f"metric must be one of {sorted(METRICS)}")
     label, logy = METRICS[metric]
     d = df.dropna(subset=["bucket_start_utc"]).copy()
     d["ct_min"] = _minute_of_day(d)
+    d["trusted"] = _trusted(d)
     syms = list(symbols) if symbols else sorted(d["symbol"].unique())
     fig, axes = plt.subplots(len(syms), 1, figsize=(11, 3.2 * len(syms)), squeeze=False, sharex=True)
     for ax, sym in zip(axes[:, 0], syms):
         g = d[d["symbol"] == sym]
-        prof = g.groupby("ct_min")[metric].median()
+        prof = g[g["trusted"]].groupby("ct_min")[metric].median()
         if smooth > 1:
             prof = prof.rolling(smooth, center=True, min_periods=1).median()
         _shade_sessions(ax, g)
@@ -94,7 +120,9 @@ def liquidity_clock(df: pd.DataFrame, metric: str, symbols: Optional[Sequence[st
     # the x axis is minutes of the Chicago day - the unit _shade_sessions draws in
     axes[-1, 0].set_xticks(range(0, 24 * 60 + 1, 2 * 60))
     axes[-1, 0].set_xticklabels([f"{h:02d}:00" for h in range(0, 25, 2)])
-    axes[-1, 0].set_xlabel("Chicago local time (Globex clock); sample Feb–Apr 2025, 5-minute buckets")
+    on = pd.to_datetime(d.loc[d["trusted"], "bucket_start_utc"], utc=True)
+    span = f"sample {on.min():%Y-%m-%d} to {on.max():%Y-%m-%d}" if len(on) else "no bucket with a trusted book"
+    axes[-1, 0].set_xlabel(f"Chicago local time (Globex clock); {span}, 5-minute buckets")
     fig.suptitle("Liquidity clock — median per time of day over the sample", y=0.995, fontsize=12)
     fig.tight_layout()
     if save:
@@ -102,9 +130,35 @@ def liquidity_clock(df: pd.DataFrame, metric: str, symbols: Optional[Sequence[st
     return fig
 
 
-def session_means(df: pd.DataFrame, metric: str, by_day: bool = False) -> pd.DataFrame:
-    """Mean/median of `metric` per symbol and session (the first table the report needs)."""
+def session_means(df: pd.DataFrame, metric: str, by_day: bool = False, min_coverage: float = 0.5) -> pd.DataFrame:
+    """Mean/median of `metric` per symbol and session label, over the trusted buckets (see `_trusted`)."""
     d = df.dropna(subset=["bucket_start_utc", metric])
+    d = d[_trusted(d, min_coverage)]
     d = d[d["session_name"] != "off"]
     keys = ["symbol", "session_name"] + (["trading_day"] if by_day and "trading_day" in d else [])
     return d.groupby(keys)[metric].agg(["count", "mean", "median", "std"]).reset_index()
+
+
+TABLE_METRICS = ("volume", "spread_bp", "spread_ticks", "depth1_bid", "depth5_bid", "rv_bp")
+
+
+def session_table(df: pd.DataFrame, metrics: Sequence[str] = TABLE_METRICS, min_coverage: float = 0.5) -> pd.DataFrame:
+    """The three cash sessions side by side, per symbol: count, mean and median of every metric (long format).
+
+    Asia and Europe are the `asia` and `europe` labels of `sessions.py`: Tokyo 09:00-15:00, and London from 08:00
+    local until New York opens. US is the whole New York session, 09:30-16:00 (`us_cash_hours`), not the label
+    `us`, which is the afternoon only - the morning is labelled `europe+us`. On the February 2025 Bitcoin sample
+    the label gives 56 contracts for the trusted buckets of the afternoon, 48 when the shut Sunday afternoons are
+    counted too; the session trades 59 (found 2026-12-19).
+    """
+    d = df[_trusted(df, min_coverage)]
+    us = us_cash_hours(d)
+    out = []
+    for sym, g in d.groupby("symbol"):
+        for name, m in (("asia", g["session_name"] == "asia"), ("europe", g["session_name"] == "europe"), ("us", us[g.index])):
+            for metric in metrics:
+                if metric in g:
+                    v = g.loc[m, metric].dropna()
+                    out.append(dict(symbol=sym, session=name, metric=metric, count=len(v),
+                                    mean=v.mean() if len(v) else np.nan, median=v.median() if len(v) else np.nan))
+    return pd.DataFrame(out, columns=["symbol", "session", "metric", "count", "mean", "median"])

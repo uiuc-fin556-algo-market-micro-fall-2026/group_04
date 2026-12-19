@@ -141,3 +141,51 @@ def test_liquidity_clock_shades_the_us_cash_session_in_chicago_time(tmp_path):
     spans = sorted((round(p.get_x()), round(p.get_width())) for p in fig.axes[0].patches)
     assert (8 * 60 + 30, 6 * 60 + 30) in spans
     matplotlib.pyplot.close("all")
+
+
+def test_session_statistics_count_only_buckets_with_a_trusted_book(tmp_path):
+    """2026-12-19: `session_means` and the clock figure took every bucket. metrics.py blanks the book metrics where
+    the book was not trusted, but volume is a plain sum that stays 0 - so the three Sunday afternoons of the
+    February Bitcoin sample, on which the market is shut, counted as afternoons that traded nothing: a US-hours
+    mean of 51 contracts where the trusted buckets give 59."""
+    from src.analysis.liquidity_clock import session_means, session_table
+    df = pd.read_parquet(_make_buckets(tmp_path, symbol="BTCH5"))
+    df["in_us_cash"] = df["session_name"].isin(["us", "europe+us"])   # what `run_all build` adds
+    # 15:00-21:00 UTC are New York 09:30-16:00 (EST): 18 buckets "europe+us", then 54 "us"; 00:00-03:55 UTC are "asia"
+    df.loc[df.index[40:90], ["coverage", "volume"]] = [0.0, 0.0]      # 18:20-22:25 UTC: no book, no trades
+    live = df["coverage"] >= 0.5
+    assert int((live & df["in_us_cash"]).sum()) == 40 and int((live & (df["session_name"] == "us")).sum()) == 22
+    sm = session_means(df, "volume")
+    row = sm[sm["session_name"] == "us"].iloc[0]
+    assert row["count"] == 22 and abs(row["mean"] - df.iloc[18:40]["volume"].mean()) < 1e-12
+    assert set(sm["session_name"]) == {"us", "europe+us", "asia"} and sm[sm["session_name"] == "europe+us"]["count"].iloc[0] == 18
+    t = session_table(df, metrics=("volume",))
+    get = lambda s: t[t["session"] == s].iloc[0]
+    assert get("us")["count"] == 40 and abs(get("us")["mean"] - df.loc[live & df["in_us_cash"], "volume"].mean()) < 1e-12
+    assert get("asia")["count"] == 48 and get("europe")["count"] == 0 and np.isnan(get("europe")["mean"])
+    # a table without the flag (metrics layer only): 09:30-16:00 New York time, read off the bucket start
+    pd.testing.assert_frame_equal(session_table(df.drop(columns="in_us_cash"), metrics=("volume",)), t)
+
+
+def test_us_cash_hours_follow_new_york_time_across_the_clock_change():
+    from src.analysis.liquidity_clock import us_cash_hours
+    t = pd.to_datetime(["2025-02-03T14:25Z", "2025-02-03T14:30Z", "2025-02-03T20:55Z", "2025-02-03T21:00Z",
+                        "2025-03-10T13:25Z", "2025-03-10T13:30Z"], utc=True)   # 09:25 / 09:30 / 15:55 / 16:00, EST then EDT
+    assert us_cash_hours(pd.DataFrame({"bucket_start_utc": t})).tolist() == [False, True, True, False, False, True]
+
+
+def test_clock_curve_and_sample_label_leave_out_the_days_without_a_book(tmp_path):
+    """The same rule for the figure - a day on which the market was shut is not a day that traded 0 - and the
+    sample on the x axis is the one in the table, not a caption typed into the code (it said Feb-Apr 2025 under a
+    figure of February alone)."""
+    from src.analysis.liquidity_clock import liquidity_clock
+    df = pd.read_parquet(_make_buckets(tmp_path, symbol="BTCH5"))
+    shut = df.copy()                                                     # the same Chicago hours a week later, market shut
+    shut["bucket_start_ns"] = shut["bucket_start_ns"] + 7 * 86_400 * S
+    shut["bucket_start_utc"] = pd.to_datetime(shut["bucket_start_utc"], utc=True) + pd.Timedelta(weeks=1)
+    shut[["coverage", "volume"]] = 0.0
+    ax = liquidity_clock(pd.concat([df, shut], ignore_index=True), "volume", smooth=1).axes[0]
+    curve = max(ax.lines, key=lambda ln: len(ln.get_xdata()))            # the curve, not the twin axis
+    y = dict(zip(np.asarray(curve.get_xdata(), int), np.asarray(curve.get_ydata())))
+    assert y[9 * 60] == df["volume"].iloc[0] and "sample 2025-02-03 to 2025-02-04" in ax.get_xlabel()
+    matplotlib.pyplot.close("all")

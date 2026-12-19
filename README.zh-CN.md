@@ -109,7 +109,7 @@ python -m pytest tests -q                               # 测试，不需要任�
 git config core.hooksPath .githooks                     # pre-commit：拒绝数据类文件（红线 1）
 ```
 
-CI（`.github/workflows/ci.yml`）在每次 push / PR 上跑测试和数据防线；桶 Parquet 出来之后，`python scripts/sanity_check.py --parquet <文件>` 一条命令跑完计划里的合理性检查。
+CI（`.github/workflows/ci.yml`）在每次 push / PR 上跑测试和数据防线；桶 Parquet 出来之后，`python scripts/sanity_check.py --parquet <文件>` 一条命令跑完计划里的合理性检查，`python scripts/session_table.py --parquet <文件> --symbol <symbol>` 打印时段表（亚洲 / 欧洲 / 美股时段）。
 
 然后照 [`docs/pipeline.zh-CN.md`](docs/pipeline.zh-CN.md) 走（VM 上从 [`scripts/vm_setup.sh`](scripts/vm_setup.sh) 开始）。
 
@@ -119,7 +119,7 @@ CI（`.github/workflows/ci.yml`）在每次 push / PR 上跑测试和数据防�
 ├── src/pipeline/      命令行：inventory · extract_file · build_buckets · run_all
 ├── src/analysis/      流动性时钟图 + 时段统计（第 4 层起点）
 ├── notebooks/         01_liquidity_clocks.py —— 带TODO 的分析起点（百分号脚本）
-├── scripts/           vm_setup.sh · check_no_data.py（数据防线）· sanity_check.py
+├── scripts/           vm_setup.sh · check_no_data.py（数据防线）· sanity_check.py · session_table.py
 ├── .githooks/         跑数据防线的 pre-commit（开启：git config core.hooksPath .githooks）
 ├── .github/workflows/ CI：每次 push / PR 跑测试 + 数据防线
 ├── docs/              管道运行手册、决策记录、分工、会议纪要
