@@ -300,6 +300,10 @@ code{color:var(--text)}
 .yy-controls [aria-pressed=true]{color:var(--amber);background:var(--selected);border-color:currentColor}
 .yy-legend{gap:6px 14px;color:var(--copy)}
 .yy-ranking .plot{height:620px}
+.yy-scatter .plot{height:540px}
+.yy-caption{margin:4px 14px 12px;color:var(--copy);font-size:12px}
+.yy-findings .yy-item{border-bottom:0}
+@media(min-width:901px){.yy-findings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}.yy-findings :is(h3,p){grid-column:1/-1}}
 .yy-pass .plot{height:570px}
 .yy-sim .plot,.yy-fine .plot{height:295px}
 .yy .yy-missing{margin:16px;border-left:2px solid var(--amber);background:var(--raised)}
@@ -349,15 +353,15 @@ code{color:var(--text)}
  & .outlook{border:1px dashed var(--red);border-radius:var(--radius)}
  & .outlook .card{border:0}
  & .yy-source{border-radius:var(--radius)}
- & .yy-split:has(.yy-ranking){grid-template-columns:minmax(0,1fr)}
- & .yy-ranking + article{
+ & .yy-lead-split{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ & .yy-findings{
   display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));
   background:#0B0C0D;--panel:#0B0C0D;--copy:#D5DBE0;--text:white;color:white;
   border:0;border-radius:0;padding:12px
 }
- & .yy-ranking + article :is(h3,p){grid-column:1/-1}
- & .yy-ranking + article :is(h3,.yy-item){border:0}
- & .yy-ranking + article h3{font-size:23px}
+ & .yy-findings :is(h3,p){grid-column:1/-1}
+ & .yy-findings :is(h3,.yy-item){border:0}
+ & .yy-findings h3{font-size:23px}
 }
 @media(min-width:1381px) and (max-width:1530px){
  .themes button{padding-inline:2px;gap:2px}

@@ -39,107 +39,191 @@
     {
       "pair": "BTC–MBT",
       "asset": "Crypto",
-      "tick": "same"
+      "tick": "same",
+      "name": "Bitcoin: standard vs Micro",
+      "tick_ratio": 1.0,
+      "trading_share": 0.131922,
+      "trading_share_pct": "13.2%"
     },
     {
       "pair": "NQ–MNQ",
       "asset": "Equity index",
-      "tick": "same"
+      "tick": "same",
+      "name": "Nasdaq-100: E-mini vs Micro",
+      "tick_ratio": 1.0,
+      "trading_share": 0.230817,
+      "trading_share_pct": "23.1%"
     },
     {
       "pair": "YM–MYM",
       "asset": "Equity index",
-      "tick": "same"
+      "tick": "same",
+      "name": "Dow: E-mini vs Micro",
+      "tick_ratio": 1.0,
+      "trading_share": 0.102518,
+      "trading_share_pct": "10.3%"
     },
     {
       "pair": "RTY–M2K",
       "asset": "Equity index",
-      "tick": "same"
+      "tick": "same",
+      "name": "Russell 2000: E-mini vs Micro",
+      "tick_ratio": 1.0,
+      "trading_share": 0.040807,
+      "trading_share_pct": "4.1%"
     },
     {
       "pair": "SI–SIL",
       "asset": "Metals",
-      "tick": "same"
+      "tick": "same",
+      "name": "Silver: 5,000 oz vs 1,000 oz",
+      "tick_ratio": 1.0,
+      "trading_share": 0.061661,
+      "trading_share_pct": "6.2%"
     },
     {
       "pair": "ES–MES",
       "asset": "Equity index",
-      "tick": "same"
+      "tick": "same",
+      "name": "S&P 500: E-mini vs Micro",
+      "tick_ratio": 1.0,
+      "trading_share": 0.081673,
+      "trading_share_pct": "8.2%"
     },
     {
       "pair": "GC–MGC",
       "asset": "Metals",
-      "tick": "same"
+      "tick": "same",
+      "name": "Gold: 100 oz vs 10 oz",
+      "tick_ratio": 1.0,
+      "trading_share": 0.090568,
+      "trading_share_pct": "9.1%"
     },
     {
       "pair": "CL–MCL",
       "asset": "Energy",
-      "tick": "same"
+      "tick": "same",
+      "name": "Crude oil: standard vs Micro",
+      "tick_ratio": 1.0,
+      "trading_share": 0.027921,
+      "trading_share_pct": "2.8%"
     },
     {
       "pair": "HG–MHG",
       "asset": "Metals",
-      "tick": "same"
+      "tick": "same",
+      "name": "Copper: standard vs Micro",
+      "tick_ratio": 1.0,
+      "trading_share": 0.034831,
+      "trading_share_pct": "3.5%"
     },
     {
       "pair": "ETH–MET",
       "asset": "Crypto",
-      "tick": "same"
+      "tick": "same",
+      "name": "Ether: standard vs Micro",
+      "tick_ratio": 1.0,
+      "trading_share": 0.013361,
+      "trading_share_pct": "1.3%"
     },
     {
       "pair": "6E–E7",
       "asset": "FX",
-      "tick": "coarse"
+      "tick": "coarse",
+      "name": "Euro FX: standard vs E-mini",
+      "tick_ratio": 2.0,
+      "trading_share": 0.013069,
+      "trading_share_pct": "1.3%"
     },
     {
       "pair": "CL–QM",
       "asset": "Energy",
-      "tick": "coarse"
+      "tick": "coarse",
+      "name": "Crude oil: standard vs E-mini",
+      "tick_ratio": 2.5,
+      "trading_share": 0.013022,
+      "trading_share_pct": "1.3%"
     },
     {
       "pair": "6E–M6E",
       "asset": "FX",
-      "tick": "coarse"
+      "tick": "coarse",
+      "name": "Euro FX: standard vs Micro",
+      "tick_ratio": 2.0,
+      "trading_share": 0.017396,
+      "trading_share_pct": "1.7%"
     },
     {
       "pair": "NG–MNG",
       "asset": "Energy",
-      "tick": "same"
+      "tick": "same",
+      "name": "Natural gas: standard vs Micro",
+      "tick_ratio": 1.0,
+      "trading_share": 0.009419,
+      "trading_share_pct": "0.94%"
     },
     {
       "pair": "6J–J7",
       "asset": "FX",
-      "tick": "coarse"
+      "tick": "coarse",
+      "name": "Japanese yen: standard vs E-mini",
+      "tick_ratio": 2.0,
+      "trading_share": 0.002896,
+      "trading_share_pct": "0.29%"
     },
     {
       "pair": "GC–QO",
       "asset": "Metals",
-      "tick": "coarse"
+      "tick": "coarse",
+      "name": "Gold: 100 oz vs E-mini 50 oz",
+      "tick_ratio": 2.5,
+      "trading_share": 0.009418,
+      "trading_share_pct": "0.94%"
     },
     {
       "pair": "SI–QI",
       "asset": "Metals",
-      "tick": "coarse"
+      "tick": "coarse",
+      "name": "Silver: standard vs E-mini",
+      "tick_ratio": 2.5,
+      "trading_share": 0.004506,
+      "trading_share_pct": "0.45%"
     },
     {
       "pair": "NG–QG",
       "asset": "Energy",
-      "tick": "coarse"
+      "tick": "coarse",
+      "name": "Natural gas: standard vs E-mini",
+      "tick_ratio": 5.0,
+      "trading_share": 0.00862,
+      "trading_share_pct": "0.86%"
     },
     {
       "pair": "6J–MJY",
       "asset": "FX",
-      "tick": "coarse"
+      "tick": "coarse",
+      "name": "Japanese yen: standard vs Micro",
+      "tick_ratio": 2.0,
+      "trading_share": 0.000291,
+      "trading_share_pct": "0.03%"
     },
     {
       "pair": "HG–QC",
       "asset": "Metals",
-      "tick": "coarse"
+      "tick": "coarse",
+      "name": "Copper: standard vs E-mini",
+      "tick_ratio": 4.0,
+      "trading_share": 0.001905,
+      "trading_share_pct": "0.19%"
     },
     {
       "pair": "GC–1OZ",
       "asset": "Metals",
-      "tick": "coarse"
+      "tick": "coarse",
+      "name": "Gold: 100 oz vs 1 oz",
+      "tick_ratio": 2.5,
+      "trading_share": 0.000258,
+      "trading_share_pct": "0.03%"
     }
   ],
   "rankings": {
@@ -230,7 +314,92 @@
           "value": 0.059
         }
       ],
-      "us": null,
+      "us": [
+        {
+          "pair": "BTC–MBT",
+          "value": 0.628
+        },
+        {
+          "pair": "YM–MYM",
+          "value": 0.558
+        },
+        {
+          "pair": "NQ–MNQ",
+          "value": 0.512
+        },
+        {
+          "pair": "RTY–M2K",
+          "value": 0.464
+        },
+        {
+          "pair": "SI–SIL",
+          "value": 0.454
+        },
+        {
+          "pair": "ES–MES",
+          "value": 0.442
+        },
+        {
+          "pair": "CL–MCL",
+          "value": 0.39
+        },
+        {
+          "pair": "GC–MGC",
+          "value": 0.382
+        },
+        {
+          "pair": "HG–MHG",
+          "value": 0.344
+        },
+        {
+          "pair": "ETH–MET",
+          "value": 0.266
+        },
+        {
+          "pair": "6E–E7",
+          "value": 0.23
+        },
+        {
+          "pair": "NG–MNG",
+          "value": 0.221
+        },
+        {
+          "pair": "CL–QM",
+          "value": 0.208
+        },
+        {
+          "pair": "6J–J7",
+          "value": 0.175
+        },
+        {
+          "pair": "6E–M6E",
+          "value": 0.166
+        },
+        {
+          "pair": "GC–QO",
+          "value": 0.141
+        },
+        {
+          "pair": "SI–QI",
+          "value": 0.127
+        },
+        {
+          "pair": "NG–QG",
+          "value": 0.089
+        },
+        {
+          "pair": "6J–MJY",
+          "value": 0.074
+        },
+        {
+          "pair": "HG–QC",
+          "value": 0.065
+        },
+        {
+          "pair": "GC–1OZ",
+          "value": 0.064
+        }
+      ],
       "overnight": [
         {
           "pair": "BTC–MBT",
@@ -755,7 +924,7 @@
     "pairs": "base.txt, All 21 pairs, ranked. Tick classes follow the coarser-tick range and paired labels, cross-checked with v2_page_1.png, v2_page_5.png and v2_page_6.png.",
     "rankings": {
       "midquote.whole": "base.txt",
-      "midquote.us": "Uncaptured. midUS.txt repeats the microON.txt ranking.",
+      "midquote.us": "Yicheng's embedded D.ladders dataset (mid.rth), extracted from https://claude.ai/artifact/GXoaSFBM3u7WxAmanJPCij",
       "midquote.overnight": "midON.txt (Midquote · Overnight by filename)",
       "microprice.whole": "micro.txt",
       "microprice.us": "microUS.txt",
@@ -776,7 +945,8 @@
     "limitations": "base.txt, What I can't claim yet",
     "attribution": "base.txt, title, Code and data, Use of AI and thanks. The Claude artifact URL is absent from the captures.",
     "captures": "source.txt contains the default and alternate states. The hover text remains fixed when the ranking changes.",
-    "pass": "Small → large from base.txt, Large → small from l2s.txt, Catch-up trades from catch.txt."
+    "pass": "Small → large from base.txt, Large → small from l2s.txt, Catch-up trades from catch.txt.",
+    "scatter": "Trading share (ns, fixed across sessions) and tick ratio per pair from Yicheng's embedded D.ladders dataset, extracted from the Claude artifact."
   },
   "pass": [
     {

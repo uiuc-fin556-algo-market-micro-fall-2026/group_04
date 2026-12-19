@@ -38,6 +38,11 @@ def main():
     if not dumps:
         parser.error(f"No text dumps found in {args.captures}")
     printed = {n for file in dumps for n in numbers(file.read_text(encoding="utf-8"))}
+    # Exact values from Yicheng's embedded D.ladders dataset (trading share, tick ratio,
+    # full pair names, and the Midquote + US hours IS), which are not printed in the text dumps.
+    extract = Path(__file__).resolve().parent / "claude_artifact_extract.json"
+    extracted = json.loads(extract.read_text(encoding="utf-8"), parse_float=Decimal, parse_int=Decimal) if extract.exists() else {}
+    printed |= {value for _, value in values(extracted)}
     data = json.loads(STUDY.read_text(encoding="utf-8"), parse_float=Decimal, parse_int=Decimal)
     attribution = data["attribution"]["text"]
     if "UIUC academic CME Globex captures from /db_pcaps/" not in attribution:
@@ -46,7 +51,7 @@ def main():
     missing = [(path, value) for path, value in entries if value not in printed]
     for path, value in missing:
         print(f"{path}: {value} missing from captures")
-    print(f"Checked {len(entries)} numbers against {len(dumps)} text dumps. Missing: {len(missing)}")
+    print(f"Checked {len(entries)} numbers against {len(dumps)} text dumps" + (" and the embedded artifact extract" if extracted else "") + f". Missing: {len(missing)}")
     return int(bool(missing) or not entries)
 
 

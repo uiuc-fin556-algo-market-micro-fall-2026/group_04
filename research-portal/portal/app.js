@@ -191,10 +191,10 @@ function trace(name,x,y,color,mode='lines',yaxis='y'){
  return mode==='bar'?{...base,type:'bar'}:{...base,type:'scatter',mode,line:{color,width:2}}
 }
 const series=(rows,field,...args)=>trace(args[0],rows.map(r=>r.trade_date),rows.map(r=>r[field]),...args.slice(1))
-function chart(title,data,layout={},extra='',cls=''){
+function chart(title,data,layout={},extra='',cls='',after=''){
  const id='plot'+plots.length
  plots.push({id,data:data.filter(t=>t.x.length),layout})
- return article(title,extra+`<div class="plot" id="${id}"></div>`,cls)
+ return article(title,extra+`<div class="plot" id="${id}"></div>`+after,cls)
 }
 function draw({id,data,layout}){
  if(!window.Plotly?.newPlot){const el=document.querySelector('#'+id);if(el)el.textContent='Plotly unavailable. Check CDN access.';return}
@@ -225,10 +225,11 @@ function studyView(s){
  return `<section class="yy">
   ${heading('Yicheng Yang · 60-day contract-size ladder study','<a href="#team-ladder">Jump to team VECM ↓</a>')}
   ${stats(s.kpis)}
-  <div class="yy-split">
-   ${yyRankingChart(s,yy,'<p>Information share (IS) measures how much price discovery starts in the small contract. Each pair lists the large contract first.</p>'+controls)}
-   ${article('Four findings',findings+'<p><b>Robustness</b> · '+esc(s.robustness)+'</p>')}
+  <div class="yy-split yy-lead-split">
+   ${yyScatterChart(s,yy,controls)}
+   ${yyRankingChart(s,yy,'<p>Information share (IS) measures how much price discovery starts in the small contract. Each pair lists the large contract first.</p>')}
   </div>
+  ${article('Four findings',findings+'<p><b>Robustness</b> · '+esc(s.robustness)+'</p>','yy-findings')}
   <div class="grid">
    ${yySimulationChart(s)}
    ${yyFineChart(s,yy,yyControls('fine','Price measure',prices))}
@@ -711,9 +712,43 @@ function yyLegend(items,note=''){
  return '<div class="yy-legend sub">'+items.map(([name,color])=>
   `<span><b style="color:${color}">■</b> ${esc(name)}</span>`).join('')+note+'</div>'
 }
+function yyScatterChart(study,state,controls){
+ const title="Who leads: the small contract's share of price discovery"
+ const ranking=study.rankings[state.measure][state.hours]
+ const dark=theme===THEMES.bloomberg||theme===THEMES.koyfin
+ const sameColor=dark?'#FFFFFF':'#1D4ED8', coarseColor=theme===THEMES.claude?'#E11D48':'#EF4444'
+ const red=theme===THEMES.claude?'#DC2626':'#EF4444'
+ const hoursName={whole:'whole day',us:'US hours',overnight:'overnight'}
+ const measureName={midquote:'midquote',microprice:'microprice'}
+ const labels={'NQ–MNQ':'Micro Nasdaq','BTC–MBT':'Micro Bitcoin','GC–1OZ':'1-oz gold'}
+ const is=new Map(ranking.map(r=>[r.pair,r.value]))
+ const trace=(tick,name,symbol,color)=>{
+  const rows=study.pairs.filter(p=>p.tick===tick)
+  return {name,type:'scatter',mode:'markers+text',x:rows.map(p=>p.trading_share),y:rows.map(p=>is.get(p.pair)),
+   text:rows.map(p=>labels[p.pair]||''),textposition:rows.map(p=>p.pair==='GC–1OZ'?'middle right':'top center'),
+   textfont:{color:theme.font.color,size:11},
+   marker:{symbol,size:tick==='same'?11:12,color:tick==='same'?(dark?'rgba(255,255,255,.85)':color):color,
+    line:{color:tick==='same'?(dark?'#FFFFFF':color):coarseColor,width:1.5}},
+   customdata:rows.map(p=>[esc(p.name),esc(p.pair)+' · '+esc(p.asset),esc(p.trading_share_pct),
+    p.tick==='same'?'Tick same as the large contract':'Tick '+p.tick_ratio+'× the large contract',
+    fmt(is.get(p.pair),3)+' ('+measureName[state.measure]+', '+hoursName[state.hours]+')']),
+   hovertemplate:'<b>%{customdata[0]}</b><br>%{customdata[1]}<br>Small contract\'s trading share %{customdata[2]}<br>%{customdata[3]}<br>Information share %{customdata[4]}<extra></extra>',
+   cliponaxis:false}
+ }
+ const traces=[trace('same','Small contract has the same tick','circle',sameColor),
+  trace('coarse','Small contract has a coarser tick','triangle-up',coarseColor)]
+ return chart(title,traces,{
+  margin:{l:52,r:30,t:34,b:52},showlegend:true,
+  legend:{orientation:'h',y:1.02,yanchor:'bottom',font:theme.legend},
+  xaxis:{...axis(),type:'log',title:{text:"Small contract's share of trading (log scale)",font:{color:theme.font.color,size:11}},
+   tickmode:'array',tickvals:[.0001,.001,.01,.1],ticktext:['0.01%','0.1%','1%','10%'],fixedrange:true,range:[Math.log10(.00008),Math.log10(.4)]},
+  yaxis:{...axis(),range:[0,.75],tickmode:'array',tickvals:[0,.25,.5,.75],ticktext:['0.00','0.25','0.50','0.75'],fixedrange:true},
+  shapes:[{type:'line',xref:'paper',x0:0,x1:1,y0:.5,y1:.5,layer:'below',line:{color:red,dash:'dash',width:1}}],
+  annotations:[{xref:'paper',x:.99,y:.5,yanchor:'bottom',text:'even split',showarrow:false,font:{color:red,size:10}}]
+ },controls,'yy-scatter','<p class="yy-caption">One point per pair: a large contract and its smaller sibling on the same underlying. Right means the small one takes more of the trading; up means it moves the price first more often. 0.5 is an even split. Hover or tap a point.</p>')
+}
 function yyRankingChart(study,state,controls){
  const title='All 21 pairs, ranked', ranking=study.rankings[state.measure][state.hours]
- if(!ranking)return article(title,controls+`<p class="yy-missing">Midquote · US hours values were not captured from Yicheng's page</p>`,'yy-ranking')
  const assets=theme===THEMES.claude
   ? {'Equity index':'#1D4ED8',Metals:'#D97706',Energy:'#059669',FX:'#7C3AED',Crypto:'#E11D48'}
   : {'Equity index':sky,Metals:amber,Energy:green,FX:rose,Crypto:violet}
