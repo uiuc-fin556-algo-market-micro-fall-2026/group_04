@@ -1,7 +1,7 @@
 """Liquidity-clock figures: a metric over the 24-hour day, averaged across the sample, with sessions shaded.
 
-The x axis is Chicago local time (Globex's own clock): the US cash session (09:30–16:00 CT) and the 17:00 CT
-reopen that starts the next trading day sit at fixed positions in CT. London and Tokyo hours are shown as
+The x axis is Chicago local time (Globex's own clock): the US cash session (09:30–16:00 New York, which is
+08:30–15:00 in Chicago) and the 17:00 CT reopen that starts the next trading day sit at fixed positions in CT. London and Tokyo hours are shown as
 approximate bands (their offset vs Chicago shifts by one hour during the three weeks between the US and UK
 DST switches in March — the `session_name` column in the Parquet is the exact source, the bands are a visual aid).
 
@@ -38,18 +38,18 @@ def _minute_of_day(df: pd.DataFrame) -> np.ndarray:
 
 
 def _shade_sessions(ax, sample_df: Optional[pd.DataFrame] = None):
-    ax.axvspan(9 * 60 + 30, 16 * 60, color="#4C72B0", alpha=0.10, lw=0)
+    ax.axvspan(8 * 60 + 30, 15 * 60, color="#4C72B0", alpha=0.10, lw=0)   # US cash 09:30-16:00 New York = 08:30-15:00 Chicago
     ax.axvspan(17 * 60, 24 * 60, color="#4C72B0", alpha=0.06, lw=0)
-    ax.text(12 * 60 + 45, 0.97, "US cash 09:30–16:00 CT", transform=ax.get_xaxis_transform(), ha="center", va="top", fontsize=8, color="#4C72B0")
-    ax.text(20 * 60 + 30, 0.97, "Globex reopen 17:00 CT", transform=ax.get_xaxis_transform(), ha="center", va="top", fontsize=8, color="#4C72B0")
+    ax.text(11 * 60 + 45, 0.97, "US cash 09:30–16:00 ET", transform=ax.get_xaxis_transform(), ha="center", va="top", fontsize=8, color="#4C72B0")
+    ax.text(17 * 60 + 30, 0.97, "Globex reopen 17:00 CT", transform=ax.get_xaxis_transform(), ha="left", va="top", fontsize=8, color="#4C72B0")
     ax.axvspan(16 * 60, 17 * 60, color="#999999", alpha=0.25, lw=0)   # maintenance halt, Mon-Thu
     ax.text(16 * 60 + 30, 0.03, "halt", transform=ax.get_xaxis_transform(), ha="center", va="bottom", fontsize=7, color="#555555")
     # approximate London / Tokyo cash hours in CT for a winter day (exact per-day labels live in `session_name`)
     ax.axvline(2 * 60, color="#DD8452", ls=":", lw=1)   # ~08:00 London
     ax.axvline(10 * 60 + 30, color="#DD8452", ls=":", lw=1)  # ~16:30 London
-    ax.axvline(18 * 60, color="#55A868", ls=":", lw=1)   # ~09:00 Tokyo (previous CT day's evening)
+    ax.axvline(17 * 60, color="#55A868", ls=":", lw=1)   # ~09:00 Tokyo
     ax.text(6 * 60 + 15, 0.97, "≈ London cash", transform=ax.get_xaxis_transform(), ha="center", va="top", fontsize=8, color="#DD8452")
-    ax.text(22 * 60, 0.97, "≈ Tokyo cash", transform=ax.get_xaxis_transform(), ha="center", va="top", fontsize=8, color="#55A868")
+    ax.text(21 * 60, 0.90, "≈ Tokyo cash", transform=ax.get_xaxis_transform(), ha="center", va="top", fontsize=8, color="#55A868")
 
 
 def liquidity_clock(df: pd.DataFrame, metric: str, symbols: Optional[Sequence[str]] = None, smooth: int = 3,

@@ -131,3 +131,13 @@ def test_liquidity_clock_curve_shares_the_axis_unit(tmp_path):
     assert x.min() > 8 * 60 and x.max() > 21 * 60   # 09:00-22:00 CST in minutes, the unit the shading is drawn in
     assert ax.get_xticks().max() >= 24 * 60 - 1
     matplotlib.pyplot.close("all")
+
+
+def test_liquidity_clock_shades_the_us_cash_session_in_chicago_time(tmp_path):
+    """2026-12-19: the US cash session is 09:30-16:00 New York, which is 08:30-15:00 on the clock's own Chicago x axis.
+    The band was drawn at 09:30-16:00 and labelled CT, one hour late: the cash-open spike sat outside it."""
+    from src.analysis.liquidity_clock import liquidity_clock
+    fig = liquidity_clock(pd.read_parquet(_make_buckets(tmp_path)), "spread_bp", smooth=1)
+    spans = sorted((round(p.get_x()), round(p.get_width())) for p in fig.axes[0].patches)
+    assert (8 * 60 + 30, 6 * 60 + 30) in spans
+    matplotlib.pyplot.close("all")
