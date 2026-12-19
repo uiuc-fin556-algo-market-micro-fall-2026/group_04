@@ -1,6 +1,6 @@
 """Liquidity-clock figures: a metric over the 24-hour day, averaged across the sample, with sessions shaded.
 
-The x axis is Chicago local time (Globex's own clock): the US cash session (09:30–16:00 CT) and the 17:00 CT
+The x axis is Chicago local time (Globex's own clock): the US cash session (08:30–15:00 CT) and the 17:00 CT
 reopen that starts the next trading day sit at fixed positions in CT. London and Tokyo hours are shown as
 approximate bands (their offset vs Chicago shifts by one hour during the three weeks between the US and UK
 DST switches in March — the `session_name` column in the Parquet is the exact source, the bands are a visual aid).
@@ -21,8 +21,8 @@ import pandas as pd
 
 CHICAGO = "America/Chicago"
 METRICS = {
-    "spread_bp": ("Effective spread (bp of mid)", True),        # (label, log scale?)
-    "spread_ticks": ("Effective spread (ticks)", True),
+    "spread_bp": ("Quoted spread (bp of mid)", True),        # (label, log scale?)
+    "spread_ticks": ("Quoted spread (ticks)", False),
     "depth1_bid": ("Depth at best bid (contracts)", True),
     "depth5_bid": ("Depth, 5 levels, bid side (contracts)", True),
     "depth5_ask": ("Depth, 5 levels, ask side (contracts)", True),
@@ -38,9 +38,9 @@ def _minute_of_day(df: pd.DataFrame) -> np.ndarray:
 
 
 def _shade_sessions(ax, sample_df: Optional[pd.DataFrame] = None):
-    ax.axvspan(9 * 60 + 30, 16 * 60, color="#4C72B0", alpha=0.10, lw=0)
+    ax.axvspan(8 * 60 + 30, 15 * 60, color="#4C72B0", alpha=0.10, lw=0)
     ax.axvspan(17 * 60, 24 * 60, color="#4C72B0", alpha=0.06, lw=0)
-    ax.text(12 * 60 + 45, 0.97, "US cash 09:30–16:00 CT", transform=ax.get_xaxis_transform(), ha="center", va="top", fontsize=8, color="#4C72B0")
+    ax.text(11 * 60 + 45, 0.97, "US cash 08:30–15:00 CT", transform=ax.get_xaxis_transform(), ha="center", va="top", fontsize=8, color="#4C72B0")
     ax.text(20 * 60 + 30, 0.97, "Globex reopen 17:00 CT", transform=ax.get_xaxis_transform(), ha="center", va="top", fontsize=8, color="#4C72B0")
     ax.axvspan(16 * 60, 17 * 60, color="#999999", alpha=0.25, lw=0)   # maintenance halt, Mon-Thu
     ax.text(16 * 60 + 30, 0.03, "halt", transform=ax.get_xaxis_transform(), ha="center", va="bottom", fontsize=7, color="#555555")
@@ -56,7 +56,7 @@ def liquidity_clock(df: pd.DataFrame, metric: str, symbols: Optional[Sequence[st
                     save: Optional[str] = None, show_cov: bool = True):
     """One panel per symbol: median `metric` per 5-minute bucket of the Chicago day across all days in `df`.
 
-    Buckets with coverage < 0.5 already carry NaN metrics (metrics.py hides them), so the mean is over
+    Buckets with coverage < 0.5 already carry NaN metrics (metrics.py hides them), so the median is over
     trustworthy buckets only; the share of such buckets per time of day is drawn as a thin line when show_cov.
     """
     if metric not in METRICS:

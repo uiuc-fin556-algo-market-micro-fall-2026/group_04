@@ -30,16 +30,16 @@ def _write(tmp_path):
     recs_a = [
         (t[0], S.udp_frame(S.mdp_packet(1, t[0], [S.t4(t[0], 0x20, [310])]), dport=PORT)),
         (t[1], S.udp_frame(S.mdp_packet(2, t[1], [S.t46(t[1], 0xA0, [_e(6000.00, 10, 1, 1, A.NEW, E.BID, 3), _e(6000.25, 8, 1, 1, A.NEW, E.OFFER, 2)])]), dport=PORT)),
-        (t[2], S.udp_frame(S.mdp_packet(3, t[2], [S.t46(t[2], 0, [_e(6000.00, 12, 2, 1, A.CHANGE, E.BID, 4)])]), dport=PORT)),
-        (t[3], S.udp_frame(S.mdp_packet(4, t[3], [S.t46(t[3], 0, [_e(6000.00, 0, 3, 1, A.DELETE, E.BID, 0), _e(5999.75, 20, 3, 1, A.NEW, E.BID, 5)])]), dport=PORT)),
+        (t[2], S.udp_frame(S.mdp_packet(3, t[2], [S.t46(t[2], 0x80, [_e(6000.00, 12, 2, 1, A.CHANGE, E.BID, 4)])]), dport=PORT)),
+        (t[3], S.udp_frame(S.mdp_packet(4, t[3], [S.t46(t[3], 0x80, [_e(6000.00, 0, 3, 1, A.DELETE, E.BID, 0), _e(5999.75, 20, 3, 1, A.NEW, E.BID, 5)])]), dport=PORT)),
         (t[4], S.udp_frame(S.mdp_packet(5, t[4], [S.t48(t[4], 0, [dict(px=P(6000.25), size=7, sid=SID, rpt_seq=4, n_orders=2, aggressor=1)])]), dport=PORT)),
-        (t[4], S.udp_frame(S.mdp_packet(1, t[4], [S.t46(t[4], 0, [dict(px=P(95.95), size=1, sid=254041, rpt_seq=1, level=1, action=0, etype=48)])]), dport=14312)),
+        (t[4], S.udp_frame(S.mdp_packet(1, t[4], [S.t46(t[4], 0x80, [dict(px=P(95.95), size=1, sid=254041, rpt_seq=1, level=1, action=0, etype=48)])]), dport=14312)),
     ]
     a = tmp_path / "dc3-glbx-a-20250203T210000.pcap"
     a.write_bytes(S.pcap_bytes(recs_a))
     # file B (23:50 UTC, next day's session): one more increment spilling into the next bucket
     tb = t[5] + 4 * 60 * 10**9  # 23:05 -> no: keep inside file B's window (23:50-23:59) -> use t[5]
-    recs_b = [(t[5] + 30 * 10**9, S.udp_frame(S.mdp_packet(1, t[5], [S.t46(t[5], 0, [_e(5999.75, 25, 5, 1, A.CHANGE, E.BID, 6)])]), dport=PORT))]
+    recs_b = [(t[5] + 30 * 10**9, S.udp_frame(S.mdp_packet(1, t[5], [S.t46(t[5], 0x80, [_e(5999.75, 25, 5, 1, A.CHANGE, E.BID, 6)])]), dport=PORT))]
     b = tmp_path / "dc3-glbx-a-20250203T235000.pcap"
     b.write_bytes(S.pcap_bytes(recs_b))
     return a, b, t

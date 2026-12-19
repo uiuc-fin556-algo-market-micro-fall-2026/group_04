@@ -10,6 +10,7 @@ import pandas as pd
 
 from pipeline import analytics as a, fetch_china as fetch
 from pipeline.build_portal_data import main, EXAMPLES, clean
+from pipeline.merge_vm_data import refresh_cross_market
 from pipeline.config import ROOT, COMMODITIES, convert_china_to_cme_usd as convert
 
 
@@ -92,7 +93,23 @@ class MathTests(unittest.TestCase):
         lag = a.merge_cme_futures(china, us, COMMODITIES['gold'])['lead_lag']
         self.assertTrue(lag['opening_gaps'])
         np.testing.assert_allclose(lag['us_to_china']['scatter'][0], np.log([21/20,13/11]))
-        np.testing.assert_allclose(lag['china_to_us']['scatter'][0], np.log([11/10,22/20]))
+        np.testing.assert_allclose(lag['china_to_us']['scatter'][0], np.log([11/10,24/21]))
+        self.assertEqual(lag['china_to_us']['n'], 3)
+
+        # The next US open can occur on a China holiday.
+        merged = a.merge_cme_futures(china[:2]+china[3:], us, COMMODITIES['gold'])
+        np.testing.assert_allclose(merged['lead_lag']['china_to_us']['scatter'][0],
+                                   np.log([11/10,24/21]))
+
+        # Preserve China-only dates as gaps in all US and derived series.
+        merged = clean(a.merge_cme_futures(china, us[:2]+us[3:], COMMODITIES['gold']))
+        self.assertEqual([r['trade_date'] for r in merged['series']], list(dates))
+        self.assertEqual(merged['lead_lag']['china_to_us']['n'], 1)
+        for field in ('cme_settle_usd', 'vol_ratio', 'basis_pct', 'spread_zscore_20d'):
+            self.assertIsNone(merged['series'][2][field])
+        us[2].pop('open_usd')
+        lag = a.merge_cme_futures(china, us, COMMODITIES['gold'])['lead_lag']
+        self.assertEqual(lag['china_to_us']['n'], 2)
 
     def test_filters(self):
         for opts, codes in [(False, ['AU.SHF', 'A2505.DCE', 'SC2504.INE']),
@@ -181,6 +198,28 @@ class Integration(unittest.TestCase):
         (self.drop/'cme_options.json').write_text(json.dumps(self.read('cme_options.schema_example')))
         with self.assertRaises(ValueError):
             main(self.root)
+
+    def test_cross_only_refresh(self):
+        # Reuse published sample inputs. No raw cache or network required.
+        self.out.mkdir(parents=True)
+        for kind in ('futures', 'options'):
+            drop = 'cme_'+kind+'.json'
+            (self.drop/drop).write_bytes((ROOT/'data/vm_dropin'/drop).read_bytes())
+            report = kind+'.json'
+            (self.out/report).write_bytes((ROOT/'portal/data'/report).read_bytes())
+        refresh_cross_market(self.root)
+        for kind in ('futures', 'options'):
+            original = json.loads((ROOT/'portal/data'/(kind+'.json')).read_text())
+            for key, report in self.read(kind).items():
+                self.assertEqual(report['series'], original[key]['series'])
+                cross = report['cross_market']['series']
+                self.assertEqual(cross, original[key]['cross_market']['series'])
+                self.assertEqual(len(cross), 60)
+                self.assertEqual(sum(r.get('cme_vol', r.get('cme_total_vol')) is not None
+                                     for r in cross), 54)
+        (self.drop/'cme_options.json').unlink()
+        with self.assertRaises(ValueError):
+            refresh_cross_market(self.root)
 
     def test_requests_and_fallback(self):
         pro = Mock()

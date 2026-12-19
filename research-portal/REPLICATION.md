@@ -9,14 +9,14 @@
 `research-portal/` is a static, local research portal for Winston's FIN 556 final presentation. It compares six
 China–CME commodity pairs over **February–April 2025**:
 
-| Key | China | CME/CBOT |
+| Key | China | CME Group |
 |---|---|---|
-| gold | AU.SHF (SHFE) | GC |
-| silver | AG.SHF (SHFE) | SI |
-| copper | CU.SHF (SHFE) | HG |
-| crude | SC.INE (INE) | CL |
-| soybeans | A.DCE (DCE) | ZS |
-| soymeal | M.DCE (DCE) | ZM |
+| gold | AU.SHF (SHFE) | GC (COMEX) |
+| silver | AG.SHF (SHFE) | SI (COMEX) |
+| copper | CU.SHF (SHFE) | HG (COMEX) |
+| crude | SC.INE (INE) | CL (NYMEX) |
+| soybeans | A.DCE (DCE) | ZS (CBOT) |
+| soymeal | M.DCE (DCE) | ZM (CBOT) |
 
 Five views (tabs): **Executive Signal Matrix**, **01 CME Contract-Size Ladder**, **02 Cross-Market Futures**,
 **03 Options & Volatility**, **04 Intraday Liquidity Clocks** (ES vs BTC, from Jiafeng (Jeff) Li's 5-minute buckets).
@@ -63,7 +63,7 @@ Data already included (small aggregated daily summaries, no ticks):
 
 These add to the repo-wide rules in the root [`AGENTS.md`](../AGENTS.md). If they conflict, the stricter one wins.
 
-1. **CME/CBOT data comes only from `/db_pcaps/` on the lab VM** (`/db_pcaps/glbx_pcaps/YYYYMMDD/dc3-glbx-a-YYYYMMDDTHHMMSS.pcap.zst`).
+1. **CME Group data comes only from `/db_pcaps/` on the lab VM** (`/db_pcaps/glbx_pcaps/YYYYMMDD/dc3-glbx-a-YYYYMMDDTHHMMSS.pcap.zst`).
    Do not use Databento API keys or any other external CME vendor or SDK for CME data.
 2. **Never commit, push, upload or copy raw PCAPs or derived tick/packet-level data** (decoded caches, `cache/`,
    `.px`, `.gz`, `.def`, entries, Parquet, CSV of quotes/trades) off the VM or into git. Only code, docs, tests and
@@ -150,11 +150,19 @@ cp /student_work/$NETID/cme_futopt/out/cme_futures.json /student_work/$NETID/cme
 
 Note: `/student_work` on the VM is not guaranteed to persist across reboots (see `docs/decisions.md` D14). If `/student_work/ziw5/china_raw/` is missing after a reboot, ask Winston to restore it, or regenerate the five caches with `TUSHARE_TOKEN=... python -m pipeline.fetch_china` (set in your shell environment only, never written to a file). Without `data/raw/*.parquet` the merge stops with a missing-file error; Option A still works because the merged `portal/data/` is committed.
 
+### Refresh only the cross-market comparisons
+
+From `research-portal/`, run `python3 -m pipeline.merge_vm_data --cross-only` to reuse the published China series and the two complete VM drop-ins. This rewrites the cross-market sections of `futures.json` and `options.json`. The local series, ladder and clocks are unchanged.
+
+Both comparisons retain all 60 China sessions. The six unmatched dates (Feb 17, Apr 7–9, Apr 18 and Apr 30) have null US values. Rolling basis and IV z-scores use 20 matched observations. ECB USD/CNY is carried forward across publication holidays. This carry applies only to FX. Basis and RV20 use settlement prices. Copper ex-VAT basis divides the China USD price by 1.13 before subtracting COMEX. Compare soybean and meal spreads with caution because specifications and roll schedules differ.
+
+Opening-gap regressions use observed closes and opens. The China close-to-close signal on date t is compared with log(next CME session open / CME close on t). The same-date Globex open preceded the China day session. Black-76 assumes continuous rates of 2.0% in China and 4.25% in the US.
+
 ### Module 01 · CME contract-size ladder
 
 **Yicheng Yang’s 60-day study.** F2 reads `portal/data/yicheng_study.json` independently of the VM merge and manifest. Its `sources` notes map the displayed results to the captured study page. The team extractor below rebuilds only the five-pair drill-down. If the study file is unavailable, the drill-down still works.
 
-To check the study against the original text captures, run this from `research-portal/` with the capture directory available locally.
+The checker defaults to the sibling workspace directory `yicheng_artifact`. To check the study against the original text captures, run this from `research-portal/` with the capture directory available locally.
 
 ```bash
 python3 scripts/check_yicheng_study.py /workspace/yicheng_artifact

@@ -144,7 +144,11 @@ def regression(x, y):
 
 def aligned(china, cme):
     left, right = pd.DataFrame(china), pd.DataFrame(cme)
-    return left.merge(right.add_prefix('cme_'), left_on='trade_date', right_on='cme_trade_date',
+    # Preserve integer contract counts when the left join introduces nulls.
+    counts = {'vol', 'oi', 'total_vol', 'total_oi'}
+    for col in counts.intersection(right.select_dtypes(include='integer')):
+        right[col] = right[col].astype('Int64')
+    return left.merge(right.add_prefix('cme_'), how='left', left_on='trade_date', right_on='cme_trade_date',
                       validate='one_to_one').sort_values('trade_date').drop(columns='cme_trade_date')
 
 
@@ -166,21 +170,27 @@ def merge_cme_futures(china_series, cme_rows, commodity_cfg):
     if commodity_cfg['vat_factor'] != 1:
         df['basis_usd_ex_vat'] = df.settle_usd/commodity_cfg['vat_factor']-df.cme_settle_usd
     df['basis_pct'] = 100*df.basis_usd/df.cme_settle_usd
-    df['spread_zscore_20d'] = zscore(df.basis_usd)
-    cn, us = np.log(df.settle).diff(), np.log(df.cme_settle_usd).diff()
+    # Keep the rolling window in matched observations. Missing dates stay blank.
+    df['spread_zscore_20d'] = zscore(df.basis_usd.dropna())
     shown = window(df)
     z = shown.spread_zscore_20d
-    lag = dict(us_to_china=regression(us.shift().loc[shown.index], cn.loc[shown.index]),
-               china_to_us=regression(cn.loc[shown.index], us.loc[shown.index]))
     # Regress opening gaps on the preceding market's close-to-close return.
     if {'cme_open_usd', 'cme_close_usd', 'open', 'close'} <= set(df):
-        def gap_fit(close, opening, previous, shift):
-            signal = np.log(close).diff().shift(shift)
-            gap = np.log(opening / previous.shift())
-            return regression(signal.loc[shown.index], gap.loc[shown.index])
-        lag = dict(us_to_china=gap_fit(df.cme_close_usd, df.open, df.close, 1),
-                   china_to_us=gap_fit(df.close, df.cme_open_usd, df.cme_close_usd, 0),
-                   opening_gaps=True)
+        # Include US-only dates so China holidays don't skip an open. Retain
+        # China-only dates as gaps rather than skipping a missing US capture.
+        # Require both legs inside the sample, even with January warm-up rows.
+        cme = window(pd.DataFrame(cme_rows)).set_index('trade_date')
+        cme = cme.reindex(cme.index.union(shown.trade_date).sort_values())
+        next_open = shown.trade_date.map(cme.open_usd.shift(-1))
+        us_gap = np.log(next_open / shown.cme_close_usd)
+        china_gap = np.log(shown.open / shown.close.shift())
+        us_signal = shown.trade_date.map(np.log(cme.close_usd).diff().shift())
+        china_signal = np.log(shown.close).diff()
+        lag = dict(us_to_china=regression(us_signal, china_gap),
+                   china_to_us=regression(china_signal, us_gap), opening_gaps=True)
+    else:
+        cn, us = np.log(shown.settle).diff(), np.log(shown.cme_settle_usd).diff()
+        lag = dict(us_to_china=regression(us.shift(), cn), china_to_us=regression(cn, us))
     warnings = liquidity(df)
     return dict(series=window(df).to_dict('records'), lead_lag=lag, warnings=warnings,
                 regimes=dict(above_2sigma=(z >= 2).sum(), below_minus_2sigma=(z <= -2).sum()))
@@ -189,7 +199,7 @@ def merge_cme_futures(china_series, cme_rows, commodity_cfg):
 def merge_cme_options(china_opt, cme_opt_rows, commodity_cfg):
     df = aligned(china_opt, cme_opt_rows)
     df['iv_diff'] = df.cme_atm_iv-df.atm_iv
-    df['iv_diff_zscore_20d'] = zscore(df.iv_diff)
+    df['iv_diff_zscore_20d'] = zscore(df.iv_diff.dropna())
     df['cme_iv_rv_spread'] = df.cme_atm_iv-df.cme_rv_20d
     warnings = liquidity(df, 'total_')
     warnings.append('China lacks bid/ask quotes. Expiries and strike coverage may differ.')

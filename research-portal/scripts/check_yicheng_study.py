@@ -32,13 +32,16 @@ def values(obj, path="$"):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("captures", type=Path, help="Directory containing the original .txt dumps")
+    parser.add_argument("captures", type=Path, nargs="?", default=STUDY.parents[4] / "yicheng_artifact", help="Directory containing the original .txt dumps")
     args = parser.parse_args()
     dumps = sorted(args.captures.glob("*.txt"))
     if not dumps:
         parser.error(f"No text dumps found in {args.captures}")
     printed = {n for file in dumps for n in numbers(file.read_text(encoding="utf-8"))}
     data = json.loads(STUDY.read_text(encoding="utf-8"), parse_float=Decimal, parse_int=Decimal)
+    attribution = data["attribution"]["text"]
+    if "UIUC academic CME Globex captures from /db_pcaps/" not in attribution:
+        parser.error("Expected the UIUC academic capture source in the portal attribution")
     entries = list(values(data))
     missing = [(path, value) for path, value in entries if value not in printed]
     for path, value in missing:

@@ -12,6 +12,7 @@ Rules implemented (CME MDP 3.0 – Market by Price, schema v13):
   * ChannelReset4 carries ApplID = channel id; we match it against the UDP port (14000 + channel) the
     instrument's own updates arrived on. After the reset the first T46 for the instrument is a full
     re-send (New entries for every level), so it is applied as a fresh book.
+  * Apply every entry in wire order, but sample only on EndOfEvent (bit 7) or a complete snapshot.
   * SecurityStatus30 (halt / close / ready) is carried on every event as `trading` so halted periods
     can be excluded from liquidity statistics.
 
@@ -33,6 +34,10 @@ T = {c: i for i, c in enumerate(TRADE_COLS)}
 R = {c: i for i, c in enumerate(RESET_COLS)}
 S = {c: i for i, c in enumerate(STATUS_COLS)}
 P = {c: i for i, c in enumerate(SNAP_COLS)}
+
+END_OF_EVENT = 0x80
+NON_TRADING = (TradingStatus.HALT, TradingStatus.CLOSE, TradingStatus.NOT_AVAILABLE, TradingStatus.POST_CLOSE,
+               TradingStatus.PRE_OPEN, TradingStatus.PRE_CROSS, TradingStatus.CROSS)
 
 NEW, CHANGE, DELETE, DELETE_THRU, DELETE_FROM, OVERLAY = 0, 1, 2, 3, 4, 5
 EV_COLS = ["ts_ns", "transact_time", "match_event", "trading", "bid_px", "bid_sz", "bid_n", "ask_px", "ask_sz", "ask_n",
@@ -116,6 +121,7 @@ class BookReplay:
         self.last_rpt: Optional[int] = None
         self.invalid_from: int = -1
         self.trading = True
+        self.pending_book = False
         self.n_level_mismatch = 0
         self.n_implied = 0
         self.n_dup_old = 0
@@ -130,6 +136,7 @@ class BookReplay:
 
     # ---- helpers ---------------------------------------------------------------
     def _invalidate(self, ts: int, reason: str):
+        self.pending_book = False
         if self.valid:
             self.invalid.append((ts, -1, reason))
         else:
@@ -236,9 +243,9 @@ class BookReplay:
         return True
 
     def on_status(self, ts: int, status: int):
-        if status in (TradingStatus.HALT, TradingStatus.CLOSE, TradingStatus.NOT_AVAILABLE, TradingStatus.POST_CLOSE):
+        if status in NON_TRADING:
             self.trading = False
-        elif status in (TradingStatus.READY, TradingStatus.PRE_OPEN, TradingStatus.PRE_CROSS, TradingStatus.CROSS):
+        elif status == TradingStatus.READY:
             self.trading = True
 
     def on_snapshot(self, ts: int, transact: int, rpt_seq: int, rows: np.ndarray):
@@ -248,7 +255,9 @@ class BookReplay:
             self._apply_entry(int(r[P["px"]]), int(r[P["size"]]), int(r[P["n_orders"]]), NEW, int(r[P["etype"]]))
         self.last_rpt = rpt_seq
         self._revalidate(ts)
-        self._emit(ts, transact, 0)
+        # T52 has no MatchEventIndicator. A full refresh is an atomic state.
+        self.pending_book = False
+        self._emit(ts, transact, END_OF_EVENT)
 
     def on_book_message(self, ts: int, transact: int, mei: int, rows: np.ndarray):
         """rows: all entries of one T46 message for this sid, in wire order."""
@@ -288,7 +297,13 @@ class BookReplay:
             for r in rows:
                 self._apply_entry(int(r[B["px"]]), int(r[B["size"]]), int(r[B["n_orders"]]), int(r[B["action"]]), int(r[B["etype"]]))
         self._check_levels(rows)
-        self._emit(ts, transact, mei)
+        self.pending_book = True
+        self._finish_event(ts, transact, mei)
+
+    def _finish_event(self, ts: int, transact: int, mei: int):
+        if self.pending_book and mei & END_OF_EVENT:
+            self._emit(ts, transact, mei)
+            self.pending_book = False
 
     # ---- driver -------------------------------------------------------------------
     def replay(self, book: np.ndarray, trade: np.ndarray, reset: np.ndarray, status: np.ndarray, snap: np.ndarray,
@@ -296,15 +311,16 @@ class BookReplay:
         """Merge the entry arrays in capture order and replay. Arrays may concatenate several files (sorted by name)."""
         parts = []
         if len(book):
-            # split into messages: consecutive rows with the same msg_id
+            # Message IDs restart in each extraction file.
             mid = book[:, B["msg_id"]]
-            starts = np.flatnonzero(np.r_[True, mid[1:] != mid[:-1]])
+            times = book[:, B["ts_ns"]]
+            starts = np.flatnonzero(np.r_[True, (mid[1:] != mid[:-1]) | (times[1:] != times[:-1])])
             ends = np.r_[starts[1:], len(mid)]
             for s, e in zip(starts, ends):
-                parts.append((int(book[s, B["ts_ns"]]), 2, s, book[s:e]))
+                parts.append((int(book[s, B["ts_ns"]]), 2, int(mid[s]), book[s:e]))
         if len(trade):
             for i in range(len(trade)):
-                parts.append((int(trade[i, T["ts_ns"]]), 3, i, trade[i:i + 1]))
+                parts.append((int(trade[i, T["ts_ns"]]), 3, int(trade[i, T["msg_id"]]), trade[i:i + 1]))
         if len(reset):
             for i in range(len(reset)):
                 parts.append((int(reset[i, R["ts_ns"]]), 0, i, reset[i:i + 1]))
@@ -318,8 +334,12 @@ class BookReplay:
             ends = np.r_[starts[1:], len(key)]
             for s, e in zip(starts, ends):
                 parts.append((int(snap[s, P["ts_ns"]]), 1, s, snap[s:e]))
-        # stable order: time, then priority (channel reset < snapshot < book < trade < status), then arrival
-        order = sorted(range(len(parts)), key=lambda i: (parts[i][0], parts[i][1], i))
+        # T46 and T48 share the scanner's message counter and can occupy the same packet.
+        def capture_order(i):
+            ts, kind, idx, _ = parts[i]
+            return ts, (2 if kind == 3 else kind), idx
+
+        order = sorted(range(len(parts)), key=capture_order)
         if not self.valid and not self.invalid:
             # cold start: the book is unknown until the first reset / snapshot / BookReset
             self.invalid.append((parts[order[0]][0] if order else 0, -1, "cold"))
@@ -337,7 +357,8 @@ class BookReplay:
             elif kind == 3:
                 r = rows[0]
                 trades_out.append([ts, int(r[T["px"]]), int(r[T["size"]]), int(r[T["aggressor"]])])
-                self.on_trade(ts, int(r[T["rpt_seq"]]))
+                if self.on_trade(ts, int(r[T["rpt_seq"]])):
+                    self._finish_event(ts, int(r[T["transact_time"]]), int(r[T["match_event"]]))
             else:
                 st = int(rows[0, S["status"]])
                 status_out.append([ts, st])

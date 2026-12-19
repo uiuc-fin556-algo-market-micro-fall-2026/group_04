@@ -311,3 +311,10 @@ code{color:var(--text)}
  .yy-controls button{padding:6px;font-size:11px}
  .yy-stats div{padding:10px}
 }
+
+.guide{margin-bottom:12px}
+.guide summary{cursor:pointer;padding:9px 14px;color:var(--nav);font:500 12px var(--mono)}
+.guide summary:hover,.guide[open] summary{color:var(--amber)}
+.guide .grid{padding:0 14px 12px}
+.guide b{color:var(--text)}
+.outlook{border-left:4px solid var(--amber)}

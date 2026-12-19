@@ -62,7 +62,7 @@ Raw CME market data is huge and licensed, so **all heavy processing happens on t
 - **Coverage** for the partial 2025-02-04 session includes Full/Micro gold, silver, copper and crude, plus Full/Mini soybeans (XK). The Feb 2 definitions showed no smaller soymeal (ZM) contract. See [VM rerun instructions](REPLICATION.md#module-01--cme-contract-size-ladder) for `vm_extractors/extract_cme_ladder.py`.
 
 ### `F3` · Cross-Market Futures (`futures.json`)
-- **What it is:** Side-by-side comparison of **CME/CBOT vs. China domestic futures** across 6 commodities (57 CME trading days from Feb 3 – Apr 29, 2025; 54 dates aligned with China).
+- **What it is:** Side-by-side comparison of **CME Group vs. China domestic futures** across 6 commodities (57 CME trading days from Feb 3 – Apr 29, 2025; 54 dates aligned with China).
 - **What's inside:** FX-adjusted price/basis comparisons, cross-market spreads, return co-movement, and volume/open-interest dynamics built from `/db_pcaps/` + China Tushare futures caches.
 
 ### `F4` · Cross-Market Options & Volatility (`options.json`)
@@ -70,7 +70,7 @@ Raw CME market data is huge and licensed, so **all heavy processing happens on t
 - **What's inside:** Interactive IV smiles/surfaces, term structure, skew, and cross-market volatility differentials aligned across the Feb–Apr 2025 window.
 
 ### `F5` · Intraday Liquidity Clocks (`liquidity_clocks.json`)
-- **What it is:** 24-hour Chicago-time (`America/Chicago`) intraday microstructure comparison of **ES front-month (Feb 3 – Apr 30, 2025)** vs. **CME Bitcoin Feb front-month (`S42078358`, Feb 3 – Feb 28, 2025)** built directly from Jeff's MDP 3.0 5-minute order-book buckets.
+- **What it is:** 24-hour Chicago-time (`America/Chicago`) intraday microstructure comparison of **ES front-month (Feb 3 – Apr 30, 2025)** vs. **CME Bitcoin Feb front-month (`BTCG5`, `S42078358`, Feb 3 – Feb 28, 2025)** built directly from Jeff's MDP 3.0 5-minute order-book buckets.
 - **What's inside:**
   - **Headline KPI strip:** Trading days, US vs. Asia 5-level bid depth (`ES` rises `2.13×` from ~103 to ~219 contracts; `BTC` stays flat near ~12–13), US spreads (`0.476 bp` ES vs. `4.930 bp` BTC), and Europe+US volatility peak (`19.43 bp` ES vs. `27.44 bp` BTC).
   - **Main 24-Hour Clock:** Switch across all 8 metrics (spread in bp/ticks, top-of-book & 5-level bid/ask depth, 5-level imbalance, 5-min realized vol, 5-min volume, coverage), 4 comparison modes (`ES vs BTC` dual-axis, `ES` with IQR band, `ESH5 vs ESM5` March roll, `BTC` with IQR band), Mean/Median, and linear/log scale. The 16:00–17:00 CT Globex maintenance halt is cleanly masked so overnight curves stay readable.

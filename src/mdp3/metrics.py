@@ -24,7 +24,7 @@ from typing import Optional
 import numpy as np
 import pandas as pd
 
-from .book import EV, ReplayResult
+from .book import EV, NON_TRADING, ReplayResult
 from .schema import NULL64
 
 BUCKET_NS = 5 * 60 * 1_000_000_000
@@ -34,21 +34,11 @@ def _valid_mask(ev: np.ndarray):
     return (ev[:, EV["bid_px"]] != NULL64) & (ev[:, EV["ask_px"]] != NULL64) & (ev[:, EV["bid_px"]] > 0) & (ev[:, EV["ask_px"]] > ev[:, EV["bid_px"]])
 
 
-def _time_weighted(ts: np.ndarray, values: np.ndarray, mask: np.ndarray, edges: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Sum of value*dt and sum of dt per bucket for rows where mask is True. dt runs to the next event (any state)
-    or the bucket edge, whichever is first."""
-    num = np.zeros(len(edges) - 1)
-    den = np.zeros(len(edges) - 1)
-    if len(ts) == 0:
-        return num, den
-    nxt = np.r_[ts[1:], edges[-1]]
-    bi = np.searchsorted(edges, ts, side="right") - 1
-    ok = (bi >= 0) & (bi < len(num))
-    end_of_bucket = np.where(ok, edges[np.clip(bi + 1, 0, len(edges) - 1)], edges[0])
-    dt_all = np.minimum(nxt, end_of_bucket) - ts  # an event never weights past its own bucket
-    ok &= mask & (dt_all > 0)
-    np.add.at(num, bi[ok], values[ok] * dt_all[ok])
-    np.add.at(den, bi[ok], dt_all[ok])
+def _time_weighted(bi, dt, values, mask, nb):
+    """Weighted sums and durations using precomputed bucket indices and quote lifetimes."""
+    ok = mask & (dt > 0) & (bi >= 0) & (bi < nb)
+    num = np.bincount(bi[ok], weights=values[ok] * dt[ok], minlength=nb)
+    den = np.bincount(bi[ok], weights=dt[ok], minlength=nb)
     return num, den
 
 
@@ -79,37 +69,46 @@ def bucket_metrics(res: ReplayResult, t_start: int, t_end: int, bucket_ns: int =
     df["coverage"] = np.clip(1.0 - inv / length, 0.0, 1.0)
     if len(ev):
         ts = ev[:, EV["ts_ns"]]
-        two = _time_weighted(ts, np.ones(len(ts)), ev[:, EV["trading"]] == 1, edges)
+        bi = np.searchsorted(edges, ts, side="right") - 1
+        # A status message can end a resting quote even without a book update.
+        # Resume sampling at the first completed trading event after Ready.
+        stops = res.status[np.isin(res.status[:, 1], NON_TRADING), 0]
+        stop_idx = np.searchsorted(stops, ts)
+        next_stop = np.r_[stops, edges[-1]][stop_idx]
+        next_event = np.r_[ts[1:], edges[-1]]
+        dt = np.minimum(np.minimum(next_event, next_stop), edges[np.clip(bi + 1, 0, nb)]) - ts
+        trading = ev[:, EV["trading"]] == 1
+        two = _time_weighted(bi, dt, np.ones(len(ts)), trading, nb)
         df["trading_frac"] = np.where(two[1] > 0, two[1] / length, 0.0)
-        both = _valid_mask(ev)
+        both = trading & _valid_mask(ev)
         bp, ask_px, bid_px, mid = ev[:, EV["spread"]], ev[:, EV["ask_px"]], ev[:, EV["bid_px"]], ev[:, EV["mid"]]
         scale = price_scale
         spread_bp = np.where(both, bp.astype(np.float64) / np.maximum(mid, 1) * 1e4, 0.0)
-        n, d = _time_weighted(ts, spread_bp, both, edges)
+        n, d = _time_weighted(bi, dt, spread_bp, both, nb)
         df["spread_bp"] = np.where(d > 0, n / np.maximum(d, 1), np.nan)
-        st, _ = _time_weighted(ts, np.where(both, bp.astype(np.float64) / scale / tick, 0.0), both, edges)
+        st, _ = _time_weighted(bi, dt, np.where(both, bp.astype(np.float64) / scale / tick, 0.0), both, nb)
         df["spread_ticks"] = np.where(d > 0, st / np.maximum(d, 1), np.nan)
         bid1 = ev[:, EV["bid_sz"]].astype(np.float64)
         ask1 = ev[:, EV["ask_sz"]].astype(np.float64)
         bid5 = ev[:, EV["depth_bid"]].astype(np.float64)
         ask5 = ev[:, EV["depth_ask"]].astype(np.float64)
-        has_b = (bid_px != NULL64) & (bid_px > 0)
-        has_a = (ask_px != NULL64) & (ask_px > 0)
+        has_b = trading & (bid_px != NULL64) & (bid_px > 0)
+        has_a = trading & (ask_px != NULL64) & (ask_px > 0)
         for name, vals, m in (("depth1_bid", bid1, has_b), ("depth1_ask", ask1, has_a), ("depth5_bid", bid5, has_b), ("depth5_ask", ask5, has_a)):
-            n, d = _time_weighted(ts, vals, m, edges)
+            n, d = _time_weighted(bi, dt, vals, m, nb)
             df[name] = np.where(d > 0, n / np.maximum(d, 1), np.nan)
         for name, b_, a_ in (("imbalance1", bid1, ask1), ("imbalance5", bid5, ask5)):
             imb = np.where(both & ((b_ + a_) > 0), (b_ - a_) / np.maximum(b_ + a_, 1e-12), 0.0)
-            n, d = _time_weighted(ts, imb, both & ((b_ + a_) > 0), edges)
+            n, d = _time_weighted(bi, dt, imb, both & ((b_ + a_) > 0), nb)
             df[name] = np.where(d > 0, n / np.maximum(d, 1), np.nan)
         # realised volatility from consecutive valid mids inside the same bucket
-        bi = np.searchsorted(edges, ts, side="right") - 1
         rv = np.zeros(nb)
-        idx = np.flatnonzero(both)
+        idx = np.flatnonzero(both & (bi >= 0) & (bi < nb))
         if len(idx) > 1:
             m = mid[idx].astype(np.float64)
             r = np.diff(np.log(m))
-            same = bi[idx[1:]] == bi[idx[:-1]]
+            same = (bi[idx[1:]] == bi[idx[:-1]]) & (np.diff(idx) == 1)
+            same &= stop_idx[idx[1:]] == stop_idx[idx[:-1]]
             np.add.at(rv, bi[idx[1:]][same], r[same] ** 2)
         df["rv_bp"] = np.sqrt(rv) * 1e4
         n_ev = np.bincount(bi[(bi >= 0) & (bi < nb)], minlength=nb)[:nb]

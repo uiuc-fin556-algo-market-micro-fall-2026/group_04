@@ -747,7 +747,7 @@
     "title": "Who discovers prices on a CME contract-size ladder?",
     "github": "https://github.com/YichengYang-Ethan/cme-ladder-price-discovery",
     "claude": "https://claude.ai/artifact/GXoaSFBM3u7WxAmanJPCij",
-    "text": "Yicheng Yang · University of Illinois Urbana-Champaign · FIN 556 Group 4 · Fall 2026. Yang directed AI coding assistants in writing parts of the code and text. Databento provided market data and AMD and Supermicro provided compute. The course license covers the packet captures. Only aggregated statistics are shared."
+    "text": "Yicheng Yang · University of Illinois Urbana-Champaign · FIN 556 Group 4 · Fall 2026. Yang directed AI coding assistants in writing parts of the code and text. The team uses UIUC academic CME Globex captures from /db_pcaps/. Yang credits AMD and Supermicro for compute. The course license covers the packet captures. Only aggregated statistics are shared."
   },
   "sources": {
     "kpis": "base.txt, headline and Data and pipeline",

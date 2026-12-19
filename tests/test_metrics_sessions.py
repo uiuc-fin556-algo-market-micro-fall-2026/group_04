@@ -74,3 +74,25 @@ def test_sessions_dst():
     assert list(df["maintenance_halt"]) == [False, False, False, True, True]
     assert df.loc[3, "chicago_local_s"] == int(pd.Timestamp("2025-02-10T16:30:00").value // 10**9)
     assert df.loc[4, "chicago_local_s"] == int(pd.Timestamp("2025-03-10T16:30:00").value // 10**9)
+
+
+def test_non_trading_quotes_and_status_only_halts_do_not_enter_averages():
+    from src.mdp3.schema import TradingStatus as ST
+
+    ev = np.array([
+        _ev(T0, P(6000), 10, P(6000.25), 8, 15, 12),
+        _ev(T0 + 100*S, P(5000), 900, P(6100), 800, 990, 880),
+        _ev(T0 + 200*S, P(6001), 16, P(6001.5), 11, 21, 18),
+        _ev(T0 + 300*S, P(5000), 900, P(6100), 800, 990, 880),
+    ], dtype=np.int64)
+    ev[[1, 3], EV["trading"]] = 0
+    status = np.array([[T0 + 50*S, ST.HALT], [T0 + 90*S, ST.PRE_OPEN], [T0 + 200*S, ST.READY]])
+    res = ReplayResult(1, ev, np.zeros((0, 4)), status, [], [])
+    df = bucket_metrics(res, T0, T0 + 600*S)
+    first = df.iloc[0]
+    assert first.trading_frac == 0.5 and first.n_events == 3
+    assert first.spread_ticks == pytest.approx(5 / 3)
+    assert first.spread_bp == pytest.approx((0.25 / 6000.125 + 1 / 6001.25) * 1e4 / 3)
+    assert (first.depth1_bid, first.depth1_ask, first.depth5_bid, first.depth5_ask) == (14, 10, 19, 16)
+    assert first.rv_bp == 0
+    assert df.iloc[1].filter(regex="^(spread|depth|imbalance)").isna().all()

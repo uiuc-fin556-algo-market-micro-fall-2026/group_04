@@ -23,13 +23,16 @@ _O = flat_offsets(_L)
 
 
 def sbe_message(template_id: int, root: bytes, groups: Sequence[Tuple[int, List[bytes]]] = (),
-                schema_id: int = SCHEMA_ID, version: int = _L.version) -> bytes:
+                schema_id: int = SCHEMA_ID, version: int = _L.version, *, order_block_length: int = 0) -> bytes:
     body = bytearray(root)
     for ent_bl, entries in groups:
         body += struct.pack("<HB", ent_bl, len(entries))
         for e in entries:
             assert len(e) == ent_bl, (len(e), ent_bl)
             body += e
+    if order_block_length:
+        # Count the empty second group in MsgSize so the next message starts on its header.
+        body += struct.pack("<H6x", order_block_length)
     size = 2 + 8 + len(body)
     return struct.pack("<HHHHH", size, len(root), template_id, schema_id, version) + bytes(body)
 
@@ -64,9 +67,7 @@ def t46(transact_time: int, match_event: int, entries: Iterable[dict]) -> bytes:
         enc.append(bytes(buf))
     root = _root(_L.t_book.block_length, tt=(r["transact_time"], "<Q", transact_time),
                  mei=(r["match_event_indicator"], "<B", match_event))
-    msg = sbe_message(46, root, [(g.block_length, enc)])
-    # second group NoOrderIDEntries: 8-byte header (groupSize8Byte: blockLength u16 @0, numInGroup u8 @7), zero entries
-    return msg + struct.pack("<H6B", 24, 0, 0, 0, 0, 0, 0)
+    return sbe_message(46, root, [(g.block_length, enc)], order_block_length=24)
 
 
 def t48(transact_time: int, match_event: int, entries: Iterable[dict]) -> bytes:
@@ -88,7 +89,7 @@ def t48(transact_time: int, match_event: int, entries: Iterable[dict]) -> bytes:
         enc.append(bytes(buf))
     root = _root(_L.t_trade.block_length, tt=(r["transact_time"], "<Q", transact_time),
                  mei=(r["match_event_indicator"], "<B", match_event))
-    return sbe_message(48, root, [(g.block_length, enc)]) + struct.pack("<H6B", 16, 0, 0, 0, 0, 0, 0)
+    return sbe_message(48, root, [(g.block_length, enc)], order_block_length=16)
 
 
 def t4(transact_time: int, match_event: int, appl_ids: Iterable[int]) -> bytes:

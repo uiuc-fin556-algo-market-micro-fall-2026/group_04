@@ -69,7 +69,7 @@ SERIES = [
     ("ES_front", "ES_20250203_20250430.parquet", "ES_front", "ES front (rolled ESH5 -> ESM5)"),
     ("ESH5", "ES_20250203_20250430.parquet", "ESH5", "ES Mar-2025 (ESH5)"),
     ("ESM5", "ES_20250203_20250430.parquet", "ESM5", "ES Jun-2025 (ESM5)"),
-    ("BTC_Feb", "one/S42078358.parquet", "S42078358_front", "BTC Feb-2025 front (SecurityID 42078358)"),
+    ("BTC_Feb", "one/S42078358.parquet", "S42078358_front", "BTC Feb-2025 front (BTCG5, SecurityID 42078358)"),
 ]
 SESSION_CSVS = {"ES": "session_means_ES.csv", "BTC": "session_means_BTC_Feb.csv"}
 SESSION_TABLE_CSVS = {"ES": "session_table_ES.csv", "BTC": "session_table_BTC_Feb.csv"}

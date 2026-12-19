@@ -7377,6 +7377,80 @@
           "oi_ratio": 0.100263707446428
         },
         {
+          "trade_date": "2025-02-17",
+          "front_expiry": "AU2504.SHF",
+          "atm_iv": 0.15926248688677908,
+          "skew_buckets": {
+            "0.90": 0.1975731954474421,
+            "0.95": 0.16559651951591228,
+            "1.00": 0.15926248688677908,
+            "1.05": 0.17648169464450347,
+            "1.10": 0.19671678803103898
+          },
+          "skew_95_105": -0.01088517512859119,
+          "term_structure": [
+            {
+              "expiry": "AU2503.SHF",
+              "maturity_date": "2025-02-24",
+              "dte": 7,
+              "atm_iv": 0.15545657359075693,
+              "vol": 8913.0,
+              "oi": 8693.0
+            },
+            {
+              "expiry": "AU2504.SHF",
+              "maturity_date": "2025-03-25",
+              "dte": 36,
+              "atm_iv": 0.15926248688677908,
+              "vol": 90817.0,
+              "oi": 70731.0
+            },
+            {
+              "expiry": "AU2506.SHF",
+              "maturity_date": "2025-05-26",
+              "dte": 98,
+              "atm_iv": 0.153781914027771,
+              "vol": 6478.0,
+              "oi": 18668.0
+            },
+            {
+              "expiry": "AU2508.SHF",
+              "maturity_date": "2025-07-25",
+              "dte": 158,
+              "atm_iv": 0.1462563935776901,
+              "vol": 3562.0,
+              "oi": 7900.0
+            },
+            {
+              "expiry": "AU2510.SHF",
+              "maturity_date": "2025-09-24",
+              "dte": 219,
+              "atm_iv": 0.13826265547257544,
+              "vol": 94.0,
+              "oi": 216.0
+            }
+          ],
+          "iv_rv_spread": 0.017700798769611115,
+          "total_vol": 109864.0,
+          "total_oi": 106208.0,
+          "active_strikes": 244,
+          "total_strikes": 372,
+          "active_strike_pct": 65.59139784946237,
+          "bid_ask_available": false,
+          "liquidity_flag": "liquid",
+          "cme_atm_iv": null,
+          "cme_rv_20d": null,
+          "cme_total_vol": null,
+          "cme_total_oi": null,
+          "cme_skew_buckets": null,
+          "cme_term_structure": null,
+          "iv_diff": null,
+          "iv_diff_zscore_20d": null,
+          "cme_iv_rv_spread": null,
+          "vol_ratio": null,
+          "oi_ratio": null
+        },
+        {
           "trade_date": "2025-02-18",
           "front_expiry": "AU2504.SHF",
           "atm_iv": 0.15581722840378867,
@@ -21530,6 +21604,252 @@
           "oi_ratio": 0.11072767036741761
         },
         {
+          "trade_date": "2025-04-07",
+          "front_expiry": "AU2506.SHF",
+          "atm_iv": 0.19952855664978117,
+          "skew_buckets": {
+            "0.90": 0.2097973528994677,
+            "0.95": 0.1958042053958082,
+            "1.00": 0.19952855664978117,
+            "1.05": 0.21902779913721973,
+            "1.10": 0.23936579809576247
+          },
+          "skew_95_105": -0.02322359374141153,
+          "term_structure": [
+            {
+              "expiry": "AU2505.SHF",
+              "maturity_date": "2025-04-24",
+              "dte": 17,
+              "atm_iv": 0.23547243032273385,
+              "vol": 17436.0,
+              "oi": 12322.0
+            },
+            {
+              "expiry": "AU2506.SHF",
+              "maturity_date": "2025-05-26",
+              "dte": 49,
+              "atm_iv": 0.19952855664978117,
+              "vol": 78846.0,
+              "oi": 76541.0
+            },
+            {
+              "expiry": "AU2508.SHF",
+              "maturity_date": "2025-07-25",
+              "dte": 109,
+              "atm_iv": 0.1894925615222583,
+              "vol": 4645.0,
+              "oi": 20900.0
+            },
+            {
+              "expiry": "AU2510.SHF",
+              "maturity_date": "2025-09-24",
+              "dte": 170,
+              "atm_iv": 0.18845365769752823,
+              "vol": 912.0,
+              "oi": 3056.0
+            },
+            {
+              "expiry": "AU2512.SHF",
+              "maturity_date": "2025-11-24",
+              "dte": 231,
+              "atm_iv": 0.2076614019449568,
+              "vol": 124.0,
+              "oi": 890.0
+            },
+            {
+              "expiry": "AU2602.SHF",
+              "maturity_date": "2026-01-26",
+              "dte": 294,
+              "atm_iv": 0.16081715358222315,
+              "vol": 59.0,
+              "oi": 195.0
+            }
+          ],
+          "iv_rv_spread": 0.050266750959256784,
+          "total_vol": 102022.0,
+          "total_oi": 113904.0,
+          "active_strikes": 259,
+          "total_strikes": 474,
+          "active_strike_pct": 54.641350210970465,
+          "bid_ask_available": false,
+          "liquidity_flag": "liquid",
+          "cme_atm_iv": null,
+          "cme_rv_20d": null,
+          "cme_total_vol": null,
+          "cme_total_oi": null,
+          "cme_skew_buckets": null,
+          "cme_term_structure": null,
+          "iv_diff": null,
+          "iv_diff_zscore_20d": null,
+          "cme_iv_rv_spread": null,
+          "vol_ratio": null,
+          "oi_ratio": null
+        },
+        {
+          "trade_date": "2025-04-08",
+          "front_expiry": "AU2506.SHF",
+          "atm_iv": 0.1894572853148489,
+          "skew_buckets": {
+            "0.90": 0.20671376789029106,
+            "0.95": 0.18808429501439683,
+            "1.00": 0.1894572853148489,
+            "1.05": 0.2058308193178212,
+            "1.10": 0.2322643310498822
+          },
+          "skew_95_105": -0.017746524303424382,
+          "term_structure": [
+            {
+              "expiry": "AU2505.SHF",
+              "maturity_date": "2025-04-24",
+              "dte": 16,
+              "atm_iv": 0.2097109559752313,
+              "vol": 14986.0,
+              "oi": 12943.0
+            },
+            {
+              "expiry": "AU2506.SHF",
+              "maturity_date": "2025-05-26",
+              "dte": 48,
+              "atm_iv": 0.1894572853148489,
+              "vol": 74096.0,
+              "oi": 78011.0
+            },
+            {
+              "expiry": "AU2508.SHF",
+              "maturity_date": "2025-07-25",
+              "dte": 108,
+              "atm_iv": 0.1815011590913149,
+              "vol": 5802.0,
+              "oi": 21354.0
+            },
+            {
+              "expiry": "AU2510.SHF",
+              "maturity_date": "2025-09-24",
+              "dte": 169,
+              "atm_iv": 0.18142715855111605,
+              "vol": 677.0,
+              "oi": 3154.0
+            },
+            {
+              "expiry": "AU2512.SHF",
+              "maturity_date": "2025-11-24",
+              "dte": 230,
+              "atm_iv": 0.16848939018530057,
+              "vol": 257.0,
+              "oi": 943.0
+            },
+            {
+              "expiry": "AU2602.SHF",
+              "maturity_date": "2026-01-26",
+              "dte": 293,
+              "atm_iv": 0.15897789320030334,
+              "vol": 228.0,
+              "oi": 281.0
+            }
+          ],
+          "iv_rv_spread": 0.03959689427726823,
+          "total_vol": 96046.0,
+          "total_oi": 116686.0,
+          "active_strikes": 315,
+          "total_strikes": 476,
+          "active_strike_pct": 66.17647058823529,
+          "bid_ask_available": false,
+          "liquidity_flag": "liquid",
+          "cme_atm_iv": null,
+          "cme_rv_20d": null,
+          "cme_total_vol": null,
+          "cme_total_oi": null,
+          "cme_skew_buckets": null,
+          "cme_term_structure": null,
+          "iv_diff": null,
+          "iv_diff_zscore_20d": null,
+          "cme_iv_rv_spread": null,
+          "vol_ratio": null,
+          "oi_ratio": null
+        },
+        {
+          "trade_date": "2025-04-09",
+          "front_expiry": "AU2506.SHF",
+          "atm_iv": 0.20568578491303585,
+          "skew_buckets": {
+            "0.90": 0.21736846530485146,
+            "0.95": 0.20042108351399196,
+            "1.00": 0.20568578491303585,
+            "1.05": 0.2324565965578472,
+            "1.10": 0.2712642080232356
+          },
+          "skew_95_105": -0.03203551304385524,
+          "term_structure": [
+            {
+              "expiry": "AU2505.SHF",
+              "maturity_date": "2025-04-24",
+              "dte": 15,
+              "atm_iv": 0.2225937423318553,
+              "vol": 13835.0,
+              "oi": 14118.0
+            },
+            {
+              "expiry": "AU2506.SHF",
+              "maturity_date": "2025-05-26",
+              "dte": 47,
+              "atm_iv": 0.20568578491303585,
+              "vol": 74895.0,
+              "oi": 82822.0
+            },
+            {
+              "expiry": "AU2508.SHF",
+              "maturity_date": "2025-07-25",
+              "dte": 107,
+              "atm_iv": 0.19856328449589872,
+              "vol": 5848.0,
+              "oi": 22376.0
+            },
+            {
+              "expiry": "AU2510.SHF",
+              "maturity_date": "2025-09-24",
+              "dte": 168,
+              "atm_iv": 0.19564616391222842,
+              "vol": 1622.0,
+              "oi": 3477.0
+            },
+            {
+              "expiry": "AU2512.SHF",
+              "maturity_date": "2025-11-24",
+              "dte": 229,
+              "atm_iv": 0.17938673543156824,
+              "vol": 148.0,
+              "oi": 946.0
+            },
+            {
+              "expiry": "AU2602.SHF",
+              "maturity_date": "2026-01-26",
+              "dte": 292,
+              "atm_iv": null,
+              "vol": 44.0,
+              "oi": 305.0
+            }
+          ],
+          "iv_rv_spread": 0.05633690992301735,
+          "total_vol": 96392.0,
+          "total_oi": 124044.0,
+          "active_strikes": 269,
+          "total_strikes": 476,
+          "active_strike_pct": 56.51260504201681,
+          "bid_ask_available": false,
+          "liquidity_flag": "liquid",
+          "cme_atm_iv": null,
+          "cme_rv_20d": null,
+          "cme_total_vol": null,
+          "cme_total_oi": null,
+          "cme_skew_buckets": null,
+          "cme_term_structure": null,
+          "iv_diff": null,
+          "iv_diff_zscore_20d": null,
+          "cme_iv_rv_spread": null,
+          "vol_ratio": null,
+          "oi_ratio": null
+        },
+        {
           "trade_date": "2025-04-10",
           "front_expiry": "AU2506.SHF",
           "atm_iv": 0.21191107646698173,
@@ -24150,6 +24470,80 @@
           "cme_iv_rv_spread": -0.03733800000000001,
           "vol_ratio": 1.3254723184149388,
           "oi_ratio": 0.13671166512394609
+        },
+        {
+          "trade_date": "2025-04-18",
+          "front_expiry": "AU2506.SHF",
+          "atm_iv": 0.2552380714555367,
+          "skew_buckets": {
+            "0.90": 0.28228274017571736,
+            "0.95": 0.25321813919123404,
+            "1.00": 0.2552380714555367,
+            "1.05": 0.27433654640608324,
+            "1.10": 0.296130926268909
+          },
+          "skew_95_105": -0.0211184072148492,
+          "term_structure": [
+            {
+              "expiry": "AU2506.SHF",
+              "maturity_date": "2025-05-26",
+              "dte": 38,
+              "atm_iv": 0.2552380714555367,
+              "vol": 86543.0,
+              "oi": 112057.0
+            },
+            {
+              "expiry": "AU2508.SHF",
+              "maturity_date": "2025-07-25",
+              "dte": 98,
+              "atm_iv": 0.22941926800863408,
+              "vol": 5580.0,
+              "oi": 27905.0
+            },
+            {
+              "expiry": "AU2510.SHF",
+              "maturity_date": "2025-09-24",
+              "dte": 159,
+              "atm_iv": 0.21801061580256828,
+              "vol": 1214.0,
+              "oi": 6135.0
+            },
+            {
+              "expiry": "AU2512.SHF",
+              "maturity_date": "2025-11-24",
+              "dte": 220,
+              "atm_iv": 0.20941855181929203,
+              "vol": 443.0,
+              "oi": 1770.0
+            },
+            {
+              "expiry": "AU2602.SHF",
+              "maturity_date": "2026-01-26",
+              "dte": 283,
+              "atm_iv": 0.19328174181810534,
+              "vol": 125.0,
+              "oi": 666.0
+            }
+          ],
+          "iv_rv_spread": 0.06627917979806891,
+          "total_vol": 150368.0,
+          "total_oi": 179626.0,
+          "active_strikes": 368,
+          "total_strikes": 578,
+          "active_strike_pct": 63.667820069204154,
+          "bid_ask_available": false,
+          "liquidity_flag": "liquid",
+          "cme_atm_iv": null,
+          "cme_rv_20d": null,
+          "cme_total_vol": null,
+          "cme_total_oi": null,
+          "cme_skew_buckets": null,
+          "cme_term_structure": null,
+          "iv_diff": null,
+          "iv_diff_zscore_20d": null,
+          "cme_iv_rv_spread": null,
+          "vol_ratio": null,
+          "oi_ratio": null
         },
         {
           "trade_date": "2025-04-21",
@@ -27173,10 +27567,94 @@
           "cme_iv_rv_spread": -0.113678,
           "vol_ratio": 3.413488718935886,
           "oi_ratio": 0.17241327402989198
+        },
+        {
+          "trade_date": "2025-04-30",
+          "front_expiry": "AU2506.SHF",
+          "atm_iv": 0.29568136642559256,
+          "skew_buckets": {
+            "0.90": 0.3617121661839763,
+            "0.95": 0.3126222120016348,
+            "1.00": 0.29568136642559256,
+            "1.05": 0.31326766595400235,
+            "1.10": 0.35321125655714725
+          },
+          "skew_95_105": -0.0006454539523675362,
+          "term_structure": [
+            {
+              "expiry": "AU2506.SHF",
+              "maturity_date": "2025-05-26",
+              "dte": 26,
+              "atm_iv": 0.29568136642559256,
+              "vol": 132995.0,
+              "oi": 152355.0
+            },
+            {
+              "expiry": "AU2507.SHF",
+              "maturity_date": "2025-06-24",
+              "dte": 55,
+              "atm_iv": 0.20851910458096756,
+              "vol": 13.0,
+              "oi": 52.0
+            },
+            {
+              "expiry": "AU2508.SHF",
+              "maturity_date": "2025-07-25",
+              "dte": 86,
+              "atm_iv": 0.2560575601990574,
+              "vol": 4407.0,
+              "oi": 32403.0
+            },
+            {
+              "expiry": "AU2510.SHF",
+              "maturity_date": "2025-09-24",
+              "dte": 147,
+              "atm_iv": 0.2437129537894348,
+              "vol": 1267.0,
+              "oi": 8641.0
+            },
+            {
+              "expiry": "AU2512.SHF",
+              "maturity_date": "2025-11-24",
+              "dte": 208,
+              "atm_iv": 0.21235452142230696,
+              "vol": 357.0,
+              "oi": 2324.0
+            },
+            {
+              "expiry": "AU2602.SHF",
+              "maturity_date": "2026-01-26",
+              "dte": 271,
+              "atm_iv": 0.22122172899736692,
+              "vol": 18.0,
+              "oi": 991.0
+            }
+          ],
+          "iv_rv_spread": 0.041466903316179915,
+          "total_vol": 139057.0,
+          "total_oi": 196766.0,
+          "active_strikes": 309,
+          "total_strikes": 624,
+          "active_strike_pct": 49.51923076923077,
+          "bid_ask_available": false,
+          "liquidity_flag": "liquid",
+          "cme_atm_iv": null,
+          "cme_rv_20d": null,
+          "cme_total_vol": null,
+          "cme_total_oi": null,
+          "cme_skew_buckets": null,
+          "cme_term_structure": null,
+          "iv_diff": null,
+          "iv_diff_zscore_20d": null,
+          "cme_iv_rv_spread": null,
+          "vol_ratio": null,
+          "oi_ratio": null
         }
       ],
       "warnings": [
         "Contract counts differ in size and trading hours across venues.",
+        "Missing or zero CME vol prevents some ratios.",
+        "Missing or zero CME oi prevents some ratios.",
         "China lacks bid/ask quotes. Expiries and strike coverage may differ."
       ]
     }
@@ -34533,6 +35011,88 @@
           "cme_iv_rv_spread": null,
           "vol_ratio": 21.008625539096194,
           "oi_ratio": 1.986911300689494
+        },
+        {
+          "trade_date": "2025-02-17",
+          "front_expiry": "AG2503.SHF",
+          "atm_iv": 0.23953887877218838,
+          "skew_buckets": {
+            "0.90": 0.35309934297059087,
+            "0.95": 0.28169208764332226,
+            "1.00": 0.23953887877218838,
+            "1.05": 0.26405683298750415,
+            "1.10": 0.3171438574367504
+          },
+          "skew_95_105": 0.01763525465581811,
+          "term_structure": [
+            {
+              "expiry": "AG2503.SHF",
+              "maturity_date": "2025-02-24",
+              "dte": 7,
+              "atm_iv": 0.23953887877218838,
+              "vol": 609874.0,
+              "oi": 162601.0
+            },
+            {
+              "expiry": "AG2504.SHF",
+              "maturity_date": "2025-03-25",
+              "dte": 36,
+              "atm_iv": 0.2518686392939153,
+              "vol": 145594.0,
+              "oi": 108972.0
+            },
+            {
+              "expiry": "AG2505.SHF",
+              "maturity_date": "2025-04-24",
+              "dte": 66,
+              "atm_iv": 0.23941656226935246,
+              "vol": 855.0,
+              "oi": 1401.0
+            },
+            {
+              "expiry": "AG2506.SHF",
+              "maturity_date": "2025-05-26",
+              "dte": 98,
+              "atm_iv": 0.23425861879000381,
+              "vol": 14854.0,
+              "oi": 15834.0
+            },
+            {
+              "expiry": "AG2508.SHF",
+              "maturity_date": "2025-07-25",
+              "dte": 158,
+              "atm_iv": 0.23122017069560893,
+              "vol": 761.0,
+              "oi": 4482.0
+            },
+            {
+              "expiry": "AG2510.SHF",
+              "maturity_date": "2025-09-24",
+              "dte": 219,
+              "atm_iv": 0.2264146034419975,
+              "vol": 521.0,
+              "oi": 673.0
+            }
+          ],
+          "iv_rv_spread": 0.02150389692174337,
+          "total_vol": 772459.0,
+          "total_oi": 293963.0,
+          "active_strikes": 298,
+          "total_strikes": 436,
+          "active_strike_pct": 68.34862385321101,
+          "bid_ask_available": false,
+          "liquidity_flag": "liquid",
+          "cme_atm_iv": null,
+          "cme_rv_20d": null,
+          "cme_total_vol": null,
+          "cme_total_oi": null,
+          "cme_skew_buckets": null,
+          "cme_term_structure": null,
+          "iv_diff": null,
+          "iv_diff_zscore_20d": null,
+          "cme_iv_rv_spread": null,
+          "vol_ratio": null,
+          "oi_ratio": null
         },
         {
           "trade_date": "2025-02-18",
@@ -44720,6 +45280,364 @@
           "oi_ratio": 2.642197970873423
         },
         {
+          "trade_date": "2025-04-07",
+          "front_expiry": "AG2505.SHF",
+          "atm_iv": 0.37503829629694196,
+          "skew_buckets": {
+            "0.90": 0.47949613313325407,
+            "0.95": 0.4212999883889424,
+            "1.00": 0.37503829629694196,
+            "1.05": 0.34636489325110525,
+            "1.10": 0.3468819894319203
+          },
+          "skew_95_105": 0.07493509513783714,
+          "term_structure": [
+            {
+              "expiry": "AG2505.SHF",
+              "maturity_date": "2025-04-24",
+              "dte": 17,
+              "atm_iv": 0.37503829629694196,
+              "vol": 295404.0,
+              "oi": 124854.0
+            },
+            {
+              "expiry": "AG2506.SHF",
+              "maturity_date": "2025-05-26",
+              "dte": 49,
+              "atm_iv": 0.32204346045214244,
+              "vol": 156307.0,
+              "oi": 114502.0
+            },
+            {
+              "expiry": "AG2507.SHF",
+              "maturity_date": "2025-06-24",
+              "dte": 78,
+              "atm_iv": 0.282306604601321,
+              "vol": 84.0,
+              "oi": 855.0
+            },
+            {
+              "expiry": "AG2508.SHF",
+              "maturity_date": "2025-07-25",
+              "dte": 109,
+              "atm_iv": 0.3007345370219981,
+              "vol": 5312.0,
+              "oi": 17457.0
+            },
+            {
+              "expiry": "AG2509.SHF",
+              "maturity_date": "2025-08-25",
+              "dte": 140,
+              "atm_iv": 0.3589601822054319,
+              "vol": 10.0,
+              "oi": 147.0
+            },
+            {
+              "expiry": "AG2510.SHF",
+              "maturity_date": "2025-09-24",
+              "dte": 170,
+              "atm_iv": 0.2568775583943793,
+              "vol": 572.0,
+              "oi": 2181.0
+            },
+            {
+              "expiry": "AG2512.SHF",
+              "maturity_date": "2025-11-24",
+              "dte": 231,
+              "atm_iv": 0.2607727102380899,
+              "vol": 927.0,
+              "oi": 1993.0
+            },
+            {
+              "expiry": "AG2601.SHF",
+              "maturity_date": "2025-12-25",
+              "dte": 262,
+              "atm_iv": 0.2711344545008464,
+              "vol": 5.0,
+              "oi": 77.0
+            },
+            {
+              "expiry": "AG2602.SHF",
+              "maturity_date": "2026-01-26",
+              "dte": 294,
+              "atm_iv": 0.2201634935785274,
+              "vol": 59.0,
+              "oi": 514.0
+            },
+            {
+              "expiry": "AG2603.SHF",
+              "maturity_date": "2026-02-13",
+              "dte": 312,
+              "atm_iv": 0.2562917112527267,
+              "vol": 0.0,
+              "oi": 0.0
+            }
+          ],
+          "iv_rv_spread": 0.02886694237845233,
+          "total_vol": 458680.0,
+          "total_oi": 262580.0,
+          "active_strikes": 342,
+          "total_strikes": 658,
+          "active_strike_pct": 51.97568389057751,
+          "bid_ask_available": false,
+          "liquidity_flag": "liquid",
+          "cme_atm_iv": null,
+          "cme_rv_20d": null,
+          "cme_total_vol": null,
+          "cme_total_oi": null,
+          "cme_skew_buckets": null,
+          "cme_term_structure": null,
+          "iv_diff": null,
+          "iv_diff_zscore_20d": null,
+          "cme_iv_rv_spread": null,
+          "vol_ratio": null,
+          "oi_ratio": null
+        },
+        {
+          "trade_date": "2025-04-08",
+          "front_expiry": "AG2505.SHF",
+          "atm_iv": 0.3211258384761717,
+          "skew_buckets": {
+            "0.90": 0.4235467146057878,
+            "0.95": 0.36512639581510364,
+            "1.00": 0.3211258384761717,
+            "1.05": 0.3008940214151146,
+            "1.10": 0.31618482709540136
+          },
+          "skew_95_105": 0.06423237439998902,
+          "term_structure": [
+            {
+              "expiry": "AG2505.SHF",
+              "maturity_date": "2025-04-24",
+              "dte": 16,
+              "atm_iv": 0.3211258384761717,
+              "vol": 227640.0,
+              "oi": 132644.0
+            },
+            {
+              "expiry": "AG2506.SHF",
+              "maturity_date": "2025-05-26",
+              "dte": 48,
+              "atm_iv": 0.28710709879365026,
+              "vol": 167135.0,
+              "oi": 113814.0
+            },
+            {
+              "expiry": "AG2507.SHF",
+              "maturity_date": "2025-06-24",
+              "dte": 77,
+              "atm_iv": 0.2869923660240663,
+              "vol": 206.0,
+              "oi": 907.0
+            },
+            {
+              "expiry": "AG2508.SHF",
+              "maturity_date": "2025-07-25",
+              "dte": 108,
+              "atm_iv": 0.2766075276344449,
+              "vol": 3861.0,
+              "oi": 17616.0
+            },
+            {
+              "expiry": "AG2509.SHF",
+              "maturity_date": "2025-08-25",
+              "dte": 139,
+              "atm_iv": 0.2666559879770599,
+              "vol": 229.0,
+              "oi": 223.0
+            },
+            {
+              "expiry": "AG2510.SHF",
+              "maturity_date": "2025-09-24",
+              "dte": 169,
+              "atm_iv": 0.27096997534016687,
+              "vol": 597.0,
+              "oi": 2349.0
+            },
+            {
+              "expiry": "AG2511.SHF",
+              "maturity_date": "2025-10-27",
+              "dte": 202,
+              "atm_iv": 0.245032631374886,
+              "vol": 82.0,
+              "oi": 70.0
+            },
+            {
+              "expiry": "AG2512.SHF",
+              "maturity_date": "2025-11-24",
+              "dte": 230,
+              "atm_iv": 0.24273741790018646,
+              "vol": 592.0,
+              "oi": 2063.0
+            },
+            {
+              "expiry": "AG2601.SHF",
+              "maturity_date": "2025-12-25",
+              "dte": 261,
+              "atm_iv": 0.24430252499796865,
+              "vol": 205.0,
+              "oi": 204.0
+            },
+            {
+              "expiry": "AG2602.SHF",
+              "maturity_date": "2026-01-26",
+              "dte": 293,
+              "atm_iv": 0.23674259413743376,
+              "vol": 391.0,
+              "oi": 634.0
+            },
+            {
+              "expiry": "AG2603.SHF",
+              "maturity_date": "2026-02-13",
+              "dte": 311,
+              "atm_iv": 0.2319152601930182,
+              "vol": 511.0,
+              "oi": 275.0
+            }
+          ],
+          "iv_rv_spread": -0.025314705414744954,
+          "total_vol": 401449.0,
+          "total_oi": 270799.0,
+          "active_strikes": 610,
+          "total_strikes": 762,
+          "active_strike_pct": 80.05249343832021,
+          "bid_ask_available": false,
+          "liquidity_flag": "liquid",
+          "cme_atm_iv": null,
+          "cme_rv_20d": null,
+          "cme_total_vol": null,
+          "cme_total_oi": null,
+          "cme_skew_buckets": null,
+          "cme_term_structure": null,
+          "iv_diff": null,
+          "iv_diff_zscore_20d": null,
+          "cme_iv_rv_spread": null,
+          "vol_ratio": null,
+          "oi_ratio": null
+        },
+        {
+          "trade_date": "2025-04-09",
+          "front_expiry": "AG2505.SHF",
+          "atm_iv": 0.322820835588123,
+          "skew_buckets": {
+            "0.90": 0.4465705198290941,
+            "0.95": 0.3677002640263704,
+            "1.00": 0.322820835588123,
+            "1.05": 0.29900119067890674,
+            "1.10": 0.3213583644582593
+          },
+          "skew_95_105": 0.06869907334746367,
+          "term_structure": [
+            {
+              "expiry": "AG2505.SHF",
+              "maturity_date": "2025-04-24",
+              "dte": 15,
+              "atm_iv": 0.322820835588123,
+              "vol": 245928.0,
+              "oi": 139656.0
+            },
+            {
+              "expiry": "AG2506.SHF",
+              "maturity_date": "2025-05-26",
+              "dte": 47,
+              "atm_iv": 0.2847635431320842,
+              "vol": 104350.0,
+              "oi": 116784.0
+            },
+            {
+              "expiry": "AG2507.SHF",
+              "maturity_date": "2025-06-24",
+              "dte": 76,
+              "atm_iv": 0.2946590345554,
+              "vol": 14.0,
+              "oi": 910.0
+            },
+            {
+              "expiry": "AG2508.SHF",
+              "maturity_date": "2025-07-25",
+              "dte": 107,
+              "atm_iv": 0.24644921741742443,
+              "vol": 7326.0,
+              "oi": 19060.0
+            },
+            {
+              "expiry": "AG2509.SHF",
+              "maturity_date": "2025-08-25",
+              "dte": 138,
+              "atm_iv": 0.2503686279967874,
+              "vol": 20.0,
+              "oi": 223.0
+            },
+            {
+              "expiry": "AG2510.SHF",
+              "maturity_date": "2025-09-24",
+              "dte": 168,
+              "atm_iv": 0.2598144965549021,
+              "vol": 122.0,
+              "oi": 2354.0
+            },
+            {
+              "expiry": "AG2511.SHF",
+              "maturity_date": "2025-10-27",
+              "dte": 201,
+              "atm_iv": 0.2756614838087323,
+              "vol": 0.0,
+              "oi": 70.0
+            },
+            {
+              "expiry": "AG2512.SHF",
+              "maturity_date": "2025-11-24",
+              "dte": 229,
+              "atm_iv": 0.23688764348249255,
+              "vol": 269.0,
+              "oi": 2115.0
+            },
+            {
+              "expiry": "AG2601.SHF",
+              "maturity_date": "2025-12-25",
+              "dte": 260,
+              "atm_iv": null,
+              "vol": 8.0,
+              "oi": 210.0
+            },
+            {
+              "expiry": "AG2602.SHF",
+              "maturity_date": "2026-01-26",
+              "dte": 292,
+              "atm_iv": 0.2425151765453441,
+              "vol": 8.0,
+              "oi": 637.0
+            },
+            {
+              "expiry": "AG2603.SHF",
+              "maturity_date": "2026-02-13",
+              "dte": 310,
+              "atm_iv": 0.23566662929954735,
+              "vol": 120.0,
+              "oi": 320.0
+            }
+          ],
+          "iv_rv_spread": -0.024344955379563327,
+          "total_vol": 358165.0,
+          "total_oi": 282339.0,
+          "active_strikes": 264,
+          "total_strikes": 764,
+          "active_strike_pct": 34.55497382198953,
+          "bid_ask_available": false,
+          "liquidity_flag": "liquid",
+          "cme_atm_iv": null,
+          "cme_rv_20d": null,
+          "cme_total_vol": null,
+          "cme_total_oi": null,
+          "cme_skew_buckets": null,
+          "cme_term_structure": null,
+          "iv_diff": null,
+          "iv_diff_zscore_20d": null,
+          "cme_iv_rv_spread": null,
+          "vol_ratio": null,
+          "oi_ratio": null
+        },
+        {
           "trade_date": "2025-04-10",
           "front_expiry": "AG2505.SHF",
           "atm_iv": 0.260965991092106,
@@ -46820,6 +47738,120 @@
           "cme_iv_rv_spread": -0.26327599999999995,
           "vol_ratio": 47.62140840391962,
           "oi_ratio": 3.100454071758225
+        },
+        {
+          "trade_date": "2025-04-18",
+          "front_expiry": "AG2506.SHF",
+          "atm_iv": 0.259535703775697,
+          "skew_buckets": {
+            "0.90": 0.33662702627035695,
+            "0.95": 0.28905226341709106,
+            "1.00": 0.259535703775697,
+            "1.05": 0.2569529272860918,
+            "1.10": 0.2751666648588191
+          },
+          "skew_95_105": 0.032099336130999245,
+          "term_structure": [
+            {
+              "expiry": "AG2506.SHF",
+              "maturity_date": "2025-05-26",
+              "dte": 38,
+              "atm_iv": 0.259535703775697,
+              "vol": 91096.0,
+              "oi": 163853.0
+            },
+            {
+              "expiry": "AG2507.SHF",
+              "maturity_date": "2025-06-24",
+              "dte": 67,
+              "atm_iv": 0.260246085549604,
+              "vol": 266.0,
+              "oi": 1287.0
+            },
+            {
+              "expiry": "AG2508.SHF",
+              "maturity_date": "2025-07-25",
+              "dte": 98,
+              "atm_iv": 0.24806317813330875,
+              "vol": 6402.0,
+              "oi": 25470.0
+            },
+            {
+              "expiry": "AG2509.SHF",
+              "maturity_date": "2025-08-25",
+              "dte": 129,
+              "atm_iv": 0.24684313183887677,
+              "vol": 36.0,
+              "oi": 315.0
+            },
+            {
+              "expiry": "AG2510.SHF",
+              "maturity_date": "2025-09-24",
+              "dte": 159,
+              "atm_iv": 0.2573660090120266,
+              "vol": 972.0,
+              "oi": 3924.0
+            },
+            {
+              "expiry": "AG2511.SHF",
+              "maturity_date": "2025-10-27",
+              "dte": 192,
+              "atm_iv": 0.5755996639150707,
+              "vol": 88.0,
+              "oi": 185.0
+            },
+            {
+              "expiry": "AG2512.SHF",
+              "maturity_date": "2025-11-24",
+              "dte": 220,
+              "atm_iv": 0.23868197972390148,
+              "vol": 476.0,
+              "oi": 2559.0
+            },
+            {
+              "expiry": "AG2601.SHF",
+              "maturity_date": "2025-12-25",
+              "dte": 251,
+              "atm_iv": 0.2399785772639705,
+              "vol": 101.0,
+              "oi": 267.0
+            },
+            {
+              "expiry": "AG2602.SHF",
+              "maturity_date": "2026-01-26",
+              "dte": 283,
+              "atm_iv": 0.23991380559715467,
+              "vol": 85.0,
+              "oi": 820.0
+            },
+            {
+              "expiry": "AG2603.SHF",
+              "maturity_date": "2026-02-13",
+              "dte": 301,
+              "atm_iv": 0.24423055897771684,
+              "vol": 28.0,
+              "oi": 410.0
+            }
+          ],
+          "iv_rv_spread": -0.09462406003321516,
+          "total_vol": 484181.0,
+          "total_oi": 432289.0,
+          "active_strikes": 352,
+          "total_strikes": 778,
+          "active_strike_pct": 45.24421593830334,
+          "bid_ask_available": false,
+          "liquidity_flag": "liquid",
+          "cme_atm_iv": null,
+          "cme_rv_20d": null,
+          "cme_total_vol": null,
+          "cme_total_oi": null,
+          "cme_skew_buckets": null,
+          "cme_term_structure": null,
+          "iv_diff": null,
+          "iv_diff_zscore_20d": null,
+          "cme_iv_rv_spread": null,
+          "vol_ratio": null,
+          "oi_ratio": null
         },
         {
           "trade_date": "2025-04-21",
@@ -49227,10 +50259,134 @@
           "cme_iv_rv_spread": -0.24260099999999996,
           "vol_ratio": 26.955152079453754,
           "oi_ratio": 2.5528417416280944
+        },
+        {
+          "trade_date": "2025-04-30",
+          "front_expiry": "AG2506.SHF",
+          "atm_iv": 0.31804762856061425,
+          "skew_buckets": {
+            "0.90": 0.42481663429853017,
+            "0.95": 0.3675662775816864,
+            "1.00": 0.31804762856061425,
+            "1.05": 0.31240241507991623,
+            "1.10": 0.3394384836035049
+          },
+          "skew_95_105": 0.05516386250177019,
+          "term_structure": [
+            {
+              "expiry": "AG2506.SHF",
+              "maturity_date": "2025-05-26",
+              "dte": 26,
+              "atm_iv": 0.31804762856061425,
+              "vol": 253845.0,
+              "oi": 230155.0
+            },
+            {
+              "expiry": "AG2507.SHF",
+              "maturity_date": "2025-06-24",
+              "dte": 55,
+              "atm_iv": 0.32356046347959183,
+              "vol": 203.0,
+              "oi": 2422.0
+            },
+            {
+              "expiry": "AG2508.SHF",
+              "maturity_date": "2025-07-25",
+              "dte": 86,
+              "atm_iv": 0.276094979873644,
+              "vol": 9723.0,
+              "oi": 28630.0
+            },
+            {
+              "expiry": "AG2509.SHF",
+              "maturity_date": "2025-08-25",
+              "dte": 117,
+              "atm_iv": 0.28598946801679437,
+              "vol": 33.0,
+              "oi": 419.0
+            },
+            {
+              "expiry": "AG2510.SHF",
+              "maturity_date": "2025-09-24",
+              "dte": 147,
+              "atm_iv": 0.25467583917723524,
+              "vol": 2776.0,
+              "oi": 5098.0
+            },
+            {
+              "expiry": "AG2511.SHF",
+              "maturity_date": "2025-10-27",
+              "dte": 180,
+              "atm_iv": 0.27364380962655555,
+              "vol": 180.0,
+              "oi": 315.0
+            },
+            {
+              "expiry": "AG2512.SHF",
+              "maturity_date": "2025-11-24",
+              "dte": 208,
+              "atm_iv": 0.2508631421604321,
+              "vol": 247.0,
+              "oi": 3645.0
+            },
+            {
+              "expiry": "AG2601.SHF",
+              "maturity_date": "2025-12-25",
+              "dte": 239,
+              "atm_iv": 0.27623437922893523,
+              "vol": 83.0,
+              "oi": 328.0
+            },
+            {
+              "expiry": "AG2602.SHF",
+              "maturity_date": "2026-01-26",
+              "dte": 271,
+              "atm_iv": 0.26299870328783403,
+              "vol": 66.0,
+              "oi": 917.0
+            },
+            {
+              "expiry": "AG2603.SHF",
+              "maturity_date": "2026-02-13",
+              "dte": 289,
+              "atm_iv": 0.261974394425744,
+              "vol": 60.0,
+              "oi": 622.0
+            },
+            {
+              "expiry": "AG2604.SHF",
+              "maturity_date": "2026-03-25",
+              "dte": 329,
+              "atm_iv": 0.2570473316111139,
+              "vol": 23.0,
+              "oi": 140.0
+            }
+          ],
+          "iv_rv_spread": -0.02991122830918086,
+          "total_vol": 267239.0,
+          "total_oi": 272691.0,
+          "active_strikes": 318,
+          "total_strikes": 792,
+          "active_strike_pct": 40.15151515151515,
+          "bid_ask_available": false,
+          "liquidity_flag": "liquid",
+          "cme_atm_iv": null,
+          "cme_rv_20d": null,
+          "cme_total_vol": null,
+          "cme_total_oi": null,
+          "cme_skew_buckets": null,
+          "cme_term_structure": null,
+          "iv_diff": null,
+          "iv_diff_zscore_20d": null,
+          "cme_iv_rv_spread": null,
+          "vol_ratio": null,
+          "oi_ratio": null
         }
       ],
       "warnings": [
         "Contract counts differ in size and trading hours across venues.",
+        "Missing or zero CME vol prevents some ratios.",
+        "Missing or zero CME oi prevents some ratios.",
         "China lacks bid/ask quotes. Expiries and strike coverage may differ."
       ]
     }
@@ -57707,6 +58863,104 @@
           "cme_iv_rv_spread": null,
           "vol_ratio": 8.529727580035793,
           "oi_ratio": 0.553025395608318
+        },
+        {
+          "trade_date": "2025-02-17",
+          "front_expiry": "CU2503.SHF",
+          "atm_iv": 0.12141749289606783,
+          "skew_buckets": {
+            "0.90": 0.29014075590269306,
+            "0.95": 0.18729557804626437,
+            "1.00": 0.12141749289606783,
+            "1.05": 0.19649267259485678,
+            "1.10": 0.2794258071039606
+          },
+          "skew_95_105": -0.00919709454859241,
+          "term_structure": [
+            {
+              "expiry": "CU2503.SHF",
+              "maturity_date": "2025-02-24",
+              "dte": 7,
+              "atm_iv": 0.12141749289606783,
+              "vol": 108194.0,
+              "oi": 46357.0
+            },
+            {
+              "expiry": "CU2504.SHF",
+              "maturity_date": "2025-03-25",
+              "dte": 36,
+              "atm_iv": 0.12040460210779037,
+              "vol": 21565.0,
+              "oi": 25826.0
+            },
+            {
+              "expiry": "CU2505.SHF",
+              "maturity_date": "2025-04-24",
+              "dte": 66,
+              "atm_iv": 0.12631777121443932,
+              "vol": 4528.0,
+              "oi": 6827.0
+            },
+            {
+              "expiry": "CU2506.SHF",
+              "maturity_date": "2025-05-26",
+              "dte": 98,
+              "atm_iv": 0.12250763572398499,
+              "vol": 154.0,
+              "oi": 1026.0
+            },
+            {
+              "expiry": "CU2507.SHF",
+              "maturity_date": "2025-06-24",
+              "dte": 127,
+              "atm_iv": 0.13041139919558387,
+              "vol": 264.0,
+              "oi": 658.0
+            },
+            {
+              "expiry": "CU2508.SHF",
+              "maturity_date": "2025-07-25",
+              "dte": 158,
+              "atm_iv": 0.1350285071194789,
+              "vol": 118.0,
+              "oi": 542.0
+            },
+            {
+              "expiry": "CU2509.SHF",
+              "maturity_date": "2025-08-25",
+              "dte": 189,
+              "atm_iv": 0.12763090669845012,
+              "vol": 131.0,
+              "oi": 507.0
+            },
+            {
+              "expiry": "CU2510.SHF",
+              "maturity_date": "2025-09-24",
+              "dte": 219,
+              "atm_iv": 0.12741112586718029,
+              "vol": 259.0,
+              "oi": 173.0
+            }
+          ],
+          "iv_rv_spread": 0.03153603039392791,
+          "total_vol": 135213.0,
+          "total_oi": 81916.0,
+          "active_strikes": 197,
+          "total_strikes": 338,
+          "active_strike_pct": 58.28402366863905,
+          "bid_ask_available": false,
+          "liquidity_flag": "liquid",
+          "cme_atm_iv": null,
+          "cme_rv_20d": null,
+          "cme_total_vol": null,
+          "cme_total_oi": null,
+          "cme_skew_buckets": null,
+          "cme_term_structure": null,
+          "iv_diff": null,
+          "iv_diff_zscore_20d": null,
+          "cme_iv_rv_spread": null,
+          "vol_ratio": null,
+          "oi_ratio": null
         },
         {
           "trade_date": "2025-02-18",
@@ -68814,6 +70068,356 @@
           "oi_ratio": 0.6748753366576892
         },
         {
+          "trade_date": "2025-04-07",
+          "front_expiry": "CU2505.SHF",
+          "atm_iv": 0.3223155500849062,
+          "skew_buckets": {
+            "0.90": 0.49498163695739805,
+            "0.95": 0.4255564672087534,
+            "1.00": 0.3223155500849062,
+            "1.05": 0.2936857982581674,
+            "1.10": 0.3098788828805007
+          },
+          "skew_95_105": 0.13187066895058602,
+          "term_structure": [
+            {
+              "expiry": "CU2505.SHF",
+              "maturity_date": "2025-04-24",
+              "dte": 17,
+              "atm_iv": 0.3223155500849062,
+              "vol": 97220.0,
+              "oi": 70958.0
+            },
+            {
+              "expiry": "CU2506.SHF",
+              "maturity_date": "2025-05-26",
+              "dte": 49,
+              "atm_iv": 0.2848041302858316,
+              "vol": 13808.0,
+              "oi": 19101.0
+            },
+            {
+              "expiry": "CU2507.SHF",
+              "maturity_date": "2025-06-24",
+              "dte": 78,
+              "atm_iv": 0.26073232731545803,
+              "vol": 1164.0,
+              "oi": 5418.0
+            },
+            {
+              "expiry": "CU2508.SHF",
+              "maturity_date": "2025-07-25",
+              "dte": 109,
+              "atm_iv": 0.14382759310988533,
+              "vol": 367.0,
+              "oi": 1272.0
+            },
+            {
+              "expiry": "CU2509.SHF",
+              "maturity_date": "2025-08-25",
+              "dte": 140,
+              "atm_iv": 0.15769805837219036,
+              "vol": 218.0,
+              "oi": 818.0
+            },
+            {
+              "expiry": "CU2510.SHF",
+              "maturity_date": "2025-09-24",
+              "dte": 170,
+              "atm_iv": 0.15241889911628811,
+              "vol": 68.0,
+              "oi": 470.0
+            },
+            {
+              "expiry": "CU2511.SHF",
+              "maturity_date": "2025-10-27",
+              "dte": 203,
+              "atm_iv": 0.11114419224846597,
+              "vol": 34.0,
+              "oi": 200.0
+            },
+            {
+              "expiry": "CU2512.SHF",
+              "maturity_date": "2025-11-24",
+              "dte": 231,
+              "atm_iv": 0.12577554491275897,
+              "vol": 87.0,
+              "oi": 364.0
+            },
+            {
+              "expiry": "CU2601.SHF",
+              "maturity_date": "2025-12-25",
+              "dte": 262,
+              "atm_iv": 0.13823016283230902,
+              "vol": 6.0,
+              "oi": 257.0
+            },
+            {
+              "expiry": "CU2602.SHF",
+              "maturity_date": "2026-01-26",
+              "dte": 294,
+              "atm_iv": 0.16347401934615793,
+              "vol": 3.0,
+              "oi": 300.0
+            }
+          ],
+          "iv_rv_spread": 0.06851888205850104,
+          "total_vol": 112975.0,
+          "total_oi": 99158.0,
+          "active_strikes": 283,
+          "total_strikes": 410,
+          "active_strike_pct": 69.02439024390245,
+          "bid_ask_available": false,
+          "liquidity_flag": "liquid",
+          "cme_atm_iv": null,
+          "cme_rv_20d": null,
+          "cme_total_vol": null,
+          "cme_total_oi": null,
+          "cme_skew_buckets": null,
+          "cme_term_structure": null,
+          "iv_diff": null,
+          "iv_diff_zscore_20d": null,
+          "cme_iv_rv_spread": null,
+          "vol_ratio": null,
+          "oi_ratio": null
+        },
+        {
+          "trade_date": "2025-04-08",
+          "front_expiry": "CU2505.SHF",
+          "atm_iv": 0.29291267124247766,
+          "skew_buckets": {
+            "0.90": 0.43617426158236594,
+            "0.95": 0.3521854050505807,
+            "1.00": 0.29291267124247766,
+            "1.05": 0.2711942522406062,
+            "1.10": 0.3035055188872687
+          },
+          "skew_95_105": 0.08099115280997449,
+          "term_structure": [
+            {
+              "expiry": "CU2505.SHF",
+              "maturity_date": "2025-04-24",
+              "dte": 16,
+              "atm_iv": 0.29291267124247766,
+              "vol": 110794.0,
+              "oi": 73289.0
+            },
+            {
+              "expiry": "CU2506.SHF",
+              "maturity_date": "2025-05-26",
+              "dte": 48,
+              "atm_iv": 0.22613746166884297,
+              "vol": 17544.0,
+              "oi": 21752.0
+            },
+            {
+              "expiry": "CU2507.SHF",
+              "maturity_date": "2025-06-24",
+              "dte": 77,
+              "atm_iv": 0.2001986046315603,
+              "vol": 2659.0,
+              "oi": 5792.0
+            },
+            {
+              "expiry": "CU2508.SHF",
+              "maturity_date": "2025-07-25",
+              "dte": 108,
+              "atm_iv": 0.18918171474425882,
+              "vol": 508.0,
+              "oi": 1330.0
+            },
+            {
+              "expiry": "CU2509.SHF",
+              "maturity_date": "2025-08-25",
+              "dte": 139,
+              "atm_iv": 0.1710145066020509,
+              "vol": 169.0,
+              "oi": 821.0
+            },
+            {
+              "expiry": "CU2510.SHF",
+              "maturity_date": "2025-09-24",
+              "dte": 169,
+              "atm_iv": 0.17050040902969743,
+              "vol": 132.0,
+              "oi": 510.0
+            },
+            {
+              "expiry": "CU2511.SHF",
+              "maturity_date": "2025-10-27",
+              "dte": 202,
+              "atm_iv": 0.20403344272173063,
+              "vol": 154.0,
+              "oi": 263.0
+            },
+            {
+              "expiry": "CU2512.SHF",
+              "maturity_date": "2025-11-24",
+              "dte": 230,
+              "atm_iv": 0.1623046754663824,
+              "vol": 189.0,
+              "oi": 439.0
+            },
+            {
+              "expiry": "CU2601.SHF",
+              "maturity_date": "2025-12-25",
+              "dte": 261,
+              "atm_iv": 0.15961428417457732,
+              "vol": 120.0,
+              "oi": 317.0
+            },
+            {
+              "expiry": "CU2602.SHF",
+              "maturity_date": "2026-01-26",
+              "dte": 293,
+              "atm_iv": 0.16585055924156256,
+              "vol": 122.0,
+              "oi": 364.0
+            }
+          ],
+          "iv_rv_spread": 0.03708677184800757,
+          "total_vol": 132391.0,
+          "total_oi": 104877.0,
+          "active_strikes": 274,
+          "total_strikes": 464,
+          "active_strike_pct": 59.05172413793103,
+          "bid_ask_available": false,
+          "liquidity_flag": "liquid",
+          "cme_atm_iv": null,
+          "cme_rv_20d": null,
+          "cme_total_vol": null,
+          "cme_total_oi": null,
+          "cme_skew_buckets": null,
+          "cme_term_structure": null,
+          "iv_diff": null,
+          "iv_diff_zscore_20d": null,
+          "cme_iv_rv_spread": null,
+          "vol_ratio": null,
+          "oi_ratio": null
+        },
+        {
+          "trade_date": "2025-04-09",
+          "front_expiry": "CU2505.SHF",
+          "atm_iv": 0.32193369830039265,
+          "skew_buckets": {
+            "0.90": 0.446578804758316,
+            "0.95": 0.38452407497256685,
+            "1.00": 0.32193369830039265,
+            "1.05": 0.3015450049474528,
+            "1.10": 0.32570781215052796
+          },
+          "skew_95_105": 0.08297907002511407,
+          "term_structure": [
+            {
+              "expiry": "CU2505.SHF",
+              "maturity_date": "2025-04-24",
+              "dte": 15,
+              "atm_iv": 0.32193369830039265,
+              "vol": 124097.0,
+              "oi": 78835.0
+            },
+            {
+              "expiry": "CU2506.SHF",
+              "maturity_date": "2025-05-26",
+              "dte": 47,
+              "atm_iv": 0.24519635532062836,
+              "vol": 17238.0,
+              "oi": 23381.0
+            },
+            {
+              "expiry": "CU2507.SHF",
+              "maturity_date": "2025-06-24",
+              "dte": 76,
+              "atm_iv": 0.2205006084903692,
+              "vol": 3021.0,
+              "oi": 6261.0
+            },
+            {
+              "expiry": "CU2508.SHF",
+              "maturity_date": "2025-07-25",
+              "dte": 107,
+              "atm_iv": 0.20549215482000222,
+              "vol": 361.0,
+              "oi": 1437.0
+            },
+            {
+              "expiry": "CU2509.SHF",
+              "maturity_date": "2025-08-25",
+              "dte": 138,
+              "atm_iv": 0.18286421469692135,
+              "vol": 140.0,
+              "oi": 864.0
+            },
+            {
+              "expiry": "CU2510.SHF",
+              "maturity_date": "2025-09-24",
+              "dte": 168,
+              "atm_iv": 0.1830042349528151,
+              "vol": 40.0,
+              "oi": 520.0
+            },
+            {
+              "expiry": "CU2511.SHF",
+              "maturity_date": "2025-10-27",
+              "dte": 201,
+              "atm_iv": 0.16954299299903944,
+              "vol": 63.0,
+              "oi": 263.0
+            },
+            {
+              "expiry": "CU2512.SHF",
+              "maturity_date": "2025-11-24",
+              "dte": 229,
+              "atm_iv": 0.2078439060865483,
+              "vol": 89.0,
+              "oi": 438.0
+            },
+            {
+              "expiry": "CU2601.SHF",
+              "maturity_date": "2025-12-25",
+              "dte": 260,
+              "atm_iv": 0.15675991787412696,
+              "vol": 11.0,
+              "oi": 323.0
+            },
+            {
+              "expiry": "CU2602.SHF",
+              "maturity_date": "2026-01-26",
+              "dte": 292,
+              "atm_iv": 0.164962256984026,
+              "vol": 55.0,
+              "oi": 369.0
+            },
+            {
+              "expiry": "CU2603.SHF",
+              "maturity_date": "2026-02-13",
+              "dte": 310,
+              "atm_iv": 0.15034652249197758,
+              "vol": 27.0,
+              "oi": 22.0
+            }
+          ],
+          "iv_rv_spread": 0.06441219444066187,
+          "total_vol": 145142.0,
+          "total_oi": 112713.0,
+          "active_strikes": 207,
+          "total_strikes": 504,
+          "active_strike_pct": 41.07142857142857,
+          "bid_ask_available": false,
+          "liquidity_flag": "liquid",
+          "cme_atm_iv": null,
+          "cme_rv_20d": null,
+          "cme_total_vol": null,
+          "cme_total_oi": null,
+          "cme_skew_buckets": null,
+          "cme_term_structure": null,
+          "iv_diff": null,
+          "iv_diff_zscore_20d": null,
+          "cme_iv_rv_spread": null,
+          "vol_ratio": null,
+          "oi_ratio": null
+        },
+        {
           "trade_date": "2025-04-10",
           "front_expiry": "CU2505.SHF",
           "atm_iv": 0.21461121306197925,
@@ -70930,6 +72534,120 @@
           "cme_iv_rv_spread": -0.131033,
           "vol_ratio": 17.92771294199617,
           "oi_ratio": 0.738021439509954
+        },
+        {
+          "trade_date": "2025-04-18",
+          "front_expiry": "CU2506.SHF",
+          "atm_iv": 0.16199804498401174,
+          "skew_buckets": {
+            "0.90": 0.2473931529115626,
+            "0.95": 0.19353113385187615,
+            "1.00": 0.16199804498401174,
+            "1.05": 0.1743041154485339,
+            "1.10": 0.20895665762799853
+          },
+          "skew_95_105": 0.01922701840334226,
+          "term_structure": [
+            {
+              "expiry": "CU2506.SHF",
+              "maturity_date": "2025-05-26",
+              "dte": 38,
+              "atm_iv": 0.16199804498401174,
+              "vol": 11613.0,
+              "oi": 31132.0
+            },
+            {
+              "expiry": "CU2507.SHF",
+              "maturity_date": "2025-06-24",
+              "dte": 67,
+              "atm_iv": 0.164487071602868,
+              "vol": 1680.0,
+              "oi": 8191.0
+            },
+            {
+              "expiry": "CU2508.SHF",
+              "maturity_date": "2025-07-25",
+              "dte": 98,
+              "atm_iv": 0.15923393611465173,
+              "vol": 494.0,
+              "oi": 1921.0
+            },
+            {
+              "expiry": "CU2509.SHF",
+              "maturity_date": "2025-08-25",
+              "dte": 129,
+              "atm_iv": 0.19898664649438727,
+              "vol": 36.0,
+              "oi": 866.0
+            },
+            {
+              "expiry": "CU2510.SHF",
+              "maturity_date": "2025-09-24",
+              "dte": 159,
+              "atm_iv": null,
+              "vol": 25.0,
+              "oi": 588.0
+            },
+            {
+              "expiry": "CU2511.SHF",
+              "maturity_date": "2025-10-27",
+              "dte": 192,
+              "atm_iv": null,
+              "vol": 32.0,
+              "oi": 277.0
+            },
+            {
+              "expiry": "CU2512.SHF",
+              "maturity_date": "2025-11-24",
+              "dte": 220,
+              "atm_iv": 0.19321256650051297,
+              "vol": 6.0,
+              "oi": 464.0
+            },
+            {
+              "expiry": "CU2601.SHF",
+              "maturity_date": "2025-12-25",
+              "dte": 251,
+              "atm_iv": 0.1650695644562536,
+              "vol": 9.0,
+              "oi": 377.0
+            },
+            {
+              "expiry": "CU2602.SHF",
+              "maturity_date": "2026-01-26",
+              "dte": 283,
+              "atm_iv": 0.17169019722192636,
+              "vol": 3.0,
+              "oi": 416.0
+            },
+            {
+              "expiry": "CU2603.SHF",
+              "maturity_date": "2026-02-13",
+              "dte": 301,
+              "atm_iv": 0.1598469833627658,
+              "vol": 132.0,
+              "oi": 270.0
+            }
+          ],
+          "iv_rv_spread": -0.10555878892130019,
+          "total_vol": 108842.0,
+          "total_oi": 119538.0,
+          "active_strikes": 178,
+          "total_strikes": 514,
+          "active_strike_pct": 34.63035019455253,
+          "bid_ask_available": false,
+          "liquidity_flag": "liquid",
+          "cme_atm_iv": null,
+          "cme_rv_20d": null,
+          "cme_total_vol": null,
+          "cme_total_oi": null,
+          "cme_skew_buckets": null,
+          "cme_term_structure": null,
+          "iv_diff": null,
+          "iv_diff_zscore_20d": null,
+          "cme_iv_rv_spread": null,
+          "vol_ratio": null,
+          "oi_ratio": null
         },
         {
           "trade_date": "2025-04-21",
@@ -73305,10 +75023,126 @@
           "cme_iv_rv_spread": -0.15920099999999998,
           "vol_ratio": 6.136454315733475,
           "oi_ratio": 0.6268976521540917
+        },
+        {
+          "trade_date": "2025-04-30",
+          "front_expiry": "CU2506.SHF",
+          "atm_iv": 0.21839723395306576,
+          "skew_buckets": {
+            "0.90": 0.3811443608250039,
+            "0.95": 0.2891781520355598,
+            "1.00": 0.21839723395306576,
+            "1.05": 0.22139944452293628,
+            "1.10": 0.2583404611386802
+          },
+          "skew_95_105": 0.06777870751262352,
+          "term_structure": [
+            {
+              "expiry": "CU2506.SHF",
+              "maturity_date": "2025-05-26",
+              "dte": 26,
+              "atm_iv": 0.21839723395306576,
+              "vol": 54824.0,
+              "oi": 54108.0
+            },
+            {
+              "expiry": "CU2507.SHF",
+              "maturity_date": "2025-06-24",
+              "dte": 55,
+              "atm_iv": 0.1819236920574396,
+              "vol": 5851.0,
+              "oi": 13833.0
+            },
+            {
+              "expiry": "CU2508.SHF",
+              "maturity_date": "2025-07-25",
+              "dte": 86,
+              "atm_iv": 0.17818375150328175,
+              "vol": 1254.0,
+              "oi": 3235.0
+            },
+            {
+              "expiry": "CU2509.SHF",
+              "maturity_date": "2025-08-25",
+              "dte": 117,
+              "atm_iv": 0.1666974851298539,
+              "vol": 110.0,
+              "oi": 970.0
+            },
+            {
+              "expiry": "CU2510.SHF",
+              "maturity_date": "2025-09-24",
+              "dte": 147,
+              "atm_iv": 0.19804112598321616,
+              "vol": 1.0,
+              "oi": 564.0
+            },
+            {
+              "expiry": "CU2511.SHF",
+              "maturity_date": "2025-10-27",
+              "dte": 180,
+              "atm_iv": null,
+              "vol": 27.0,
+              "oi": 316.0
+            },
+            {
+              "expiry": "CU2512.SHF",
+              "maturity_date": "2025-11-24",
+              "dte": 208,
+              "atm_iv": 0.1704274587905952,
+              "vol": 49.0,
+              "oi": 487.0
+            },
+            {
+              "expiry": "CU2601.SHF",
+              "maturity_date": "2025-12-25",
+              "dte": 239,
+              "atm_iv": 0.17257159395368377,
+              "vol": 14.0,
+              "oi": 375.0
+            },
+            {
+              "expiry": "CU2602.SHF",
+              "maturity_date": "2026-01-26",
+              "dte": 271,
+              "atm_iv": 0.16405353994690686,
+              "vol": 50.0,
+              "oi": 413.0
+            },
+            {
+              "expiry": "CU2603.SHF",
+              "maturity_date": "2026-02-13",
+              "dte": 289,
+              "atm_iv": 0.16463643249821006,
+              "vol": 66.0,
+              "oi": 302.0
+            }
+          ],
+          "iv_rv_spread": -0.04810454565877864,
+          "total_vol": 62246.0,
+          "total_oi": 74603.0,
+          "active_strikes": 177,
+          "total_strikes": 470,
+          "active_strike_pct": 37.659574468085104,
+          "bid_ask_available": false,
+          "liquidity_flag": "liquid",
+          "cme_atm_iv": null,
+          "cme_rv_20d": null,
+          "cme_total_vol": null,
+          "cme_total_oi": null,
+          "cme_skew_buckets": null,
+          "cme_term_structure": null,
+          "iv_diff": null,
+          "iv_diff_zscore_20d": null,
+          "cme_iv_rv_spread": null,
+          "vol_ratio": null,
+          "oi_ratio": null
         }
       ],
       "warnings": [
         "Contract counts differ in size and trading hours across venues.",
+        "Missing or zero CME vol prevents some ratios.",
+        "Missing or zero CME oi prevents some ratios.",
         "China lacks bid/ask quotes. Expiries and strike coverage may differ."
       ]
     }
@@ -77801,6 +79635,56 @@
           "cme_iv_rv_spread": null,
           "vol_ratio": 0.19792835390286906,
           "oi_ratio": 0.010604124050421089
+        },
+        {
+          "trade_date": "2025-02-17",
+          "front_expiry": "SC2504.INE",
+          "atm_iv": 0.2527798969576776,
+          "skew_buckets": {
+            "0.90": 0.27583864487728116,
+            "0.95": 0.2602580988324974,
+            "1.00": 0.2527798969576776,
+            "1.05": 0.25625061068735533,
+            "1.10": 0.2640674773061829
+          },
+          "skew_95_105": 0.0040074881451420685,
+          "term_structure": [
+            {
+              "expiry": "SC2504.INE",
+              "maturity_date": "2025-03-13",
+              "dte": 24,
+              "atm_iv": 0.2527798969576776,
+              "vol": 26459.0,
+              "oi": 18080.0
+            },
+            {
+              "expiry": "SC2505.INE",
+              "maturity_date": "2025-04-14",
+              "dte": 56,
+              "atm_iv": 0.2349290991982306,
+              "vol": 1131.0,
+              "oi": 1969.0
+            }
+          ],
+          "iv_rv_spread": 0.013203715246837389,
+          "total_vol": 27590.0,
+          "total_oi": 20049.0,
+          "active_strikes": 63,
+          "total_strikes": 72,
+          "active_strike_pct": 87.5,
+          "bid_ask_available": false,
+          "liquidity_flag": "liquid",
+          "cme_atm_iv": null,
+          "cme_rv_20d": null,
+          "cme_total_vol": null,
+          "cme_total_oi": null,
+          "cme_skew_buckets": null,
+          "cme_term_structure": null,
+          "iv_diff": null,
+          "iv_diff_zscore_20d": null,
+          "cme_iv_rv_spread": null,
+          "vol_ratio": null,
+          "oi_ratio": null
         },
         {
           "trade_date": "2025-02-18",
@@ -86964,6 +88848,140 @@
           "oi_ratio": 0.019252666395766973
         },
         {
+          "trade_date": "2025-04-07",
+          "front_expiry": "SC2505.INE",
+          "atm_iv": 1.3784164460019876,
+          "skew_buckets": {
+            "0.90": 1.1761964244065612,
+            "0.95": 1.3112019073828765,
+            "1.00": 1.3784164460019876,
+            "1.05": 0.2639222637900181,
+            "1.10": 0.37139515992721905
+          },
+          "skew_95_105": 1.0472796435928584,
+          "term_structure": [
+            {
+              "expiry": "SC2505.INE",
+              "maturity_date": "2025-04-14",
+              "dte": 7,
+              "atm_iv": 1.3784164460019876,
+              "vol": 41497.0,
+              "oi": 31090.0
+            },
+            {
+              "expiry": "SC2506.INE",
+              "maturity_date": "2025-05-14",
+              "dte": 37,
+              "atm_iv": 0.30290851413112285,
+              "vol": 5905.0,
+              "oi": 7106.0
+            }
+          ],
+          "iv_rv_spread": 1.0704624392572701,
+          "total_vol": 47402.0,
+          "total_oi": 38196.0,
+          "active_strikes": 70,
+          "total_strikes": 94,
+          "active_strike_pct": 74.46808510638297,
+          "bid_ask_available": false,
+          "liquidity_flag": "liquid",
+          "cme_atm_iv": null,
+          "cme_rv_20d": null,
+          "cme_total_vol": null,
+          "cme_total_oi": null,
+          "cme_skew_buckets": null,
+          "cme_term_structure": null,
+          "iv_diff": null,
+          "iv_diff_zscore_20d": null,
+          "cme_iv_rv_spread": null,
+          "vol_ratio": null,
+          "oi_ratio": null
+        },
+        {
+          "trade_date": "2025-04-08",
+          "front_expiry": "SC2506.INE",
+          "atm_iv": 0.3956079363155969,
+          "skew_buckets": {
+            "0.90": 0.4493081790406433,
+            "0.95": 0.42402803798210104,
+            "1.00": 0.3956079363155969,
+            "1.05": 0.3863957909536204,
+            "1.10": 0.3837404831784031
+          },
+          "skew_95_105": 0.037632247028480614,
+          "term_structure": [
+            {
+              "expiry": "SC2506.INE",
+              "maturity_date": "2025-05-14",
+              "dte": 36,
+              "atm_iv": 0.3956079363155969,
+              "vol": 11288.0,
+              "oi": 8926.0
+            }
+          ],
+          "iv_rv_spread": 0.035687659714382314,
+          "total_vol": 157085.0,
+          "total_oi": 48025.0,
+          "active_strikes": 100,
+          "total_strikes": 112,
+          "active_strike_pct": 89.28571428571429,
+          "bid_ask_available": false,
+          "liquidity_flag": "liquid",
+          "cme_atm_iv": null,
+          "cme_rv_20d": null,
+          "cme_total_vol": null,
+          "cme_total_oi": null,
+          "cme_skew_buckets": null,
+          "cme_term_structure": null,
+          "iv_diff": null,
+          "iv_diff_zscore_20d": null,
+          "cme_iv_rv_spread": null,
+          "vol_ratio": null,
+          "oi_ratio": null
+        },
+        {
+          "trade_date": "2025-04-09",
+          "front_expiry": "SC2506.INE",
+          "atm_iv": 0.5297816002550253,
+          "skew_buckets": {
+            "0.90": null,
+            "0.95": 0.4955517594257701,
+            "1.00": 0.5297816002550253,
+            "1.05": 0.44436733804331235,
+            "1.10": 0.4419384717148353
+          },
+          "skew_95_105": 0.05118442138245777,
+          "term_structure": [
+            {
+              "expiry": "SC2506.INE",
+              "maturity_date": "2025-05-14",
+              "dte": 35,
+              "atm_iv": 0.5297816002550253,
+              "vol": 12600.0,
+              "oi": 12055.0
+            }
+          ],
+          "iv_rv_spread": 0.15922601443021028,
+          "total_vol": 170628.0,
+          "total_oi": 52614.0,
+          "active_strikes": 98,
+          "total_strikes": 112,
+          "active_strike_pct": 87.5,
+          "bid_ask_available": false,
+          "liquidity_flag": "liquid",
+          "cme_atm_iv": null,
+          "cme_rv_20d": null,
+          "cme_total_vol": null,
+          "cme_total_oi": null,
+          "cme_skew_buckets": null,
+          "cme_term_structure": null,
+          "iv_diff": null,
+          "iv_diff_zscore_20d": null,
+          "cme_iv_rv_spread": null,
+          "vol_ratio": null,
+          "oi_ratio": null
+        },
+        {
           "trade_date": "2025-04-10",
           "front_expiry": "SC2506.INE",
           "atm_iv": 0.3768431203358326,
@@ -88624,6 +90642,56 @@
           "cme_iv_rv_spread": -0.09076799999999996,
           "vol_ratio": 0.3107916776655228,
           "oi_ratio": 0.01574525482451887
+        },
+        {
+          "trade_date": "2025-04-18",
+          "front_expiry": "SC2506.INE",
+          "atm_iv": 0.3368881674689655,
+          "skew_buckets": {
+            "0.90": 0.40933461528056825,
+            "0.95": 0.36600286258884884,
+            "1.00": 0.3368881674689655,
+            "1.05": 0.33307076301048033,
+            "1.10": 0.3448448797567807
+          },
+          "skew_95_105": 0.03293209957836851,
+          "term_structure": [
+            {
+              "expiry": "SC2506.INE",
+              "maturity_date": "2025-05-14",
+              "dte": 26,
+              "atm_iv": 0.3368881674689655,
+              "vol": 56851.0,
+              "oi": 37646.0
+            },
+            {
+              "expiry": "SC2507.INE",
+              "maturity_date": "2025-06-12",
+              "dte": 55,
+              "atm_iv": 0.33646886353081373,
+              "vol": 1509.0,
+              "oi": 1396.0
+            }
+          ],
+          "iv_rv_spread": -0.05326400805440845,
+          "total_vol": 58360.0,
+          "total_oi": 39042.0,
+          "active_strikes": 92,
+          "total_strikes": 116,
+          "active_strike_pct": 79.3103448275862,
+          "bid_ask_available": false,
+          "liquidity_flag": "liquid",
+          "cme_atm_iv": null,
+          "cme_rv_20d": null,
+          "cme_total_vol": null,
+          "cme_total_oi": null,
+          "cme_skew_buckets": null,
+          "cme_term_structure": null,
+          "iv_diff": null,
+          "iv_diff_zscore_20d": null,
+          "cme_iv_rv_spread": null,
+          "vol_ratio": null,
+          "oi_ratio": null
         },
         {
           "trade_date": "2025-04-21",
@@ -90591,10 +92659,62 @@
           "cme_iv_rv_spread": -0.027359999999999995,
           "vol_ratio": 0.3673681828467979,
           "oi_ratio": 0.0168791112071894
+        },
+        {
+          "trade_date": "2025-04-30",
+          "front_expiry": "SC2506.INE",
+          "atm_iv": 0.5385729904514162,
+          "skew_buckets": {
+            "0.90": 0.6419345381641698,
+            "0.95": 0.5820960637650621,
+            "1.00": 0.5385729904514162,
+            "1.05": 0.5224970677096519,
+            "1.10": 0.5335710360936289
+          },
+          "skew_95_105": 0.05959899605541019,
+          "term_structure": [
+            {
+              "expiry": "SC2506.INE",
+              "maturity_date": "2025-05-14",
+              "dte": 14,
+              "atm_iv": 0.5385729904514162,
+              "vol": 94278.0,
+              "oi": 50179.0
+            },
+            {
+              "expiry": "SC2507.INE",
+              "maturity_date": "2025-06-12",
+              "dte": 43,
+              "atm_iv": 0.40481268112155916,
+              "vol": 3087.0,
+              "oi": 3875.0
+            }
+          ],
+          "iv_rv_spread": 0.15207057438031046,
+          "total_vol": 97365.0,
+          "total_oi": 54054.0,
+          "active_strikes": 106,
+          "total_strikes": 124,
+          "active_strike_pct": 85.48387096774194,
+          "bid_ask_available": false,
+          "liquidity_flag": "liquid",
+          "cme_atm_iv": null,
+          "cme_rv_20d": null,
+          "cme_total_vol": null,
+          "cme_total_oi": null,
+          "cme_skew_buckets": null,
+          "cme_term_structure": null,
+          "iv_diff": null,
+          "iv_diff_zscore_20d": null,
+          "cme_iv_rv_spread": null,
+          "vol_ratio": null,
+          "oi_ratio": null
         }
       ],
       "warnings": [
         "Contract counts differ in size and trading hours across venues.",
+        "Missing or zero CME vol prevents some ratios.",
+        "Missing or zero CME oi prevents some ratios.",
         "China lacks bid/ask quotes. Expiries and strike coverage may differ."
       ]
     }
@@ -96055,6 +98175,80 @@
           "cme_iv_rv_spread": null,
           "vol_ratio": 0.9295687751656059,
           "oi_ratio": 0.09162539146658374
+        },
+        {
+          "trade_date": "2025-02-17",
+          "front_expiry": "A2505.DCE",
+          "atm_iv": 0.11083519316653763,
+          "skew_buckets": {
+            "0.90": 0.12039297808180473,
+            "0.95": 0.1085007385800229,
+            "1.00": 0.11083519316653763,
+            "1.05": 0.13461996907195437,
+            "1.10": 0.157822024845181
+          },
+          "skew_95_105": -0.02611923049193146,
+          "term_structure": [
+            {
+              "expiry": "A2505.DCE",
+              "maturity_date": "2025-04-17",
+              "dte": 59,
+              "atm_iv": 0.11083519316653763,
+              "vol": 10695.0,
+              "oi": 33497.0
+            },
+            {
+              "expiry": "A2507.DCE",
+              "maturity_date": "2025-06-18",
+              "dte": 121,
+              "atm_iv": 0.13100028899339797,
+              "vol": 0.0,
+              "oi": 138.0
+            },
+            {
+              "expiry": "A2509.DCE",
+              "maturity_date": "2025-08-18",
+              "dte": 182,
+              "atm_iv": 0.12343552833276375,
+              "vol": 1.0,
+              "oi": 680.0
+            },
+            {
+              "expiry": "A2511.DCE",
+              "maturity_date": "2025-10-24",
+              "dte": 249,
+              "atm_iv": 0.14547261687122692,
+              "vol": 1.0,
+              "oi": 72.0
+            },
+            {
+              "expiry": "A2601.DCE",
+              "maturity_date": "2025-12-16",
+              "dte": 302,
+              "atm_iv": 0.14570464720365173,
+              "vol": 0.0,
+              "oi": 63.0
+            }
+          ],
+          "iv_rv_spread": 0.028885770888369217,
+          "total_vol": 58856.0,
+          "total_oi": 84363.0,
+          "active_strikes": 74,
+          "total_strikes": 270,
+          "active_strike_pct": 27.40740740740741,
+          "bid_ask_available": false,
+          "liquidity_flag": "liquid",
+          "cme_atm_iv": null,
+          "cme_rv_20d": null,
+          "cme_total_vol": null,
+          "cme_total_oi": null,
+          "cme_skew_buckets": null,
+          "cme_term_structure": null,
+          "iv_diff": null,
+          "iv_diff_zscore_20d": null,
+          "cme_iv_rv_spread": null,
+          "vol_ratio": null,
+          "oi_ratio": null
         },
         {
           "trade_date": "2025-02-18",
@@ -101794,6 +103988,252 @@
           "oi_ratio": 0.1504372588796453
         },
         {
+          "trade_date": "2025-04-07",
+          "front_expiry": "A2505.DCE",
+          "atm_iv": 0.1707258359569229,
+          "skew_buckets": {
+            "0.90": 0.280140313025387,
+            "0.95": 0.20946772110048875,
+            "1.00": 0.1707258359569229,
+            "1.05": 0.22688315850007382,
+            "1.10": 0.2995400319794031
+          },
+          "skew_95_105": -0.017415437399585065,
+          "term_structure": [
+            {
+              "expiry": "A2505.DCE",
+              "maturity_date": "2025-04-17",
+              "dte": 10,
+              "atm_iv": 0.1707258359569229,
+              "vol": 72506.0,
+              "oi": 81620.0
+            },
+            {
+              "expiry": "A2507.DCE",
+              "maturity_date": "2025-06-18",
+              "dte": 72,
+              "atm_iv": 0.14502134851859322,
+              "vol": 5768.0,
+              "oi": 19582.0
+            },
+            {
+              "expiry": "A2509.DCE",
+              "maturity_date": "2025-08-18",
+              "dte": 133,
+              "atm_iv": 0.14118897113562348,
+              "vol": 305.0,
+              "oi": 1093.0
+            },
+            {
+              "expiry": "A2511.DCE",
+              "maturity_date": "2025-10-24",
+              "dte": 200,
+              "atm_iv": 0.19354669974804425,
+              "vol": 0.0,
+              "oi": 87.0
+            },
+            {
+              "expiry": "A2601.DCE",
+              "maturity_date": "2025-12-16",
+              "dte": 253,
+              "atm_iv": 0.15516238319683343,
+              "vol": 3.0,
+              "oi": 153.0
+            },
+            {
+              "expiry": "A2603.DCE",
+              "maturity_date": "2026-02-25",
+              "dte": 324,
+              "atm_iv": 0.1542591090854373,
+              "vol": 0.0,
+              "oi": 0.0
+            }
+          ],
+          "iv_rv_spread": 0.03891034809649452,
+          "total_vol": 78582.0,
+          "total_oi": 102535.0,
+          "active_strikes": 85,
+          "total_strikes": 244,
+          "active_strike_pct": 34.83606557377049,
+          "bid_ask_available": false,
+          "liquidity_flag": "liquid",
+          "cme_atm_iv": null,
+          "cme_rv_20d": null,
+          "cme_total_vol": null,
+          "cme_total_oi": null,
+          "cme_skew_buckets": null,
+          "cme_term_structure": null,
+          "iv_diff": null,
+          "iv_diff_zscore_20d": null,
+          "cme_iv_rv_spread": null,
+          "vol_ratio": null,
+          "oi_ratio": null
+        },
+        {
+          "trade_date": "2025-04-08",
+          "front_expiry": "A2505.DCE",
+          "atm_iv": 0.18144157219516482,
+          "skew_buckets": {
+            "0.90": 0.2823179208055506,
+            "0.95": 0.19581161409831022,
+            "1.00": 0.18144157219516482,
+            "1.05": 0.26338980209205404,
+            "1.10": 0.34442103049574024
+          },
+          "skew_95_105": -0.06757818799374382,
+          "term_structure": [
+            {
+              "expiry": "A2505.DCE",
+              "maturity_date": "2025-04-17",
+              "dte": 9,
+              "atm_iv": 0.18144157219516482,
+              "vol": 125926.0,
+              "oi": 81314.0
+            },
+            {
+              "expiry": "A2507.DCE",
+              "maturity_date": "2025-06-18",
+              "dte": 71,
+              "atm_iv": 0.15647045739889656,
+              "vol": 18149.0,
+              "oi": 20588.0
+            },
+            {
+              "expiry": "A2509.DCE",
+              "maturity_date": "2025-08-18",
+              "dte": 132,
+              "atm_iv": null,
+              "vol": 505.0,
+              "oi": 1408.0
+            },
+            {
+              "expiry": "A2511.DCE",
+              "maturity_date": "2025-10-24",
+              "dte": 199,
+              "atm_iv": 0.13555358243237264,
+              "vol": 16.0,
+              "oi": 100.0
+            },
+            {
+              "expiry": "A2601.DCE",
+              "maturity_date": "2025-12-16",
+              "dte": 252,
+              "atm_iv": 0.16068075297815823,
+              "vol": 1.0,
+              "oi": 153.0
+            },
+            {
+              "expiry": "A2603.DCE",
+              "maturity_date": "2026-02-25",
+              "dte": 323,
+              "atm_iv": 0.14078912332215054,
+              "vol": 3.0,
+              "oi": 3.0
+            }
+          ],
+          "iv_rv_spread": 0.04151580150523232,
+          "total_vol": 144600.0,
+          "total_oi": 103566.0,
+          "active_strikes": 106,
+          "total_strikes": 246,
+          "active_strike_pct": 43.08943089430894,
+          "bid_ask_available": false,
+          "liquidity_flag": "liquid",
+          "cme_atm_iv": null,
+          "cme_rv_20d": null,
+          "cme_total_vol": null,
+          "cme_total_oi": null,
+          "cme_skew_buckets": null,
+          "cme_term_structure": null,
+          "iv_diff": null,
+          "iv_diff_zscore_20d": null,
+          "cme_iv_rv_spread": null,
+          "vol_ratio": null,
+          "oi_ratio": null
+        },
+        {
+          "trade_date": "2025-04-09",
+          "front_expiry": "A2505.DCE",
+          "atm_iv": 0.18185666773316,
+          "skew_buckets": {
+            "0.90": 0.3280678156453624,
+            "0.95": 0.21732321898704157,
+            "1.00": 0.18185666773316,
+            "1.05": 0.29581784251137294,
+            "1.10": 0.3862078228691046
+          },
+          "skew_95_105": -0.07849462352433137,
+          "term_structure": [
+            {
+              "expiry": "A2505.DCE",
+              "maturity_date": "2025-04-17",
+              "dte": 8,
+              "atm_iv": 0.18185666773316,
+              "vol": 71697.0,
+              "oi": 85349.0
+            },
+            {
+              "expiry": "A2507.DCE",
+              "maturity_date": "2025-06-18",
+              "dte": 70,
+              "atm_iv": 0.16208152900714382,
+              "vol": 11618.0,
+              "oi": 21128.0
+            },
+            {
+              "expiry": "A2509.DCE",
+              "maturity_date": "2025-08-18",
+              "dte": 131,
+              "atm_iv": null,
+              "vol": 174.0,
+              "oi": 1485.0
+            },
+            {
+              "expiry": "A2511.DCE",
+              "maturity_date": "2025-10-24",
+              "dte": 198,
+              "atm_iv": null,
+              "vol": 10.0,
+              "oi": 110.0
+            },
+            {
+              "expiry": "A2601.DCE",
+              "maturity_date": "2025-12-16",
+              "dte": 251,
+              "atm_iv": 0.15496439559617214,
+              "vol": 1.0,
+              "oi": 153.0
+            },
+            {
+              "expiry": "A2603.DCE",
+              "maturity_date": "2026-02-25",
+              "dte": 322,
+              "atm_iv": 0.13993981397763453,
+              "vol": 4.0,
+              "oi": 7.0
+            }
+          ],
+          "iv_rv_spread": 0.05396315786910352,
+          "total_vol": 83504.0,
+          "total_oi": 108232.0,
+          "active_strikes": 88,
+          "total_strikes": 248,
+          "active_strike_pct": 35.483870967741936,
+          "bid_ask_available": false,
+          "liquidity_flag": "liquid",
+          "cme_atm_iv": null,
+          "cme_rv_20d": null,
+          "cme_total_vol": null,
+          "cme_total_oi": null,
+          "cme_skew_buckets": null,
+          "cme_term_structure": null,
+          "iv_diff": null,
+          "iv_diff_zscore_20d": null,
+          "cme_iv_rv_spread": null,
+          "vol_ratio": null,
+          "oi_ratio": null
+        },
+        {
           "trade_date": "2025-04-10",
           "front_expiry": "A2505.DCE",
           "atm_iv": 0.17119838329377748,
@@ -102814,6 +105254,80 @@
           "cme_iv_rv_spread": -0.153044,
           "vol_ratio": 1.6209460800529276,
           "oi_ratio": 0.044828230762695064
+        },
+        {
+          "trade_date": "2025-04-18",
+          "front_expiry": "A2507.DCE",
+          "atm_iv": 0.1297098347415205,
+          "skew_buckets": {
+            "0.90": 0.15913143701631915,
+            "0.95": 0.13626979442121107,
+            "1.00": 0.1297098347415205,
+            "1.05": 0.141939836475327,
+            "1.10": 0.16060963592501107
+          },
+          "skew_95_105": -0.005670042054115948,
+          "term_structure": [
+            {
+              "expiry": "A2507.DCE",
+              "maturity_date": "2025-06-18",
+              "dte": 61,
+              "atm_iv": 0.1297098347415205,
+              "vol": 26930.0,
+              "oi": 40932.0
+            },
+            {
+              "expiry": "A2509.DCE",
+              "maturity_date": "2025-08-18",
+              "dte": 122,
+              "atm_iv": 0.1379362327812462,
+              "vol": 2591.0,
+              "oi": 2692.0
+            },
+            {
+              "expiry": "A2511.DCE",
+              "maturity_date": "2025-10-24",
+              "dte": 189,
+              "atm_iv": 0.14704793506417113,
+              "vol": 0.0,
+              "oi": 133.0
+            },
+            {
+              "expiry": "A2601.DCE",
+              "maturity_date": "2025-12-16",
+              "dte": 242,
+              "atm_iv": 0.12574226505574665,
+              "vol": 1.0,
+              "oi": 167.0
+            },
+            {
+              "expiry": "A2603.DCE",
+              "maturity_date": "2026-02-25",
+              "dte": 313,
+              "atm_iv": 0.12470124895087008,
+              "vol": 0.0,
+              "oi": 14.0
+            }
+          ],
+          "iv_rv_spread": 0.011855186442706667,
+          "total_vol": 29522.0,
+          "total_oi": 43938.0,
+          "active_strikes": 70,
+          "total_strikes": 186,
+          "active_strike_pct": 37.634408602150536,
+          "bid_ask_available": false,
+          "liquidity_flag": "liquid",
+          "cme_atm_iv": null,
+          "cme_rv_20d": null,
+          "cme_total_vol": null,
+          "cme_total_oi": null,
+          "cme_skew_buckets": null,
+          "cme_term_structure": null,
+          "iv_diff": null,
+          "iv_diff_zscore_20d": null,
+          "cme_iv_rv_spread": null,
+          "vol_ratio": null,
+          "oi_ratio": null
         },
         {
           "trade_date": "2025-04-21",
@@ -103941,10 +106455,86 @@
           "cme_iv_rv_spread": -0.11398599999999998,
           "vol_ratio": 0.699490633119103,
           "oi_ratio": 0.1110495942457227
+        },
+        {
+          "trade_date": "2025-04-30",
+          "front_expiry": "A2507.DCE",
+          "atm_iv": 0.17127408608986827,
+          "skew_buckets": {
+            "0.90": 0.1963452090621756,
+            "0.95": 0.17444912819151534,
+            "1.00": 0.17127408608986827,
+            "1.05": 0.18892179213741062,
+            "1.10": 0.20813391743330453
+          },
+          "skew_95_105": -0.014472663945895275,
+          "term_structure": [
+            {
+              "expiry": "A2507.DCE",
+              "maturity_date": "2025-06-18",
+              "dte": 49,
+              "atm_iv": 0.17127408608986827,
+              "vol": 30673.0,
+              "oi": 64889.0
+            },
+            {
+              "expiry": "A2509.DCE",
+              "maturity_date": "2025-08-18",
+              "dte": 110,
+              "atm_iv": 0.15291242980797565,
+              "vol": 3531.0,
+              "oi": 8130.0
+            },
+            {
+              "expiry": "A2511.DCE",
+              "maturity_date": "2025-10-24",
+              "dte": 177,
+              "atm_iv": 0.1580156099797121,
+              "vol": 0.0,
+              "oi": 136.0
+            },
+            {
+              "expiry": "A2601.DCE",
+              "maturity_date": "2025-12-16",
+              "dte": 230,
+              "atm_iv": 0.18823229522689322,
+              "vol": 2.0,
+              "oi": 112.0
+            },
+            {
+              "expiry": "A2603.DCE",
+              "maturity_date": "2026-02-25",
+              "dte": 301,
+              "atm_iv": 0.14760540822160176,
+              "vol": 2.0,
+              "oi": 41.0
+            }
+          ],
+          "iv_rv_spread": 0.011488822895919182,
+          "total_vol": 34208.0,
+          "total_oi": 73308.0,
+          "active_strikes": 70,
+          "total_strikes": 192,
+          "active_strike_pct": 36.458333333333336,
+          "bid_ask_available": false,
+          "liquidity_flag": "liquid",
+          "cme_atm_iv": null,
+          "cme_rv_20d": null,
+          "cme_total_vol": null,
+          "cme_total_oi": null,
+          "cme_skew_buckets": null,
+          "cme_term_structure": null,
+          "iv_diff": null,
+          "iv_diff_zscore_20d": null,
+          "cme_iv_rv_spread": null,
+          "vol_ratio": null,
+          "oi_ratio": null
         }
       ],
       "warnings": [
         "Contract counts differ in size and trading hours across venues.",
+        "Missing or zero CME vol prevents some ratios.",
+        "Missing or zero CME oi prevents some ratios.",
         "China lacks bid/ask quotes. Expiries and strike coverage may differ."
       ]
     }
@@ -110447,6 +113037,96 @@
           "oi_ratio": 3.994973719521688
         },
         {
+          "trade_date": "2025-02-17",
+          "front_expiry": "M2505.DCE",
+          "atm_iv": 0.18334017521355916,
+          "skew_buckets": {
+            "0.90": 0.18348544022261773,
+            "0.95": 0.18391804752992982,
+            "1.00": 0.18334017521355916,
+            "1.05": 0.21277567545523055,
+            "1.10": 0.234045394011925
+          },
+          "skew_95_105": -0.028857627925300722,
+          "term_structure": [
+            {
+              "expiry": "M2505.DCE",
+              "maturity_date": "2025-04-17",
+              "dte": 59,
+              "atm_iv": 0.18334017521355916,
+              "vol": 299414.0,
+              "oi": 668729.0
+            },
+            {
+              "expiry": "M2507.DCE",
+              "maturity_date": "2025-06-18",
+              "dte": 121,
+              "atm_iv": 0.1907101529253836,
+              "vol": 4452.0,
+              "oi": 11836.0
+            },
+            {
+              "expiry": "M2508.DCE",
+              "maturity_date": "2025-07-16",
+              "dte": 149,
+              "atm_iv": null,
+              "vol": 26.0,
+              "oi": 1081.0
+            },
+            {
+              "expiry": "M2509.DCE",
+              "maturity_date": "2025-08-18",
+              "dte": 182,
+              "atm_iv": 0.16634615115720228,
+              "vol": 5020.0,
+              "oi": 66849.0
+            },
+            {
+              "expiry": "M2511.DCE",
+              "maturity_date": "2025-10-24",
+              "dte": 249,
+              "atm_iv": 0.17309211244380968,
+              "vol": 248.0,
+              "oi": 717.0
+            },
+            {
+              "expiry": "M2512.DCE",
+              "maturity_date": "2025-11-18",
+              "dte": 274,
+              "atm_iv": 0.17257860757785654,
+              "vol": 245.0,
+              "oi": 631.0
+            },
+            {
+              "expiry": "M2601.DCE",
+              "maturity_date": "2025-12-16",
+              "dte": 302,
+              "atm_iv": 0.18259129541784383,
+              "vol": 92.0,
+              "oi": 393.0
+            }
+          ],
+          "iv_rv_spread": -0.00439775018000238,
+          "total_vol": 1061728.0,
+          "total_oi": 1226696.0,
+          "active_strikes": 137,
+          "total_strikes": 256,
+          "active_strike_pct": 53.515625,
+          "bid_ask_available": false,
+          "liquidity_flag": "liquid",
+          "cme_atm_iv": null,
+          "cme_rv_20d": null,
+          "cme_total_vol": null,
+          "cme_total_oi": null,
+          "cme_skew_buckets": null,
+          "cme_term_structure": null,
+          "iv_diff": null,
+          "iv_diff_zscore_20d": null,
+          "cme_iv_rv_spread": null,
+          "vol_ratio": null,
+          "oi_ratio": null
+        },
+        {
           "trade_date": "2025-02-18",
           "front_expiry": "M2505.DCE",
           "atm_iv": 0.18612817784368785,
@@ -116304,6 +118984,300 @@
           "oi_ratio": 6.35527652151735
         },
         {
+          "trade_date": "2025-04-07",
+          "front_expiry": "M2505.DCE",
+          "atm_iv": 0.2067066209438624,
+          "skew_buckets": {
+            "0.90": 0.34406831929341386,
+            "0.95": 0.26577477000143906,
+            "1.00": 0.2067066209438624,
+            "1.05": 0.2796155972665257,
+            "1.10": 0.35611012972309114
+          },
+          "skew_95_105": -0.01384082726508662,
+          "term_structure": [
+            {
+              "expiry": "M2505.DCE",
+              "maturity_date": "2025-04-17",
+              "dte": 10,
+              "atm_iv": 0.2067066209438624,
+              "vol": 645360.0,
+              "oi": 966224.0
+            },
+            {
+              "expiry": "M2507.DCE",
+              "maturity_date": "2025-06-18",
+              "dte": 72,
+              "atm_iv": 0.16415759085137663,
+              "vol": 51294.0,
+              "oi": 88430.0
+            },
+            {
+              "expiry": "M2508.DCE",
+              "maturity_date": "2025-07-16",
+              "dte": 100,
+              "atm_iv": 0.2010910812156631,
+              "vol": 2.0,
+              "oi": 1233.0
+            },
+            {
+              "expiry": "M2509.DCE",
+              "maturity_date": "2025-08-18",
+              "dte": 133,
+              "atm_iv": 0.15757918247862565,
+              "vol": 189531.0,
+              "oi": 321339.0
+            },
+            {
+              "expiry": "M2511.DCE",
+              "maturity_date": "2025-10-24",
+              "dte": 200,
+              "atm_iv": 0.16281845143841028,
+              "vol": 15.0,
+              "oi": 725.0
+            },
+            {
+              "expiry": "M2512.DCE",
+              "maturity_date": "2025-11-18",
+              "dte": 225,
+              "atm_iv": 0.15773710806423452,
+              "vol": 60.0,
+              "oi": 816.0
+            },
+            {
+              "expiry": "M2601.DCE",
+              "maturity_date": "2025-12-16",
+              "dte": 253,
+              "atm_iv": 0.14767034750061186,
+              "vol": 185.0,
+              "oi": 1098.0
+            },
+            {
+              "expiry": "M2603.DCE",
+              "maturity_date": "2026-02-25",
+              "dte": 324,
+              "atm_iv": 0.16316203320415887,
+              "vol": 144.0,
+              "oi": 340.0
+            }
+          ],
+          "iv_rv_spread": -0.10384253165389531,
+          "total_vol": 886591.0,
+          "total_oi": 1380205.0,
+          "active_strikes": 139,
+          "total_strikes": 246,
+          "active_strike_pct": 56.50406504065041,
+          "bid_ask_available": false,
+          "liquidity_flag": "liquid",
+          "cme_atm_iv": null,
+          "cme_rv_20d": null,
+          "cme_total_vol": null,
+          "cme_total_oi": null,
+          "cme_skew_buckets": null,
+          "cme_term_structure": null,
+          "iv_diff": null,
+          "iv_diff_zscore_20d": null,
+          "cme_iv_rv_spread": null,
+          "vol_ratio": null,
+          "oi_ratio": null
+        },
+        {
+          "trade_date": "2025-04-08",
+          "front_expiry": "M2505.DCE",
+          "atm_iv": 0.2732625654891844,
+          "skew_buckets": {
+            "0.90": 0.3532971830851678,
+            "0.95": 0.25891125392621145,
+            "1.00": 0.2732625654891844,
+            "1.05": 0.3532262807209582,
+            "1.10": 0.4342465812030317
+          },
+          "skew_95_105": -0.09431502679474674,
+          "term_structure": [
+            {
+              "expiry": "M2505.DCE",
+              "maturity_date": "2025-04-17",
+              "dte": 9,
+              "atm_iv": 0.2732625654891844,
+              "vol": 823219.0,
+              "oi": 921365.0
+            },
+            {
+              "expiry": "M2507.DCE",
+              "maturity_date": "2025-06-18",
+              "dte": 71,
+              "atm_iv": 0.20166220731312356,
+              "vol": 59361.0,
+              "oi": 92310.0
+            },
+            {
+              "expiry": "M2508.DCE",
+              "maturity_date": "2025-07-16",
+              "dte": 99,
+              "atm_iv": 0.16564315505215932,
+              "vol": 165.0,
+              "oi": 1312.0
+            },
+            {
+              "expiry": "M2509.DCE",
+              "maturity_date": "2025-08-18",
+              "dte": 132,
+              "atm_iv": 0.17682249669964506,
+              "vol": 150584.0,
+              "oi": 332730.0
+            },
+            {
+              "expiry": "M2511.DCE",
+              "maturity_date": "2025-10-24",
+              "dte": 199,
+              "atm_iv": 0.16711465837038122,
+              "vol": 25.0,
+              "oi": 715.0
+            },
+            {
+              "expiry": "M2512.DCE",
+              "maturity_date": "2025-11-18",
+              "dte": 224,
+              "atm_iv": 0.1706596542457615,
+              "vol": 95.0,
+              "oi": 822.0
+            },
+            {
+              "expiry": "M2601.DCE",
+              "maturity_date": "2025-12-16",
+              "dte": 252,
+              "atm_iv": 0.1685776444871004,
+              "vol": 980.0,
+              "oi": 1567.0
+            },
+            {
+              "expiry": "M2603.DCE",
+              "maturity_date": "2026-02-25",
+              "dte": 323,
+              "atm_iv": 0.14853233103812546,
+              "vol": 172.0,
+              "oi": 406.0
+            }
+          ],
+          "iv_rv_spread": -0.036954706454366604,
+          "total_vol": 1034601.0,
+          "total_oi": 1351227.0,
+          "active_strikes": 148,
+          "total_strikes": 248,
+          "active_strike_pct": 59.67741935483871,
+          "bid_ask_available": false,
+          "liquidity_flag": "liquid",
+          "cme_atm_iv": null,
+          "cme_rv_20d": null,
+          "cme_total_vol": null,
+          "cme_total_oi": null,
+          "cme_skew_buckets": null,
+          "cme_term_structure": null,
+          "iv_diff": null,
+          "iv_diff_zscore_20d": null,
+          "cme_iv_rv_spread": null,
+          "vol_ratio": null,
+          "oi_ratio": null
+        },
+        {
+          "trade_date": "2025-04-09",
+          "front_expiry": "M2505.DCE",
+          "atm_iv": 0.295387637325298,
+          "skew_buckets": {
+            "0.90": 0.3676279277498631,
+            "0.95": 0.2889134337738011,
+            "1.00": 0.295387637325298,
+            "1.05": 0.3737736672466331,
+            "1.10": 0.4398631535669835
+          },
+          "skew_95_105": -0.084860233472832,
+          "term_structure": [
+            {
+              "expiry": "M2505.DCE",
+              "maturity_date": "2025-04-17",
+              "dte": 8,
+              "atm_iv": 0.295387637325298,
+              "vol": 801088.0,
+              "oi": 919147.0
+            },
+            {
+              "expiry": "M2507.DCE",
+              "maturity_date": "2025-06-18",
+              "dte": 70,
+              "atm_iv": 0.2038969444280572,
+              "vol": 42055.0,
+              "oi": 95494.0
+            },
+            {
+              "expiry": "M2508.DCE",
+              "maturity_date": "2025-07-16",
+              "dte": 98,
+              "atm_iv": 0.20426150774362875,
+              "vol": 71.0,
+              "oi": 1303.0
+            },
+            {
+              "expiry": "M2509.DCE",
+              "maturity_date": "2025-08-18",
+              "dte": 131,
+              "atm_iv": 0.17598112033275012,
+              "vol": 214357.0,
+              "oi": 358827.0
+            },
+            {
+              "expiry": "M2511.DCE",
+              "maturity_date": "2025-10-24",
+              "dte": 198,
+              "atm_iv": 0.1771861859630952,
+              "vol": 16.0,
+              "oi": 710.0
+            },
+            {
+              "expiry": "M2512.DCE",
+              "maturity_date": "2025-11-18",
+              "dte": 223,
+              "atm_iv": 0.18403360633919855,
+              "vol": 42.0,
+              "oi": 820.0
+            },
+            {
+              "expiry": "M2601.DCE",
+              "maturity_date": "2025-12-16",
+              "dte": 251,
+              "atm_iv": 0.1708285333510651,
+              "vol": 87.0,
+              "oi": 1600.0
+            },
+            {
+              "expiry": "M2603.DCE",
+              "maturity_date": "2026-02-25",
+              "dte": 322,
+              "atm_iv": 0.16009166260216381,
+              "vol": 28.0,
+              "oi": 432.0
+            }
+          ],
+          "iv_rv_spread": -0.0060129996777442685,
+          "total_vol": 1057744.0,
+          "total_oi": 1378333.0,
+          "active_strikes": 130,
+          "total_strikes": 250,
+          "active_strike_pct": 52.0,
+          "bid_ask_available": false,
+          "liquidity_flag": "liquid",
+          "cme_atm_iv": null,
+          "cme_rv_20d": null,
+          "cme_total_vol": null,
+          "cme_total_oi": null,
+          "cme_skew_buckets": null,
+          "cme_term_structure": null,
+          "iv_diff": null,
+          "iv_diff_zscore_20d": null,
+          "cme_iv_rv_spread": null,
+          "vol_ratio": null,
+          "oi_ratio": null
+        },
+        {
           "trade_date": "2025-04-10",
           "front_expiry": "M2505.DCE",
           "atm_iv": 0.21621321968236862,
@@ -117420,6 +120394,96 @@
           "cme_iv_rv_spread": -0.14508,
           "vol_ratio": 58.311200866909665,
           "oi_ratio": 2.146222762067026
+        },
+        {
+          "trade_date": "2025-04-18",
+          "front_expiry": "M2507.DCE",
+          "atm_iv": 0.157682842632751,
+          "skew_buckets": {
+            "0.90": 0.1748272349855466,
+            "0.95": 0.15460620065190833,
+            "1.00": 0.157682842632751,
+            "1.05": 0.18604157908274407,
+            "1.10": 0.21073896607149992
+          },
+          "skew_95_105": -0.03143537843083574,
+          "term_structure": [
+            {
+              "expiry": "M2507.DCE",
+              "maturity_date": "2025-06-18",
+              "dte": 61,
+              "atm_iv": 0.157682842632751,
+              "vol": 74439.0,
+              "oi": 145886.0
+            },
+            {
+              "expiry": "M2508.DCE",
+              "maturity_date": "2025-07-16",
+              "dte": 89,
+              "atm_iv": 0.1765105834213578,
+              "vol": 13.0,
+              "oi": 1388.0
+            },
+            {
+              "expiry": "M2509.DCE",
+              "maturity_date": "2025-08-18",
+              "dte": 122,
+              "atm_iv": 0.1614479160846204,
+              "vol": 72986.0,
+              "oi": 393918.0
+            },
+            {
+              "expiry": "M2511.DCE",
+              "maturity_date": "2025-10-24",
+              "dte": 189,
+              "atm_iv": 0.17675471942689364,
+              "vol": 0.0,
+              "oi": 713.0
+            },
+            {
+              "expiry": "M2512.DCE",
+              "maturity_date": "2025-11-18",
+              "dte": 214,
+              "atm_iv": 0.1650940519630678,
+              "vol": 6.0,
+              "oi": 854.0
+            },
+            {
+              "expiry": "M2601.DCE",
+              "maturity_date": "2025-12-16",
+              "dte": 242,
+              "atm_iv": 0.16095741638488203,
+              "vol": 268.0,
+              "oi": 1947.0
+            },
+            {
+              "expiry": "M2603.DCE",
+              "maturity_date": "2026-02-25",
+              "dte": 313,
+              "atm_iv": 0.16181795098762758,
+              "vol": 39.0,
+              "oi": 582.0
+            }
+          ],
+          "iv_rv_spread": -0.1550281355680358,
+          "total_vol": 147751.0,
+          "total_oi": 545288.0,
+          "active_strikes": 83,
+          "total_strikes": 204,
+          "active_strike_pct": 40.68627450980392,
+          "bid_ask_available": false,
+          "liquidity_flag": "liquid",
+          "cme_atm_iv": null,
+          "cme_rv_20d": null,
+          "cme_total_vol": null,
+          "cme_total_oi": null,
+          "cme_skew_buckets": null,
+          "cme_term_structure": null,
+          "iv_diff": null,
+          "iv_diff_zscore_20d": null,
+          "cme_iv_rv_spread": null,
+          "vol_ratio": null,
+          "oi_ratio": null
         },
         {
           "trade_date": "2025-04-21",
@@ -118659,10 +121723,102 @@
           "cme_iv_rv_spread": -0.11130500000000002,
           "vol_ratio": 13.144986548389442,
           "oi_ratio": 3.2400425623323357
+        },
+        {
+          "trade_date": "2025-04-30",
+          "front_expiry": "M2507.DCE",
+          "atm_iv": 0.1928289467694835,
+          "skew_buckets": {
+            "0.90": 0.23277987431043806,
+            "0.95": 0.2025078861727644,
+            "1.00": 0.1928289467694835,
+            "1.05": 0.2174069168861606,
+            "1.10": 0.25586461543558026
+          },
+          "skew_95_105": -0.014899030713396183,
+          "term_structure": [
+            {
+              "expiry": "M2507.DCE",
+              "maturity_date": "2025-06-18",
+              "dte": 49,
+              "atm_iv": 0.1928289467694835,
+              "vol": 205237.0,
+              "oi": 242932.0
+            },
+            {
+              "expiry": "M2508.DCE",
+              "maturity_date": "2025-07-16",
+              "dte": 77,
+              "atm_iv": 0.1776939968190928,
+              "vol": 56.0,
+              "oi": 1541.0
+            },
+            {
+              "expiry": "M2509.DCE",
+              "maturity_date": "2025-08-18",
+              "dte": 110,
+              "atm_iv": 0.1637794277890048,
+              "vol": 132581.0,
+              "oi": 443640.0
+            },
+            {
+              "expiry": "M2511.DCE",
+              "maturity_date": "2025-10-24",
+              "dte": 177,
+              "atm_iv": null,
+              "vol": 17.0,
+              "oi": 883.0
+            },
+            {
+              "expiry": "M2512.DCE",
+              "maturity_date": "2025-11-18",
+              "dte": 202,
+              "atm_iv": 0.16353350381745907,
+              "vol": 2.0,
+              "oi": 933.0
+            },
+            {
+              "expiry": "M2601.DCE",
+              "maturity_date": "2025-12-16",
+              "dte": 230,
+              "atm_iv": 0.1592895090308574,
+              "vol": 941.0,
+              "oi": 3591.0
+            },
+            {
+              "expiry": "M2603.DCE",
+              "maturity_date": "2026-02-25",
+              "dte": 301,
+              "atm_iv": 0.15562411161430714,
+              "vol": 5.0,
+              "oi": 894.0
+            }
+          ],
+          "iv_rv_spread": -0.12318039624450536,
+          "total_vol": 338839.0,
+          "total_oi": 694414.0,
+          "active_strikes": 101,
+          "total_strikes": 204,
+          "active_strike_pct": 49.509803921568626,
+          "bid_ask_available": false,
+          "liquidity_flag": "liquid",
+          "cme_atm_iv": null,
+          "cme_rv_20d": null,
+          "cme_total_vol": null,
+          "cme_total_oi": null,
+          "cme_skew_buckets": null,
+          "cme_term_structure": null,
+          "iv_diff": null,
+          "iv_diff_zscore_20d": null,
+          "cme_iv_rv_spread": null,
+          "vol_ratio": null,
+          "oi_ratio": null
         }
       ],
       "warnings": [
         "Contract counts differ in size and trading hours across venues.",
+        "Missing or zero CME vol prevents some ratios.",
+        "Missing or zero CME oi prevents some ratios.",
         "China lacks bid/ask quotes. Expiries and strike coverage may differ."
       ]
     }

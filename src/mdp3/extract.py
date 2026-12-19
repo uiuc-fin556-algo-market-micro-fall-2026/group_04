@@ -515,6 +515,8 @@ class Scanner:
         buf: uint8 numpy array (numba path) or bytes (pure-Python path). Gap/sequence state is only
         committed when the scan succeeds, so a retry with bigger outputs never double-counts.
         """
+        if not _HAVE_NUMBA and not isinstance(buf, (bytes, bytearray)):
+            buf = bytes(buf)
         scale = 1
         for _attempt in range(6):
             outs = self._alloc(buf.__len__() - start, scale)

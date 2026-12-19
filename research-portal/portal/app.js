@@ -89,11 +89,33 @@ const article=(title,body,cls='')=>`<article class="card ${cls}"><h3>${title}</h
 const table=(heads,rows)=>`<div class="scroll"><table><thead><tr>${heads.map(h=>`<th class="${h==='Contract'?'symbol':''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(([key,...cols])=>`<tr ${key?`data-key="${key}" tabindex="0"`:''}>${cols.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
 const metrics=items=>`<div class="metrics">${items.map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>`
 const drop=name=>`<p>Place <code>data/vm_dropin/cme_${name}.json</code> in the project and run <code>python -m pipeline.merge_vm_data</code>.</p>`
-const preview='AWAITING VM DATA — SCHEMA PREVIEW'
+const preview='SCHEMA EXAMPLE'
 let manifest,futures,options,ladder,clocks,keys,tab=0,key='gold',plots=[]
 const title=k=>k[0].toUpperCase()+k.slice(1)
 const pair=k=>manifest.commodities[k].prefix+'/'+manifest.commodities[k].cme
 const pills=(list,label=pair)=>`<div class="pills">${list.map(k=>`<button data-pick="${k}" aria-pressed="${key===k}" class="${key===k?'selected':''}"><i class="${tab===1&&ladder.is_example_preview?'waiting':'live'}"></i><b>${esc(label(k))}</b> ${title(k)}</button>`).join('')}</div>`
+
+function guide(expanded){
+ return `<details class="card guide" ${expanded?'open':''}>
+  <summary>Contract codes &amp; exchanges · Liquidity, RV20 and spread units</summary>
+  <div class="grid">
+   <div>
+    <p><b>Futures active in the Feb–Apr 2025 studies</b> · The codes identify families observed during the sample. Individual expiries can trade for only part of it. G, H, J and M mean February, March, April and June. The final 5 denotes 2025.</p>
+    <p><b>CME</b> · ES/MES S&amp;P 500 E-mini and Micro E-mini futures, NQ/MNQ Nasdaq-100 and RTY/M2K Russell 2000 (same sizes). BTC/MBT Bitcoin and Micro Bitcoin futures, ETH/MET Ether and Micro Ether. 6E/E7/M6E Euro FX and 6J/J7/MJY Japanese yen (standard, E-mini, Micro). BTCG5 is the February Bitcoin contract.</p>
+    <p><b>CBOT</b> · YM/MYM E-mini and Micro E-mini Dow, ZS/XK Soybean and Mini Soybean, ZM Soybean Meal.</p>
+    <p><b>COMEX</b> · GC/MGC Gold / Micro Gold futures, SI/SIL Silver / Micro Silver, HG/MHG Copper / Micro Copper. QO, QI and QC are the E-mini versions. 1OZ is one-ounce gold.</p>
+    <p><b>NYMEX</b> · CL/MCL/QM WTI Crude Oil / Micro WTI / E-mini WTI futures and NG/MNG/QG Henry Hub Natural Gas (standard, Micro, E-mini).</p>
+    <p><b>China</b> · SHFE AU gold, AG silver and CU copper. INE SC crude oil. DCE A No. 1 soybeans and M soybean meal.</p>
+   </div>
+   <div>
+    <p><b>Liquidity</b> measures how easily you can trade without moving the price. China daily flags use activity as a proxy. Futures qualify as liquid with volume ≥ 5,000 contracts and open interest ≥ 10,000. Options require volume ≥ 2,000 and at least 10 active option series (positive volume).</p>
+    <p><b>RV20</b> = √252 × sample standard deviation of 20 daily log returns, ln(settlement today / settlement yesterday). This annualized measure needs 21 settlement prices.</p>
+    <p><b>Quoted spread</b> = best ask − best bid. Divide by the minimum price increment for ticks, or by the bid–ask midpoint and multiply by 10,000 for basis points (bp). One bp is 0.01%. An IV difference of one volatility point is one percentage point.</p>
+    <p><b>Matrix dates</b> · China columns use the latest local session. Cross-market columns use the last matched session in each comparison.</p>
+   </div>
+  </div>
+ </details>`
+}
 
 function spark(rows){
  const y=rows.slice(-20).map(r=>r.settle_usd), low=Math.min(...y), range=Math.max(...y)-low||1
@@ -134,14 +156,14 @@ function comparison(){
  return `<section class="card comparison"><h3>CN performance · USD settle <span>${[10,20,0].map(n=>`<button data-period="${n}" aria-pressed="${period===n}">${n?n+'D':'Full'}</button>`).join('')}</span></h3><div class="legend">${legend}</div><svg role="img" aria-label="Percentage change from first displayed settlement by China ticker" viewBox="0 0 890 215">${grid}${curves}</svg></section>`
 }
 function matrix(){
- const pending='<span class="await">Await VM</span>'
+ const pending='<span class="await">Unavailable</span>'
  const rows=keys.map((k,i)=>{
   const f=latest(futures[k]),o=latest(options[k]),fc=futures[k].cross_market,oc=options[k].cross_market
   const icon=`<span class="icon" style="color:${colors[i]}">${svg(icons[i])}</span>`
   return [k,`<div class="pair">${icon}<div>${title(k)}<small>${pair(k)}</small></div></div>`,
    '$'+fmt(f.settle_usd,k==='copper'?4:2)+`<div class="sub">${manifest.commodities[k].cme_unit}</div>`,spark(futures[k].series),
    pct(f.rv_20d),pct(o.atm_iv),signed(o.iv_rv_spread),signed(o.skew_95_105),badge(f.liquidity_flag),badge(o.liquidity_flag),
-   fc?fmt(latest(fc)?.spread_zscore_20d):pending,oc?signed(latest(oc)?.iv_diff):pending]
+   fc?fmt(fc.series.findLast(r=>finite(r.cme_settle_usd))?.spread_zscore_20d):pending,oc?signed(oc.series.findLast(r=>finite(r.cme_atm_iv))?.iv_diff):pending]
  })
  const theses=[
   ['Microstructure & price discovery','Compare information shares across contract sizes. Check session depth and quote bias before choosing where to execute.',sky],
@@ -219,12 +241,15 @@ function studyView(s){
   </div>
   <div class="grid">
    ${article('US hours vs overnight · microprice IS',table(['Pair','US hours','Overnight'],s.hours.map(r=>['',esc(r.pair),fmt(r.us,3),fmt(r.overnight,3)])))}
-   ${article('Micro Bitcoin · February expiry',stats([{value:fmt(btc.before,3),label:btc.beforeDays+' days before'},{value:fmt(btc.after,3),label:btc.afterDays+' days after'}])+'<p>'+esc(btc.text)+' '+esc(btc.violin)+'</p>')}
+   ${article('Micro Bitcoin · February expiry',stats([{value:fmt(btc.before,3),label:btc.beforeDays+' days before'},{value:fmt(btc.after,3),label:btc.afterDays+' days after'}])+'<p>'+esc(btc.text)+'</p>')}
    ${article('Method',list(s.method))}
    ${article('Data pipeline',list(s.pipeline))}
-   ${article('E-nano · August 2026 predictions','<p>'+esc(s.enano.text)+'</p>'+list(s.enano.predictions))}
    ${article("What I can't claim yet",list(s.limitations))}
   </div>
+  <aside class="outlook">
+   ${article('Forward-looking · Out-of-sample · E-nano (August 2026)',
+    '<p>E-nano futures were not listed during the February–April 2025 sample. These predictions concern a proposed smaller equity index contract and are excluded from all estimates.</p>'+list(s.enano.predictions))}
+  </aside>
   <p class="yy-source"><b>${esc(a.author)} · ${esc(a.title)}</b> ${link(a.github,'Study code')} ${link(a.claude,'Claude artifact')}<br>${esc(a.text)}</p>
  </section>`
 }
@@ -233,7 +258,7 @@ function ladderView(){
  const list=keys.filter(k=>ladder.commodities[k]?.length)
  if(!list.includes(key)) key=list[0]
  const rows=ladder.commodities[key]||[], tiers=rows.filter(r=>r.tier)
- const banner=ladder.is_example_preview?`<div class="notice"><b>AWAITING YICHENG VM DATA — SCHEMA PREVIEW ONLY</b>${drop('ladder')}</div>`:''
+ const banner=ladder.is_example_preview?`<div class="notice"><b>Team ladder · Illustrative schema only</b>${drop('ladder')}</div>`:''
  const symbols=k=>ladder.commodities[k].filter(r=>r.tier).map(r=>r.symbol).join('/') || manifest.commodities[k].cme
  const session=ladder.is_example_preview?'':' · '+esc(rows[0]?.timestamp?.slice(0,10))+' · Partial session'
  const head=studyView(study)+'<div id="team-ladder">'+
@@ -258,40 +283,68 @@ function ladderView(){
  chart('Midquote bias · '+(tiers.find(r=>r.midquote_bias_unit)?.midquote_bias_unit||manifest.commodities[key].cme_unit),bars(['Bias'],r=>r.midquote_bias),{},stamp)+
  article('Trading Implications',stamp+'<p>Use IS, CS and ILS to identify the contract that reacts first. Compare session volume and midquote bias before routing an order to a smaller tier. Volume alone cannot establish the cost of crossing the spread.</p>')+tierComparison+'</div>'
 }
+// Both current exports and older matched-only exports use the China calendar.
+function alignedDates(rows,cross){
+ const byDate=new Map((cross?.series||[]).map(r=>[r.trade_date,r]))
+ return rows.map(({trade_date})=>byDate.get(trade_date)??{trade_date})
+}
+function dailyChart(title,data,layout={},...args){
+ const traces=data.map(t=>t.type==='scatter'?{...t,connectgaps:false}:t)
+ return chart(title,traces,{...layout,xaxis:{...axis(),type:'date'}},...args)
+}
+function coverageNote(us,field){
+ const missing=us.filter(r=>!finite(r[field])).map(r=>r.trade_date)
+ return `<p>${us.length-missing.length} of ${us.length} China sessions have a US observation.${missing.length?' Gaps on '+missing.join(', ')+'.':''}</p>`
+}
+function soyNote(){
+ if(!['soybeans','soymeal'].includes(key))return ''
+ const range=k=>{
+  const values=(futures[k]?.cross_market?.series||[]).map(r=>r.basis_pct).filter(finite)
+  return values.length?fmt(Math.min(...values),0)+'–'+fmt(Math.max(...values),0)+'%':'unavailable'
+ }
+ return `<p>Soybean basis (${range('soybeans')}) and soymeal basis (${range('soymeal')}) reflect different deliverable specifications and roll dates. DCE A covers domestic non-GMO soybeans, while CBOT ZS permits GMO supply. The meal contracts also differ in grade. These premiums alone do not establish an arbitrage.</p>`
+}
 function liquidity(rows,opt){
  const prefix=opt?'total_':''
  return [series(rows,prefix+'vol','Daily volume',sky,'bar'),series(rows,prefix+'oi','Open interest',green)]
 }
 function lead(lag){
  const fits=[lag.us_to_china,lag.china_to_us]
- const names=lag.opening_gaps?['US close → China open','China close → US open']:['Prior US → China','China → US']
- const note=lag.opening_gaps?'Opening gap vs preceding close-to-close return':'US-close → China-open and China-close → US-open require CME opens and closes. Showing settlement-return proxies.'
+ const names=lag.opening_gaps?['US close → China open','China close → next US open']:['Prior US → China','China → US']
+ const note=lag.opening_gaps?'Close-to-close log return vs opening gap. The same-date US session opened the prior evening, so China’s return is paired with the next US open relative to the current US close. Missing prices are excluded.':'US-close → China-open and China-close → US-open require CME opens and closes. Showing settlement-return proxies.'
  const stats=table(['Direction','N','Corr','β','t','R²','Hit'],fits.map((r,i)=>['',names[i],r.n,fmt(r.corr),fmt(r.beta),fmt(r.t_stat),fmt(r.r2),pct(r.hit_rate)]))
  return chart('Lead-lag analysis',fits.map((r,i)=>trace(names[i],r.scatter.map(a=>a[0]),r.scatter.map(a=>a[1]),[green,sky][i],'markers')),
  {xaxis:{...percent(),title:'Signal'},yaxis:{...percent(),title:'Response'}},'<p>'+note+'</p>'+stats)
 }
 function futuresView(){
  const report=futures[key],rows=report.series,f=latest(report),avg=report.summary.means,cfg=manifest.commodities[key]
- const cross=report.cross_market,us=cross?.series||[],last=us.at(-1)
+ const cross=report.cross_market,us=alignedDates(rows,cross),last=us.findLast(r=>finite(r.cme_settle_usd))
  const kpis=[[cfg.cme_unit,'$'+fmt(f.settle_usd,key==='copper'?4:2)],[cfg.china_unit,'¥'+fmt(f.settle)],['20D realized vol',pct(f.rv_20d)],['Avg daily volume',fmt(avg.vol,0)],['Avg open interest',fmt(avg.oi,0)],['Liquidity',badge(f.liquidity_flag)]]
- if(last)kpis.push(['Basis',fmt(last.basis_pct,2,'%')],['20D Z-score',fmt(last.spread_zscore_20d)])
+ if(last)kpis.push(['Basis · '+last.trade_date,fmt(last.basis_pct,2,'%')],['20D Z-score',fmt(last.spread_zscore_20d)])
  const prices=[series(rows,'settle_usd','China · '+cfg.cme_unit,amber),series(rows,'usdcny','USD/CNY (right)',green,'lines','y2')]
  if(key==='copper')prices.push(series(rows,'settle_usd_ex_vat','Ex-VAT',violet))
  if(last)prices.push(series(us,'cme_settle_usd','CME',sky))
- const waiting=t=>article(t,`<div class="empty">${cross?'No overlapping sessions':'Awaiting VM CME Futures'}${drop('futures')}</div>`)
+ const basis=[series(us,'basis_pct',key==='copper'?'Basis incl. VAT %':'Basis %',green),
+  series(us,'spread_zscore_20d','Z (right) · ±2σ',sky,'lines','y2')]
+ if(key==='copper'){
+  const exVat=us.map(r=>({...r,pctExVat:finite(r.basis_usd_ex_vat)&&r.cme_settle_usd>0?100*r.basis_usd_ex_vat/r.cme_settle_usd:null}))
+  basis.push(series(exVat,'pctExVat','Basis ex-VAT %',violet))
+ }
+ const waiting=t=>article(t,`<div class="empty">${cross?'No overlapping sessions':'US futures unavailable'}${drop('futures')}</div>`)
  const bands=[-2,2].map(y=>({type:'line',xref:'paper',x0:0,x1:1,yref:'y2',y0:y,y1:y,line:{color:rose,dash:'dot',width:1}}))
- return heading('CME/CBOT vs. China Futures',`Module 02 · Feb–Apr 2025 · ${f.dominant_contract} · ${f.trade_date}`)+pills(keys)+metrics(kpis)+'<div class="grid">'+
- chart('Settlement price overlay',prices,{yaxis2:right()})+
- (last?chart('China − CME basis & 20D Z-score',[series(us,'basis_pct','Basis %',green),series(us,'spread_zscore_20d','Z (right) · ±2σ',sky,'lines','y2')],
- {yaxis:{...axis(),ticksuffix:'%'},yaxis2:{...right(),autorangeoptions:{include:[-2,2]}},shapes:bands},'<p>Last matched session · '+last.trade_date+'</p>'):waiting('Cross-market basis & 20D Z-score'))+
- chart('Daily futures liquidity',[...liquidity(rows,false),series(rows,'rv_20d','RV20 (right)',amber,'lines','y2')],{yaxis2:right(percent())})+
- (last?lead(cross.lead_lag):waiting('Lead-lag · US close → China open / China close → US open'))+
- (last?chart('China / CME contract ratios',[series(us,'vol_ratio','Volume',green),series(us,'oi_ratio','Open interest',sky)],{},'<p>'+esc(cross.warnings.join(' '))+'</p>','wide'):'')+
+ return heading('CME Group vs. China Futures',`Module 02 · Feb–Apr 2025 · ${f.dominant_contract} · ${f.trade_date}`)+pills(keys)+metrics(kpis)+'<div class="grid">'+
+ dailyChart('Settlement price overlay',prices,{yaxis2:right()},
+  '<p>Prices and basis use exchange settlements. ECB USD/CNY is forward-filled across holidays. US prices are never filled.</p>'+(last?coverageNote(us,'cme_settle_usd'):''))+
+ (last?dailyChart('China − CME Group basis & 20D Z-score',basis,
+ {yaxis:{...axis(),ticksuffix:'%'},yaxis2:{...right(),autorangeoptions:{include:[-2,2]}},shapes:bands},'<p>Basis is the settlement difference as a percentage of the US price. Z uses the last 20 matched USD differences.'+(key==='copper'?' Z includes VAT. The ex-VAT line divides the China settlement by 1.13 first.':'')+'</p>'+soyNote()):waiting('Cross-market basis & 20D Z-score'))+
+ dailyChart('Daily futures liquidity',[...liquidity(rows,false),series(rows,'rv_20d','RV20 (right)',amber,'lines','y2')],{yaxis2:right(percent())})+
+ (last?lead(cross.lead_lag):waiting('Lead-lag · US close → China open / China close → next US open'))+
+ (last?dailyChart('China / CME Group contract ratios',[series(us,'vol_ratio','Volume',green),series(us,'oi_ratio','Open interest',sky)],{},'<p>'+esc(cross.warnings.join(' '))+'</p>','wide'):'')+
  article('Trading Takeaway',`<p>${last?'Review |Z| ≥ 2 for possible mean reversion after checking rolls and FX.':'Use China turnover and RV20 to size risk while the CME leg is unavailable.'} ${esc(cfg.note)} Copper includes 13% VAT, INE SC is bonded and DCE A is non-GMO. Contract size, trading hours and thin sessions can distort an apparent spread.</p>`,'wide')+'</div>'
 }
 function optionsView(){
  const report=options[key],rows=report.series,o=latest(report),avg=report.summary.means,f=futures[key]
- const us=report.cross_market?.series||[],last=us.at(-1)
+ const us=alignedDates(rows,report.cross_market),last=us.findLast(r=>finite(r.cme_atm_iv))
  const kpis=[['Avg / latest ATM IV',pct(avg.atm_iv)+' / '+pct(o.atm_iv)],['20D realized vol',pct(latest(f).rv_20d)],['IV − RV · pts',signed(o.iv_rv_spread)],['95–105 skew · pts',signed(o.skew_95_105)],['Avg daily volume',fmt(avg.total_vol,0)],['Active strikes',fmt(o.active_strike_pct,1,'%')],['Liquidity',badge(o.liquidity_flag)]]
  const vol=[series(rows,'atm_iv','China ATM IV',amber),series(f.series,'rv_20d','RV20',sky),series(rows,'iv_rv_spread','IV − RV',green,'bar','y2')]
  const buckets=['0.90','0.95','1.00','1.05','1.10']
@@ -314,22 +367,24 @@ function optionsView(){
  }))
  const counts=[series(rows,'active_strikes','Active strikes',sky),series(rows,'active_strike_pct','Active % (right)',amber,'lines','y2')]
  return heading('Cross-Market IV & Options Surface',`Module 03 · ${o.front_expiry} · ${o.trade_date}`)+pills(keys)+metrics(kpis)+
- '<div class="grid">'+chart('ATM IV vs. realized volatility · spreads below',vol,split(),last?'':'<p>Awaiting VM CME Options</p>','wide')+
+ '<div class="grid">'+dailyChart('ATM implied and realized volatility',vol,split(),
+  '<p>Lower panel shows China IV minus RV20 and US minus China IV. Black-76 uses annual risk-free rates of 2.0% for China and 4.25% for CME Group. China uses paired option and futures closes for traded options when both are available, otherwise paired settlements. US options use paired settlements.</p>'+(last?coverageNote(us,'cme_atm_iv'):'<p>US options unavailable.</p>'),'wide')+
  chart('Volatility smile · put to call',smiles,{xaxis:{...axis(),title:'Moneyness · K/F',tickvals:buckets.map(Number),tickformat:'.2f'},yaxis:percent()})+
  chart('Term structure · active expiries',terms,{xaxis:{...axis(),title:'Days to expiry'},yaxis:percent(),annotations},'<p class="sub">Hover for expiry month and contract volume.</p>')+
- article('Liquidity & Tradability',`<div class="notice">Tushare daily summaries do not include intraday bid-ask spreads (bid_ask_available: false). Illiquid wings and expiries may reflect stale prices or settlement marks. Confirm executable quotes before trading.</div>`,'wide')+
- chart('Daily option activity',liquidity(rows,true))+
- chart('Strike participation',counts,{yaxis2:right({...axis(),ticksuffix:'%'})})+
+ article('Liquidity & Tradability',`<div class="notice">Tushare daily summaries do not include intraday bid-ask spreads. Illiquid wings and expiries may reflect stale prices or settlement marks. Confirm executable quotes before trading.</div>`,'wide')+
+ dailyChart('Daily option activity',liquidity(rows,true))+
+ dailyChart('Strike participation',counts,{yaxis2:right({...axis(),ticksuffix:'%'})})+
  article('Vol-Arb Trading Takeaway',`<p>${esc(report.trading_takeaway)} Positive 95%–105% skew means puts carry higher IV than calls. Match maturities and verify wing liquidity before hedging across venues.</p>`,'wide')+'</div>'
 }
 
 // ---- 04 Intraday Liquidity Clocks (Jiafeng (Jeff) Li's 5-minute MDP 3.0 buckets, aggregated on the VM) ----
 const LC_METRICS=['spread_bp','spread_ticks','depth1_bid','depth5_bid','depth5_ask','imbalance5','rv_bp','volume','coverage']
-const LC_MODES={dual:'ES Front vs BTC Feb (Dual-Axis)',es:'ES Front (Mean + IQR Band)',roll:'ESH5 vs ESM5 (March Roll)',btc:'BTC Feb (Mean + IQR Band)'}
+const LC_MODES={dual:'ES Front vs BTC Feb (Dual-Axis)',es:'ES Front (with optional IQR)',roll:'ESH5 vs ESM5 (includes off-front dates)',btc:'BTC Feb (with optional IQR)'}
 const LC_SESS={asia:'Asia',europe:'Europe','europe+us':'Europe+US',us:'US',off:'Off-session'}
 const LC_ORDER=['asia','europe','europe+us','us']
 let lc={metric:'depth5_bid',mode:'dual',stat:'mean',iqr:true,log:null,norm:'index'}
-const lcInfo=m=>clocks.meta.metrics[m]
+// The saved metadata defaults to log even for near-one-tick spreads.
+const lcInfo=m=>({...clocks.meta.metrics[m],log:m!=='spread_ticks'&&clocks.meta.metrics[m].log})
 const lcSeries=k=>clocks.clocks[k]
 const lcVals=(k,m,stat)=>m==='coverage'?lcSeries(k).coverage:lcSeries(k)[m][stat]
 const lcSM=(sym,metric,session)=>[...clocks.session_means.ES,...clocks.session_means.BTC].find(r=>r.symbol===sym&&r.metric===metric&&r.session===session)
@@ -340,8 +395,10 @@ const lcSess=(sym,metric,session)=>lcST(sym,metric,session)??lcSM(sym,metric,ses
 const lcNum=(n,m)=>finite(n)?fmt(n,m==='imbalance5'?4:m==='coverage'?3:Math.abs(n)>=100?1:Math.abs(n)>=10?2:3):'—'
 const lcX=()=>lcSeries('ES_front').hour_ct
 // Globex maintenance halt 16:00-17:00 CT (Mon-Thu): bins 16:00..16:55 are masked on the clock charts
-const lcHalt=i=>{const t=lcSeries('ES_front').time_ct[i];return t>='16:00'&&t<'17:00'}
-const lcMask=y=>y.map((v,i)=>lcHalt(i)?null:v)
+function lcMask(k,y){
+ const {time_ct,halt_share}=lcSeries(k)
+ return y.map((v,i)=>halt_share[i]>.1||(time_ct[i]>='16:00'&&time_ct[i]<'17:00')||!finite(v)?null:v)
+}
 const lcTickText=h=>String(h).padStart(2,'0')+':00'
 function lcBands(labels=true){
  const bands=clocks.meta.session_bands_es_front_modal
@@ -356,25 +413,34 @@ function lcBands(labels=true){
  shapes.push({type:'rect',xref:'x',yref:'paper',x0:c0,x1:c1,y0:1,y1:1.03,fillcolor:amber,opacity:.9,line:{width:0}})
  shapes.push({type:'rect',xref:'x',yref:'paper',x0:16,x1:17,y0:0,y1:1,fillcolor:theme.tick,opacity:.22,line:{width:0},layer:'below'})
  shapes.push({type:'line',xref:'x',yref:'paper',x0:17,x1:17,y0:0,y1:1,line:{color:theme.tick,dash:'dot',width:1}})
+ shapes.push({type:'line',xref:'x',yref:'paper',x0:c0,x1:c0,y0:0,y1:1,line:{color:amber,dash:'dot',width:1.5}})
  if(labels){
-  ann.push({x:17.1,y:0,yref:'paper',yanchor:'bottom',xanchor:'left',text:'17:00 reopen',showarrow:false,font:{size:9,color:theme.tick}})
+  ann.push({x:c0,y:.85,yref:'paper',xanchor:'right',text:'08:30 cash open',showarrow:false,font:{size:10,color:amber},bgcolor:theme.plot})
+  ann.push({x:17.1,y:.10,yref:'paper',yanchor:'bottom',xanchor:'left',text:'17:00 reopen',showarrow:false,font:{size:9,color:theme.tick}})
   ann.push({x:16.5,y:0,yref:'paper',yanchor:'bottom',text:labels?'Halt 16:00–17:00 CT':'Halt',showarrow:false,font:{size:9,color:theme.tick}})
  }
  return {shapes,annotations:ann}
 }
 const lcTimeAxis=()=>({...axis(),range:[0,24],tickvals:[0,2,4,6,8,10,12,14,16,18,20,22,24],ticktext:[0,2,4,6,8,10,12,14,16,18,20,22,24].map(lcTickText),title:{text:'Chicago time (America/Chicago)',font:{size:10}}})
-const lcPositive=arrays=>arrays.map(lcMask).flat().every(v=>!finite(v)||v>0)
+const lcPositive=arrays=>arrays.flat().every(v=>!finite(v)||v>0)
 function lcLine(name,y,color,yaxis='y'){
- return {name,x:lcX(),y:lcMask(y).map(v=>finite(v)?v:null),type:'scatter',mode:'lines',yaxis,line:{color,width:2},connectgaps:false,
+ return {name,x:lcX(),y,type:'scatter',mode:'lines',yaxis,line:{color,width:2},connectgaps:false,
   customdata:lcSeries('ES_front').time_ct,hovertemplate:'%{customdata} CT · %{y:.4~g}<extra>'+name+'</extra>'}
 }
 function lcRibbon(k,m,color,yaxis='y'){
  if(m==='coverage')return []
- const c=lcSeries(k),x=lcX()
- return [
-  {name:k+' P75',x,y:lcMask(c[m].p75).map(v=>finite(v)?v:null),type:'scatter',mode:'lines',line:{width:0,color},showlegend:false,hoverinfo:'skip',connectgaps:false,yaxis},
-  {name:k+' P25–P75',x,y:lcMask(c[m].p25).map(v=>finite(v)?v:null),type:'scatter',mode:'lines',line:{width:0,color},fill:'tonexty',fillcolor:color+'33',hoverinfo:'skip',connectgaps:false,yaxis}
- ]
+ // Plotly can join filled areas across nulls. Fill only contiguous valid runs.
+ const c=lcSeries(k),x=lcX(),lo=lcMask(k,c[m].p25),hi=lcMask(k,c[m].p75)
+ const ribbons=[]
+ for(let i=0;i<x.length;){
+  if(lo[i]===null||hi[i]===null){i++;continue}
+  const start=i
+  while(i<x.length&&lo[i]!==null&&hi[i]!==null)i++
+  const common={x:x.slice(start,i),type:'scatter',mode:'lines',line:{width:0,color},hoverinfo:'skip',connectgaps:false,yaxis,legendgroup:k}
+  ribbons.push({...common,name:k+' P75',y:hi.slice(start,i),showlegend:false},
+   {...common,name:k+' P25–P75',y:lo.slice(start,i),fill:'tonexty',fillcolor:color+'33',showlegend:!ribbons.length})
+ }
+ return ribbons
 }
 function lcMain(){
  const m=lc.metric, st=lc.stat, info=lcInfo(m), band=lcBands()
@@ -382,7 +448,7 @@ function lcMain(){
  const traces=[], plotted=[]
  const add=(k,name,color,yaxis,withBand)=>{
   if(withBand&&lc.iqr)traces.push(...lcRibbon(k,m,color,yaxis))
-  const y=lcVals(k,m,st); plotted.push(y)
+  const y=lcMask(k,lcVals(k,m,st)); plotted.push(y)
   traces.push(lcLine(name,y,color,yaxis))
  }
  const label=(st==='median'?'Median ':'Mean ')+info.label
@@ -402,6 +468,7 @@ function lcMain(){
   add('ESM5','ESM5 · '+st,violet,'y',true)
   layout.yaxis={...axis(),title:{text:label+' · '+info.unit,font:{size:10}}}
  }
+ if(m==='spread_ticks'){layout.yaxis.type='linear';if(layout.yaxis2)layout.yaxis2.type='linear'}
  const useLog=lc.log===null?info.log:lc.log
  if(useLog&&m!=='imbalance5'&&lcPositive(plotted)){
   layout.yaxis={...layout.yaxis,type:'log'}
@@ -443,7 +510,7 @@ function lcThesis(){
 }
 function lcSmall(m){
  const band=lcBands(), info=lcInfo(m)
- const a=lcVals('ES_front',m,lc.stat), b=lcVals('BTC_Feb',m,lc.stat)
+ const a=lcMask('ES_front',lcVals('ES_front',m,lc.stat)), b=lcMask('BTC_Feb',lcVals('BTC_Feb',m,lc.stat))
  const layout={xaxis:lcTimeAxis(),shapes:band.shapes,annotations:band.annotations.filter(x=>x.text!=='17:00 reopen'),
   yaxis:{...axis(),title:{text:'ES front',font:{size:10,color:amber}}},yaxis2:{...right(),title:{text:'BTC Feb',font:{size:10,color:sky}}},
   margin:{l:50,r:50,t:34,b:42}}
@@ -463,30 +530,63 @@ function lcSessionChart(){
  return chart('Session '+lc.stat+'s · '+lcInfo(m).label+(norm?' · indexed to Asia':''),[mk('ES_front','ES front',amber),mk('S42078358_front','BTC Feb',sky)],layout,
   '<div class="lc-inline"><button data-lc-norm="index" aria-pressed="'+norm+'">Index (Asia = 100)</button><button data-lc-norm="level" aria-pressed="'+(!norm)+'">Levels</button><span class="sub">Follows the metric and statistic selected above.'+(lcHasST()?' Sessions follow Jeff\'s D21 table: US = whole New York session 09:30–16:00 ET; trusted buckets only (coverage ≥ 50%).':'')+'</span></div>')
 }
+// Daily summaries use UTC dates. The clock above uses Chicago time.
+const lcDays=k=>clocks.daily.filter(r=>r.series===k&&r.coverage_mean>=.5)
 function lcDaily(){
- const rows=clocks.daily
- const pick=k=>rows.filter(r=>r.series===k)
- const es=pick('ES_front'),btc=pick('BTC_Feb')
- const mk=(rs,name,color,yaxis='y')=>({name,x:rs.map(r=>r.date),y:rs.map(r=>finite(r.depth5_bid_median)?r.depth5_bid_median:null),type:'scatter',mode:'lines+markers',yaxis,marker:{color,size:4},line:{color,width:1.6},
-  customdata:rs.map(r=>r.contract+' · coverage '+fmt(r.coverage_mean,2)),hovertemplate:'%{x} · %{customdata}<br>%{y:.4~g}<extra>'+name+'</extra>'})
+ const es=lcDays('ES_front'),btc=lcDays('BTC_Feb')
+ const mk=(rs,name,color,yaxis='y')=>({name,x:rs.map(r=>r.date),y:rs.map(r=>r.depth5_bid_median),type:'scatter',mode:'lines+markers',yaxis,marker:{color,size:4},line:{color,width:1.6},
+  customdata:rs.map(r=>(r.series==='BTC_Feb'?'BTCG5':r.contract)+' · coverage '+fmt(r.coverage_mean*100,1,'%')+' · volume '+fmt(r.volume_total,0)),hovertemplate:'%{x} · %{customdata}<br>%{y:.4~g}<extra>'+name+'</extra>'})
  const roll=es.find(r=>r.contract==='ESM5')?.date
  const shapes=roll?[{type:'line',xref:'x',yref:'paper',x0:roll,x1:roll,y0:0,y1:1,line:{color:violet,dash:'dash',width:1}}]:[]
- const annotations=roll?[{x:roll,y:1,yref:'paper',text:'ES roll → ESM5',showarrow:false,xanchor:'left',font:{size:9,color:violet}}]:[]
- return chart('Day-by-day stability · daily median 5-level bid depth',[mk(es,'ES front',amber),mk(btc,'BTC Feb',sky,'y2')],
-  {xaxis:{...axis(),type:'date'},yaxis:{...axis(),title:{text:'ES front',font:{size:10,color:amber}}},yaxis2:{...right(),title:{text:'BTC Feb',font:{size:10,color:sky}}},shapes,annotations},
-  '', '')
+ const annotations=roll?[{x:roll,y:1,yref:'paper',text:'ESH5 → ESM5',showarrow:false,xanchor:'left',font:{size:10,color:violet}}]:[]
+ const march=lcDays('ESH5'),june=lcDays('ESM5')
+ const volumes=es.filter(r=>r.date<roll).slice(-1).concat(es.filter(r=>r.date===roll)).map(({date})=>
+  date+' · '+[march,june].map(rows=>fmt(rows.find(r=>r.date===date)?.volume_total,0)).join(' / ')).join('<br>')
+ return chart('Daily median bid depth · first five levels (contracts)',[mk(es,'ES front',amber),mk(btc,'BTCG5',sky,'y2')],
+  {xaxis:{...axis(),type:'date'},yaxis:{...axis(),title:{text:'ES front',font:{size:10,color:amber}}},yaxis2:{...right(),title:{text:'BTCG5',font:{size:10,color:sky}}},shapes,annotations,margin:{l:54,r:54,t:38,b:45}},
+  '<p class="sub">Volume handover · ESH5 / ESM5 contracts by UTC date<br>'+volumes+'</p>')
+}
+function lcDistribution(){
+ const rows=lcDays('BTC_Feb').filter(r=>finite(r.rv_bp_mean))
+ if(rows.length<2)return article('BTCG5 · realized volatility','Too few covered UTC dates for a distribution.')
+ const values=rows.map(r=>r.rv_bp_mean)
+ const peak=rows.reduce((a,b)=>a.rv_bp_mean>b.rv_bp_mean?a:b)
+ const mean=values.reduce((a,b)=>a+b,0)/values.length
+ const sd=Math.sqrt(values.reduce((sum,y)=>sum+(y-mean)**2,0)/(values.length-1))
+ return chart('BTCG5 · daily mean of 5-minute realized volatility',[
+  {name:'Daily mean',type:'scatter',mode:'markers',x:rows.map(r=>r.date),y:values,
+   marker:{size:rows.map(r=>r===peak?10:6),color:rows.map(r=>r===peak?amber:sky)},
+   customdata:rows.map(r=>[r.rv_bp_median,r.volume_total,r.coverage_mean]),
+   hovertemplate:'%{x}<br>Mean %{y:.2f} bp · median %{customdata[0]:.2f} bp<br>Volume %{customdata[1]:,} · coverage %{customdata[2]:.1%}<extra></extra>'},
+  {name:'Daily means',type:'box',xaxis:'x2',x:values.map(()=>'Range'),y:values,boxpoints:false,marker:{color:sky},quartilemethod:'linear'}
+ ],{showlegend:false,xaxis:{...axis(),type:'date',domain:[0,.74],tickformat:'%b %d',nticks:4},
+  xaxis2:{...axis(),type:'category',domain:[.81,1]},yaxis:{...axis(),title:{text:'bp per 5 min'}},
+  shapes:[
+   {type:'rect',xref:'x domain',x0:0,x1:1,yref:'y',y0:Math.max(0,mean-sd),y1:mean+sd,fillcolor:sky,opacity:.13,line:{width:0},layer:'below'},
+   {type:'line',xref:'x domain',x0:0,x1:1,yref:'y',y0:mean,y1:mean,line:{color:sky,dash:'dot',width:1.2},layer:'below'}
+  ],margin:{l:55,r:24,t:18,b:45}},
+  '<p class="sub">'+values.length+' of '+clocks.meta.series.BTC_Feb.utc_dates+' UTC dates · mean '+fmt(mean)+' bp · sample SD '+fmt(sd)+' bp (shaded ±1 SD band; box shows middle 50% and median).<br>Peak '+peak.date+' · '+fmt(peak.rv_bp_mean)+' bp · '+fmt(peak.volume_total,0)+' contracts.</p>')
+}
+function lcNotes(){
+ const es=lcSeries('ES_front')
+ const volume=t=>fmt(lcMask('ES_front',es.volume.mean)[es.time_ct.indexOf(t)],0)
+ return '<p class="sub lc-note"><b>08:30 CT US cash open</b> · ES mean five-minute volume rises from '+volume('08:25')+' contracts at 08:25 to '+volume('08:30')+' at 08:30. The top bar marks 08:30–15:00 CT. Shading follows the most common ES session in each Chicago time slot, adjusted for daylight saving.</p>'+
+  '<p class="sub lc-note">Spread and displayed depth are time-weighted within each five-minute bucket. For each time slot, choose the mean or median across days. The optional IQR band spans the 25th to 75th percentiles in single-axis views. Coverage shows the mean across all buckets. Other clock statistics require ≥50% trusted book time. We hide 16:00–16:55 CT and any bin with over 10% halts.</p>'+
+  (lc.mode==='roll'?'<p class="notice">Full contract histories include thin trading. June (ESM5) was the back month in early February. March (ESH5) ceased to be the front on March 17. Use ES Front for rolled spreads.</p>':'')
 }
 function clocksView(){
  if(!clocks)return heading('Intraday Liquidity Clocks','Module 04')+article('Liquidity clocks','<div class="empty">portal/data/liquidity_clocks.json is missing.</div>')
  const es=clocks.meta.series.ES_front, btc=clocks.meta.series.BTC_Feb
  const main=lcMain()
  return heading('Intraday Liquidity Clocks · ES vs BTC','Module 04 · Jeff Li\'s 5-minute MDP 3.0 buckets · ES '+es.first_utc_date+' → '+es.last_utc_date+' · BTC '+btc.first_utc_date+' → '+btc.last_utc_date)+
+  '<p class="sub">CME · ES S&amp;P 500 E-mini futures (March ESH5 → June ESM5) · one ES tick = 0.25 index points. BTC Feb-2025 front (BTCG5) · Bitcoin futures, February expiry.</p>'+
   lcKpis()+lcControls()+
   '<div class="grid">'+chart('24-hour liquidity clock · '+lcInfo(lc.metric).label,main.traces,{...main.layout},
-   '<p class="sub lc-note">Shaded bands: modal session label per 5-minute bin (ES front). Top bar: US cash '+clocks.meta.us_cash_band_ct.join('–')+' CT. Bins are Chicago local time, DST-aware. The 16:00–17:00 CT maintenance halt is masked. Statistics count only buckets with a trusted book (coverage ≥ 50%, Jeff D21 fix).</p>','wide lc-main')+
+   lcNotes(),'wide lc-main')+
   lcSmall('spread_bp')+lcSmall('depth5_bid')+lcSmall('rv_bp')+lcSmall('volume')+
-  lcSessionChart()+lcDaily()+
-  '<div class="notice lc-callout wide">'+lcThesis()+'</div>'+
+  lcSessionChart()+'<div class="notice lc-callout">'+lcThesis()+'</div>'+
+  '<p class="sub wide">Both daily charts exclude UTC dates with mean book coverage below 50%, including short Sunday fragments. Hover for date-level coverage and volume.</p>'+
+  lcDaily()+lcDistribution()+
   '</div>'
 }
 
@@ -497,7 +597,8 @@ function render(preserve=false){
  document.querySelectorAll('.js-plotly-plot').forEach(el=>window.Plotly?.purge?.(el))
  plots=[]
  nav.innerHTML=tabs.map((t,i)=>`<button data-tab="${i}" title="${t}" aria-pressed="${tab===i}" class="${tab===i?'selected':''}"><kbd>F${i+1}</kbd>${commands[i]}</button>`).join('')
- main.innerHTML=[matrix,ladderView,futuresView,optionsView,clocksView][tab]()
+ const expanded=main.querySelector?.('.guide')?.open
+ main.innerHTML=guide(expanded)+[matrix,ladderView,futuresView,optionsView,clocksView][tab]()
  plots.forEach(draw)
  if(preserve){
   scrollers().forEach((el,i)=>el.scrollLeft=offsets[i]??0)
