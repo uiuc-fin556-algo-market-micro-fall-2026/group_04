@@ -197,23 +197,25 @@ code{color:var(--text)}
  & td{font-size:14px;padding-block:9px;background:var(--panel)}
  & footer.wrap{font-style:italic}
 }
-@media(min-width:1331px) and (max-width:1550px){
+@media(min-width:1381px) and (max-width:1720px){
  .themes button{padding-inline:4px;gap:3px}
  .top{gap:6px}
  #session{margin-left:0;padding-left:6px}
  #feeds{gap:4px}
  #feeds span{padding-inline:4px;gap:4px}
 }
-@media(min-width:1331px) and (max-width:1420px){
+@media(min-width:1381px) and (max-width:1620px){
  .top{font-size:10px}
  .themes span{width:15px}
  .themes button{padding-inline:3px}
  #feeds span{padding-inline:2px;gap:3px}
 }
-@media(max-width:1330px){
+@media(max-width:1380px){
  .top{flex-wrap:wrap;padding:7px 0}
  #feeds{order:3;width:100%}
  #print{margin-left:auto}
+}
+@media(max-width:1330px){
  th,td{padding:6px}
  .overview{grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr)}
 }
@@ -318,3 +320,53 @@ code{color:var(--text)}
 .guide .grid{padding:0 14px 12px}
 .guide b{color:var(--text)}
 .outlook{border-left:4px solid var(--amber)}
+
+/* Yicheng Yang's Claude artifact */
+:root[data-theme="claude"]{
+ color-scheme:light;--bg:#D5DBE0;--panel:#FFF;--raised:#EEF1F3;--row:#FFF;
+ --border:#C9D0D6;--text:#0B0C0D;--steel:#4B545B;--dim:#5B636A;
+ --amber:#0B0C0D;--red:#E8251A;--green:#2F6B4F;--selected:#0B0C0D;--alert:#FFF;
+ --mono:Inter,"IBM Plex Sans",Arial,sans-serif;--radius:8px
+}
+[data-theme="claude"]{
+ & header{background:var(--text)}
+ & .top{color:white;--amber:white;--session:#D5DBE0;--border:#4B545B;--green:#B9DFC9;--red:#FFB3AE;--raised:#303438}
+ & .themes{--nav:#EEF1F3}
+ & .themes button[aria-pressed=true]{background:white;color:var(--text);box-shadow:none}
+ & nav{--nav:#D5DBE0;--amber:white;--raised:#303438}
+ & nav button.selected{color:white}
+ & nav kbd{background:#383E43;color:white}
+ & nav .selected kbd{background:white;color:var(--text)}
+ & h1{font-size:26px;letter-spacing:-.035em}
+ & h3{font-size:17px;padding-block:12px;letter-spacing:-.02em}
+ & :is(h1,h3,th,.top strong,.metrics b,.yy-stats strong,.theses strong){font-weight:700}
+ & :is(.metrics,.yy-stats,.card){border-radius:var(--radius);overflow:hidden}
+ & :is(.pills,.lc-inline,.yy-controls,h3) button{background:var(--raised);border:0;border-radius:6px}
+ & :is(.pills,.lc-inline,.yy-controls,h3) button:hover{background:var(--border)}
+ & :is(.pills,.lc-inline,.yy-controls,h3) button:is(.selected,[aria-pressed=true]){background:var(--selected);color:white}
+ & :is(.notice,.empty,.negative,.illiquid,.await){color:#A51C14}
+ & :is(.lc-callout,.yy-source){border-left:3px solid var(--red);color:var(--text)}
+ & .outlook{border:1px dashed var(--red);border-radius:var(--radius)}
+ & .outlook .card{border:0}
+ & .yy-source{border-radius:var(--radius)}
+ & .yy-split:has(.yy-ranking){grid-template-columns:minmax(0,1fr)}
+ & .yy-ranking + article{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));
+  background:#0B0C0D;--panel:#0B0C0D;--copy:#D5DBE0;--text:white;color:white;
+  border:0;border-radius:0;padding:12px
+}
+ & .yy-ranking + article :is(h3,p){grid-column:1/-1}
+ & .yy-ranking + article :is(h3,.yy-item){border:0}
+ & .yy-ranking + article h3{font-size:23px}
+}
+@media(min-width:1381px) and (max-width:1530px){
+ .themes button{padding-inline:2px;gap:2px}
+ .themes span{width:12px}
+ .top{gap:4px}
+ :root[data-theme="bloomberg"] .top{letter-spacing:-.04em}
+ :root[data-theme="bloomberg"] .themes button{font-size:10px}
+}
+@media(min-width:1381px) and (max-width:1420px){
+ :root[data-theme="bloomberg"] #feeds span{padding-inline:0;gap:2px}
+ :root[data-theme="bloomberg"] #print{padding-inline:4px}
+}

@@ -20,7 +20,10 @@ const THEMES={
   'Plus Jakarta Sans, Inter, sans-serif','#151C27','#151C27','#E6EDF5','#243042','#475569','#8B9BB0','#1B2432'),
  memo:palette(['#262626','#335C67','#4A6B5D','#7C1D35','#8C6239'],
   ['#262626','#7C1D35','#335C67','#4A6B5D','#8C6239','#B39B6E'],
-  'Source Sans 3, sans-serif','#FAF8F3','#FAF8F3','#22201E','#DDD6C7','#938B7C','#6B655C','#FFFFFF')
+  'Source Sans 3, sans-serif','#FAF8F3','#FAF8F3','#22201E','#DDD6C7','#938B7C','#6B655C','#FFFFFF'),
+ claude:palette(['#0B0C0D','#4A4F55','#2F6B4F','#E8251A','#5B7C99'],
+  ['#0B0C0D','#E8251A','#4A4F55','#5B7C99','#2F6B4F','#C08A2E'],
+  'Inter, sans-serif','#FFFFFF','#FFFFFF','#0B0C0D','#E3E7EA','#B8C1C8','#4B545B','#FFFFFF')
 }
 const validTheme=id=>Object.hasOwn(THEMES,id)
 function initialTheme(){
@@ -711,7 +714,9 @@ function yyLegend(items,note=''){
 function yyRankingChart(study,state,controls){
  const title='All 21 pairs, ranked', ranking=study.rankings[state.measure][state.hours]
  if(!ranking)return article(title,controls+`<p class="yy-missing">Midquote · US hours values were not captured from Yicheng's page</p>`,'yy-ranking')
- const assets={'Equity index':sky,Metals:amber,Energy:green,FX:rose,Crypto:violet}
+ const assets=theme===THEMES.claude
+  ? {'Equity index':amber,Metals:sky,Energy:'#646B71',FX:'#788188',Crypto:'#909AA2'}
+  : {'Equity index':sky,Metals:amber,Energy:green,FX:rose,Crypto:violet}
  const legend=yyLegend(Object.entries(assets),'<span>◆ Coarser small-contract tick</span><span>┄ Even split at 0.5</span>')
  const rows=ranking.map(({pair,value})=>{
   const {asset,tick}=study.pairs.find(p=>p.pair===pair)
@@ -719,22 +724,22 @@ function yyRankingChart(study,state,controls){
    detail:pair+' · '+asset+' · '+(tick==='coarse'?'Coarser tick':'Same tick')}
  })
  return yyBars(title,rows,controls+legend,'yy-ranking',{shapes:[
-  {type:'line',x0:.5,x1:.5,yref:'paper',y0:0,y1:1,layer:'below',line:{color:theme.font.color,dash:'dash',width:1}}
+  {type:'line',x0:.5,x1:.5,yref:'paper',y0:0,y1:1,layer:'below',line:{color:theme===THEMES.claude?rose:theme.font.color,dash:'dash',width:1}}
  ]})
 }
 function yySimulationChart(study){
- const {bars,truth}=study.simulation
+ const {bars,truth}=study.simulation, reference=theme===THEMES.claude?rose:amber
  return chart('Tick size simulation · midquote information share',[{
   name:'Simulated share',type:'bar',x:bars.map(r=>r.multiplier+'×'),y:bars.map(r=>r.value),
   text:bars.map(r=>fmt(r.value,2)),textposition:'outside',textfont:{color:theme.font.color},
-  hovertemplate:'%{x} tick · %{text}<extra></extra>',marker:{color:sky}
+  hovertemplate:'%{x} tick · %{text}<extra></extra>',marker:{color:theme===THEMES.claude?amber:sky}
  }],{
   margin:{l:40,r:18,t:12,b:30},bargap:.42,
   xaxis:{...axis(),type:'category',fixedrange:true,showgrid:false},
   yaxis:{...axis(),range:[0,.6],fixedrange:true},
-  shapes:[{type:'line',xref:'paper',x0:0,x1:1,y0:truth,y1:truth,layer:'below',line:{color:amber,dash:'dash',width:1}}],
+  shapes:[{type:'line',xref:'paper',x0:0,x1:1,y0:truth,y1:truth,layer:'below',line:{color:reference,dash:'dash',width:1}}],
   annotations:[{xref:'paper',x:1,xanchor:'right',y:truth,yanchor:'bottom',showarrow:false,
-   text:'Truth '+fmt(truth,2),font:{color:amber}}]
+   text:'Truth '+fmt(truth,2),font:{color:reference}}]
  },'<p>Both contracts are equally informed. Only the small contract’s tick changes, from the same size to five times as large.</p>','yy-sim')
 }
 function yyFineChart(study,state,controls){
