@@ -18,8 +18,8 @@ China–CME commodity pairs over **February–April 2025**:
 | soybeans | A.DCE (DCE) | ZS |
 | soymeal | M.DCE (DCE) | ZM |
 
-Four views (tabs): **Executive Signal Matrix**, **01 CME Contract-Size Ladder**, **02 Cross-Market Futures**,
-**03 Options & Volatility**.
+Five views (tabs): **Executive Signal Matrix**, **01 CME Contract-Size Ladder**, **02 Cross-Market Futures**,
+**03 Options & Volatility**, **04 Intraday Liquidity Clocks** (ES vs BTC, from Jiafeng (Jeff) Li's 5-minute buckets).
 
 A live **5-theme switcher** sits in the header: **Desk** (default, id `bloomberg`), **Editorial**, **Swiss**,
 **Koyfin**, **Memo**. Open a theme directly with the query parameter, e.g.
@@ -151,6 +151,34 @@ cp /student_work/$NETID/cme_futopt/out/cme_futures.json /student_work/$NETID/cme
 Note: `/student_work` on the VM is not guaranteed to persist across reboots (see `docs/decisions.md` D14). If `/student_work/ziw5/china_raw/` is missing after a reboot, ask Winston to restore it, or regenerate the five caches with `TUSHARE_TOKEN=... python -m pipeline.fetch_china` (set in your shell environment only, never written to a file). Without `data/raw/*.parquet` the merge stops with a missing-file error; Option A still works because the merged `portal/data/` is committed.
 
 The ladder file (`data/vm_dropin/cme_ladder.json`, Module 01) is not produced by `vm_extractors/`; keep the committed copy.
+
+### B3b. Rebuild the 04 Liquidity Clocks summary (VM, optional)
+
+`portal/data/liquidity_clocks.json` (~408 KB) is committed, so Option A already shows the tab. To rebuild it on the
+UIUC lab VM from Jiafeng (Jeff) Li's bucket outputs (read-only inputs):
+
+| Input under `/student_work/jiafeng4/buckets/` | Content |
+|---|---|
+| `ES_20250203_20250430.parquet` | ES 5-minute buckets, symbols `ES_front`, `ESH5`, `ESM5` (front rolls ESH5 -> ESM5 on UTC date 2025-03-17) |
+| `one/S42078358.parquet` | BTC February 2025 front contract (SecurityID 42078358); use rows with symbol `S42078358_front` (the `S42078358` rows are the same buckets stored twice) |
+| `session_means_ES.csv`, `session_means_BTC_Feb.csv` | Jeff's session means (asia, europe, europe+us, us), copied verbatim into the JSON |
+
+```bash
+cd /student_work/$NETID/fin556-team-project/research-portal
+mkdir -p /student_work/$NETID/liqclock
+# needs pandas + pyarrow (pip install pandas pyarrow into your venv if missing)
+nice -n 10 /student_work/$NETID/venv/bin/python vm_extractors/extract_liquidity_clocks.py \
+    --buckets /student_work/jiafeng4/buckets --out /student_work/$NETID/liqclock/liquidity_clocks.json
+cp /student_work/$NETID/liqclock/liquidity_clocks.json portal/data/liquidity_clocks.json
+```
+
+The script bins each bucket by the Chicago local time of `bucket_start_utc` (America/Chicago, DST-aware across the
+2025-03-09 US spring-forward) into 288 five-minute bins and writes, per series and bin, the modal `session_name`,
+bucket/day counts, mean coverage, and mean/median/P25/P75 of the eight metrics (`spread_bp`, `spread_ticks`,
+`depth1_bid`, `depth5_bid`, `depth5_ask`, `imbalance5`, `rv_bp`, `volume`). It also stores the session-means tables,
+a per-UTC-date summary, and checks that Jeff's session means are reproduced from the buckets (printed as
+`session_means_check_max_abs_diff`). Only this aggregated JSON may leave the VM; never copy the Parquet/CSV inputs
+off the VM or into git. If `/student_work/jiafeng4/buckets/` is not readable for your account, ask Jeff for access.
 
 ### B4. Test and serve
 

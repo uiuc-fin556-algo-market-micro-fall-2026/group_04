@@ -257,3 +257,17 @@ code{color:var(--text)}
  .grid{grid-template-columns:1fr 1fr}
  .plot svg.main-svg{max-width:100%}
 }
+
+/* 04 Intraday Liquidity Clocks */
+.lc-controls{display:grid;gap:8px;margin-bottom:12px}
+.lc-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px}
+.lc-group{display:flex;align-items:stretch;border:1px solid var(--border);background:var(--panel);border-radius:var(--radius,2px);min-width:0}
+.lc-group>small{display:flex;align-items:center;padding:0 10px;border-right:1px solid var(--border);color:var(--steel);white-space:nowrap}
+.lc-pills{flex:1;margin:0;border:0;background:none}
+.lc-pills button{flex:1 0 auto;padding-inline:12px}
+.lc-main .plot{height:440px}
+.lc-note{padding:8px 12px}
+.lc-inline{display:flex;align-items:center;gap:0;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.lc-inline button{font:600 11px var(--mono);color:var(--nav);padding:0 10px;height:30px;border-right:1px solid var(--border)}
+.lc-inline span{padding:0 10px}
+@media(max-width:950px){.lc-row{grid-template-columns:1fr}}
