@@ -21,8 +21,8 @@ const THEMES={
  memo:palette(['#262626','#335C67','#4A6B5D','#7C1D35','#8C6239'],
   ['#262626','#7C1D35','#335C67','#4A6B5D','#8C6239','#B39B6E'],
   'Source Sans 3, sans-serif','#FAF8F3','#FAF8F3','#22201E','#DDD6C7','#938B7C','#6B655C','#FFFFFF'),
- claude:palette(['#0B0C0D','#4A4F55','#2F6B4F','#E8251A','#5B7C99'],
-  ['#0B0C0D','#E8251A','#4A4F55','#5B7C99','#2F6B4F','#C08A2E'],
+ claude:palette(['#D97706','#1D4ED8','#059669','#DC2626','#7C3AED'],
+  ['#1D4ED8','#D97706','#059669','#7C3AED','#E11D48','#0891B2'],
   'Inter, sans-serif','#FFFFFF','#FFFFFF','#0B0C0D','#E3E7EA','#B8C1C8','#4B545B','#FFFFFF')
 }
 const validTheme=id=>Object.hasOwn(THEMES,id)
@@ -715,7 +715,7 @@ function yyRankingChart(study,state,controls){
  const title='All 21 pairs, ranked', ranking=study.rankings[state.measure][state.hours]
  if(!ranking)return article(title,controls+`<p class="yy-missing">Midquote · US hours values were not captured from Yicheng's page</p>`,'yy-ranking')
  const assets=theme===THEMES.claude
-  ? {'Equity index':amber,Metals:sky,Energy:'#646B71',FX:'#788188',Crypto:'#909AA2'}
+  ? {'Equity index':'#1D4ED8',Metals:'#D97706',Energy:'#059669',FX:'#7C3AED',Crypto:'#E11D48'}
   : {'Equity index':sky,Metals:amber,Energy:green,FX:rose,Crypto:violet}
  const legend=yyLegend(Object.entries(assets),'<span>◆ Coarser small-contract tick</span><span>┄ Even split at 0.5</span>')
  const rows=ranking.map(({pair,value})=>{
