@@ -272,6 +272,10 @@ const lcInfo=m=>clocks.meta.metrics[m]
 const lcSeries=k=>clocks.clocks[k]
 const lcVals=(k,m,stat)=>m==='coverage'?lcSeries(k).coverage:lcSeries(k)[m][stat]
 const lcSM=(sym,metric,session)=>[...clocks.session_means.ES,...clocks.session_means.BTC].find(r=>r.symbol===sym&&r.metric===metric&&r.session===session)
+// Jeff's D21 session table (2026-12-19): Asia, Europe, and US = the whole New York session 09:30-16:00 (not the afternoon-only `us` label)
+const lcHasST=()=>!!(clocks.session_table&&clocks.session_table.ES&&clocks.session_table.BTC)
+const lcST=(sym,metric,session)=>lcHasST()?[...clocks.session_table.ES,...clocks.session_table.BTC].find(r=>r.symbol===sym&&r.metric===metric&&r.session===session):undefined
+const lcSess=(sym,metric,session)=>lcST(sym,metric,session)??lcSM(sym,metric,session)
 const lcNum=(n,m)=>finite(n)?fmt(n,m==='imbalance5'?4:m==='coverage'?3:Math.abs(n)>=100?1:Math.abs(n)>=10?2:3):'—'
 const lcX=()=>lcSeries('ES_front').hour_ct
 // Globex maintenance halt 16:00-17:00 CT (Mon-Thu): bins 16:00..16:55 are masked on the clock charts
@@ -355,7 +359,7 @@ function lcControls(){
   '</div></div>'
 }
 function lcKpis(){
- const g=(sym,m,s)=>lcSM(sym,m,s)?.mean
+ const g=(sym,m,s)=>lcSess(sym,m,s)?.mean
  const es=clocks.meta.series.ES_front, btc=clocks.meta.series.BTC_Feb
  const esRatio=g('ES_front','depth5_bid','us')/g('ES_front','depth5_bid','asia')
  const btcRatio=g('S42078358_front','depth5_bid','us')/g('S42078358_front','depth5_bid','asia')
@@ -373,7 +377,7 @@ function lcKpis(){
 }
 function lcThesis(){
  if(!clocks)return 'Liquidity-clock summary not loaded (portal/data/liquidity_clocks.json).'
- const g=(sym,m,s)=>lcSM(sym,m,s)?.mean
+ const g=(sym,m,s)=>lcSess(sym,m,s)?.mean
  return 'ES front 5-level bid depth rises from '+fmt(g('ES_front','depth5_bid','asia'),0)+' contracts in Asia to '+fmt(g('ES_front','depth5_bid','us'),0)+' in US hours, while BTC stays near '+fmt(g('S42078358_front','depth5_bid','us'),0)+'–'+fmt(g('S42078358_front','depth5_bid','asia'),0)+'. Check the session clock before timing execution.'
 }
 function lcSmall(m){
@@ -387,15 +391,16 @@ function lcSmall(m){
 }
 function lcSessionChart(){
  const m=lc.metric!=='coverage'?lc.metric:'depth5_bid'
- const val=(sym,s)=>lcSM(sym,m,s)?.[lc.stat]
+ const order=lcHasST()?['asia','europe','us']:LC_ORDER
+ const val=(sym,s)=>lcHasST()?lcST(sym,m,s)?.[lc.stat]:lcSM(sym,m,s)?.[lc.stat]
  const norm=lc.norm==='index'
  const get=(sym,s)=>norm?100*val(sym,s)/val(sym,'asia'):val(sym,s)
- const labels=LC_ORDER.map(s=>LC_SESS[s])
- const mk=(sym,name,color)=>({name,x:labels,y:LC_ORDER.map(s=>get(sym,s)),type:'bar',marker:{color},
-  customdata:LC_ORDER.map(s=>lcNum(val(sym,s),m)),hovertemplate:'%{x}<br>'+name+': %{customdata}<extra></extra>'})
+ const labels=order.map(s=>LC_SESS[s])
+ const mk=(sym,name,color)=>({name,x:labels,y:order.map(s=>get(sym,s)),type:'bar',marker:{color},
+  customdata:order.map(s=>lcNum(val(sym,s),m)),hovertemplate:'%{x}<br>'+name+': %{customdata}<extra></extra>'})
  const layout={barmode:'group',yaxis:{...axis(),title:{text:norm?'Index, Asia = 100':lcInfo(m).unit,font:{size:10}}},xaxis:{...axis()}}
  return chart('Session '+lc.stat+'s · '+lcInfo(m).label+(norm?' · indexed to Asia':''),[mk('ES_front','ES front',amber),mk('S42078358_front','BTC Feb',sky)],layout,
-  '<div class="lc-inline"><button data-lc-norm="index" aria-pressed="'+norm+'">Index (Asia = 100)</button><button data-lc-norm="level" aria-pressed="'+(!norm)+'">Levels</button><span class="sub">Follows the metric and statistic selected above.</span></div>')
+  '<div class="lc-inline"><button data-lc-norm="index" aria-pressed="'+norm+'">Index (Asia = 100)</button><button data-lc-norm="level" aria-pressed="'+(!norm)+'">Levels</button><span class="sub">Follows the metric and statistic selected above.'+(lcHasST()?' Sessions follow Jeff\'s D21 table: US = whole New York session 09:30–16:00 ET; trusted buckets only (coverage ≥ 50%).':'')+'</span></div>')
 }
 function lcDaily(){
  const rows=clocks.daily
@@ -417,7 +422,7 @@ function clocksView(){
  return heading('Intraday Liquidity Clocks · ES vs BTC','Module 04 · Jeff Li\'s 5-minute MDP 3.0 buckets · ES '+es.first_utc_date+' → '+es.last_utc_date+' · BTC '+btc.first_utc_date+' → '+btc.last_utc_date)+
   lcKpis()+lcControls()+
   '<div class="grid">'+chart('24-hour liquidity clock · '+lcInfo(lc.metric).label,main.traces,{...main.layout},
-   '<p class="sub lc-note">Shaded bands: modal session label per 5-minute bin (ES front). Top bar: US cash '+clocks.meta.us_cash_band_ct.join('–')+' CT. Bins are Chicago local time, DST-aware. The 16:00–17:00 CT maintenance halt is masked.</p>','wide lc-main')+
+   '<p class="sub lc-note">Shaded bands: modal session label per 5-minute bin (ES front). Top bar: US cash '+clocks.meta.us_cash_band_ct.join('–')+' CT. Bins are Chicago local time, DST-aware. The 16:00–17:00 CT maintenance halt is masked. Statistics count only buckets with a trusted book (coverage ≥ 50%, Jeff D21 fix).</p>','wide lc-main')+
   lcSmall('spread_bp')+lcSmall('depth5_bid')+lcSmall('rv_bp')+lcSmall('volume')+
   lcSessionChart()+lcDaily()+
   '<div class="notice lc-callout wide">'+lcThesis()+'</div>'+

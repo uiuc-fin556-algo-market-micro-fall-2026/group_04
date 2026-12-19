@@ -162,6 +162,7 @@ UIUC lab VM from Jiafeng (Jeff) Li's bucket outputs (read-only inputs):
 | `ES_20250203_20250430.parquet` | ES 5-minute buckets, symbols `ES_front`, `ESH5`, `ESM5` (front rolls ESH5 -> ESM5 on UTC date 2025-03-17) |
 | `one/S42078358.parquet` | BTC February 2025 front contract (SecurityID 42078358); use rows with symbol `S42078358_front` (the `S42078358` rows are the same buckets stored twice) |
 | `session_means_ES.csv`, `session_means_BTC_Feb.csv` | Jeff's session means (asia, europe, europe+us, us), copied verbatim into the JSON |
+| `session_table_ES.csv`, `session_table_BTC_Feb.csv` | Jeff's D21 session tables (asia, europe, us = whole New York session 09:30-16:00), copied verbatim into the JSON when present |
 
 ```bash
 cd /student_work/$NETID/fin556-team-project/research-portal
@@ -174,7 +175,7 @@ cp /student_work/$NETID/liqclock/liquidity_clocks.json portal/data/liquidity_clo
 
 The script bins each bucket by the Chicago local time of `bucket_start_utc` (America/Chicago, DST-aware across the
 2025-03-09 US spring-forward) into 288 five-minute bins and writes, per series and bin, the modal `session_name`,
-bucket/day counts, mean coverage, and mean/median/P25/P75 of the eight metrics (`spread_bp`, `spread_ticks`,
+bucket/day counts, mean coverage, and mean/median/P25/P75 of the eight metrics over buckets with a trusted book only (coverage >= 0.5, Jeff's D21 fix of 2026-12-19; volume stays 0 in untrusted buckets, so counting them biased the volume clock low) (`spread_bp`, `spread_ticks`,
 `depth1_bid`, `depth5_bid`, `depth5_ask`, `imbalance5`, `rv_bp`, `volume`). It also stores the session-means tables,
 a per-UTC-date summary, and checks that Jeff's session means are reproduced from the buckets (printed as
 `session_means_check_max_abs_diff`). Only this aggregated JSON may leave the VM; never copy the Parquet/CSV inputs

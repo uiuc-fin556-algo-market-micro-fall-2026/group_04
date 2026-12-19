@@ -15,9 +15,16 @@ Conventions follow Jeff's ``src/analysis/liquidity_clock.py`` (branch fix/liquid
     so the 2025-03-09 US spring-forward is handled), 5-minute bins 00:00..23:55 (288 bins);
   * session labels are the exact per-bucket ``session_name`` column (Tokyo 09:00-15:00,
     London 08:00-16:30, New York 09:30-16:00 local cash hours; "off" otherwise);
-  * buckets with coverage < 0.5 already carry NaN metrics, so means/medians/quantiles use the
-    non-NaN buckets only; coverage itself is averaged over all buckets in the bin;
-  * session means exclude ``session_name == "off"`` and are copied verbatim from Jeff's CSVs.
+  * only buckets with a trusted book (coverage >= 0.5, Jeff's D21 fix of 2026-12-19, commit
+    2689049) enter the per-bin and per-day statistics. metrics.py already blanks the book
+    metrics in the other buckets, but volume is a plain sum that stays 0 there (e.g. the shut
+    Sunday afternoons), so the volume clock would otherwise be biased low;
+  * coverage itself is averaged over all buckets in the bin;
+  * session means exclude ``session_name == "off"``, count trusted buckets only (D21) and are
+    copied verbatim from Jeff's regenerated CSVs;
+  * Jeff's D21 session table (Asia / Europe / whole New York session 09:30-16:00 via
+    ``in_us_cash``) is copied verbatim from ``session_table_*.csv`` when present and checked
+    against the buckets.
 
 Series:
   ES_front, ESH5, ESM5   from ES_20250203_20250430.parquet (ES_front = ESH5 until the 2025-03-17
@@ -36,6 +43,7 @@ import numpy as np
 import pandas as pd
 
 CHICAGO = "America/Chicago"
+MIN_COVERAGE = 0.5  # D21: a bucket counts only if its book was trusted for at least half of its time
 METRICS = ["spread_bp", "spread_ticks", "depth1_bid", "depth5_bid", "depth5_ask", "imbalance5", "rv_bp", "volume"]
 METRIC_INFO = {
     "spread_bp": {"label": "Spread (bp)", "unit": "bp of mid", "description": "Time-weighted (ask1 - bid1) / mid x 1e4", "log": True, "decimals": 4},
@@ -64,6 +72,13 @@ SERIES = [
     ("BTC_Feb", "one/S42078358.parquet", "S42078358_front", "BTC Feb-2025 front (SecurityID 42078358)"),
 ]
 SESSION_CSVS = {"ES": "session_means_ES.csv", "BTC": "session_means_BTC_Feb.csv"}
+SESSION_TABLE_CSVS = {"ES": "session_table_ES.csv", "BTC": "session_table_BTC_Feb.csv"}
+
+
+def trusted(df: pd.DataFrame) -> pd.Series:
+    if "coverage" not in df:
+        return pd.Series(True, index=df.index)
+    return df["coverage"] >= MIN_COVERAGE
 
 
 def r(x, nd):
@@ -121,8 +136,9 @@ def clock(df: pd.DataFrame) -> dict:
         out["coverage"].append(r(x["coverage"].mean(), 4))
         out["in_us_cash_share"].append(r(x["in_us_cash"].mean(), 4))
         out["halt_share"].append(r(x["maintenance_halt"].mean(), 4))
+        xt = x[trusted(x)]
         for m in METRICS:
-            v = x[m].dropna()
+            v = xt[m].dropna()
             nd = METRIC_INFO[m]["decimals"]
             out[m]["n"].append(int(len(v)))
             for s, val in (("mean", v.mean()), ("median", v.median()), ("p25", v.quantile(0.25)), ("p75", v.quantile(0.75))):
@@ -141,8 +157,11 @@ def daily(df: pd.DataFrame, key: str) -> list:
             "coverage_mean": r(x["coverage"].mean(), 4),
             "volume_total": r(x["volume"].sum(), 0),
         }
+        xt = x[trusted(x)]
+        row["buckets_trusted"] = int(len(xt))
+        row["volume_trusted_mean"] = r(xt["volume"].mean(), 1) if len(xt) else None
         for m in ("spread_bp", "depth5_bid", "rv_bp"):
-            v = x[m].dropna()
+            v = xt[m].dropna()
             row[m + "_median"] = r(v.median(), 4) if len(v) else None
             row[m + "_mean"] = r(v.mean(), 4) if len(v) else None
         rows.append(row)
@@ -183,7 +202,8 @@ def read_session_csv(path: str) -> list:
 def verify_session_means(df: pd.DataFrame, rows: list, symbol: str) -> float:
     """Recompute Jeff's session means from the buckets and return the max abs difference."""
     worst = 0.0
-    d = df[df["session_name"] != "off"]
+    d = df[trusted(df)]
+    d = d[d["session_name"] != "off"]
     for rec in rows:
         if rec["symbol"] != symbol:
             continue
@@ -191,6 +211,32 @@ def verify_session_means(df: pd.DataFrame, rows: list, symbol: str) -> float:
         if len(v) != rec["count"]:
             raise SystemExit(f"session count mismatch {symbol} {rec['metric']} {rec['session']}: {len(v)} vs {rec['count']}")
         worst = max(worst, abs(float(v.mean()) - rec["mean"]), abs(float(v.median()) - rec["median"]))
+    return worst
+
+
+def read_session_table(path: str) -> list:
+    s = pd.read_csv(path)
+    return [{
+        "symbol": rec["symbol"], "session": rec["session"], "metric": rec["metric"], "count": int(rec["count"]),
+        "mean": None if pd.isna(rec["mean"]) else float(rec["mean"]),
+        "median": None if pd.isna(rec["median"]) else float(rec["median"]),
+    } for rec in s.to_dict("records")]
+
+
+def verify_session_table(df: pd.DataFrame, rows: list, symbol: str) -> float:
+    # Recompute Jeff's D21 session table (US = whole New York session) and return the max abs difference.
+    worst = 0.0
+    d = df[trusted(df)]
+    us = d["in_us_cash"].astype(bool)
+    for rec in rows:
+        if rec["symbol"] != symbol:
+            continue
+        m = d["session_name"] == rec["session"] if rec["session"] in ("asia", "europe") else us
+        v = d.loc[m, rec["metric"]].dropna()
+        if len(v) != rec["count"]:
+            raise SystemExit(f"session table count mismatch {symbol} {rec['metric']} {rec['session']}: {len(v)} vs {rec['count']}")
+        if len(v) and rec["mean"] is not None:
+            worst = max(worst, abs(float(v.mean()) - rec["mean"]), abs(float(v.median()) - rec["median"]))
     return worst
 
 
@@ -208,6 +254,16 @@ def main(argv=None) -> int:
         daily_rows.extend(daily(df, key))
 
     session_means = {grp: read_session_csv(os.path.join(a.buckets, csv)) for grp, csv in SESSION_CSVS.items()}
+    session_table = {}
+    for grp, csv in SESSION_TABLE_CSVS.items():
+        p = os.path.join(a.buckets, csv)
+        if os.path.exists(p):
+            session_table[grp] = read_session_table(p)
+    table_checks = {}
+    for key, file, symbol, _ in SERIES:
+        grp = "BTC" if key == "BTC_Feb" else "ES"
+        if grp in session_table:
+            table_checks[key] = verify_session_table(cache[(file, symbol)], session_table[grp], symbol)
     for key, file, symbol, _ in SERIES:
         rows = session_means["BTC" if key == "BTC_Feb" else "ES"]
         checks[key] = verify_session_means(cache[(file, symbol)], rows, symbol)
@@ -232,7 +288,14 @@ def main(argv=None) -> int:
             "title": "Intraday liquidity clocks: CME E-mini S&P 500 (ES) vs CME Bitcoin futures (BTC)",
             "source": "Jiafeng (Jeff) Li's MDP 3.0 bucket pipeline; 5-minute buckets aggregated on the UIUC lab VM",
             "source_dir": "/student_work/jiafeng4/buckets/",
-            "source_files": ["ES_20250203_20250430.parquet", "one/S42078358.parquet", "session_means_ES.csv", "session_means_BTC_Feb.csv"],
+            "source_files": ["ES_20250203_20250430.parquet", "one/S42078358.parquet", "session_means_ES.csv", "session_means_BTC_Feb.csv"]
+                              + [c for g, c in SESSION_TABLE_CSVS.items() if g in session_table],
+            "trusted_book_rule": "D21 (Jeff, 2026-12-19): per-bin clock statistics, per-day statistics and session means count only buckets with coverage >= 0.5; coverage is averaged over all buckets",
+            "session_table_definitions": {
+                "asia": "Tokyo 09:00-15:00",
+                "europe": "London from 08:00 local until New York opens",
+                "us": "whole New York session 09:30-16:00 (in_us_cash), morning overlap included",
+            },
             "timezone": CHICAGO,
             "bin_minutes": 5,
             "bins": 288,
@@ -244,14 +307,16 @@ def main(argv=None) -> int:
             "dst_note": "Bins use America/Chicago local time, so they are DST-aware across the 2025-03-09 US spring-forward. "
                         "London/Tokyo cash hours move by one hour on the Chicago clock between the US and UK/EU DST switches; "
                         "the per-bucket session_name column is exact and each bin's session is its modal label.",
-            "nan_note": "Buckets with coverage < 0.5 carry NaN metrics in Jeff's pipeline; statistics use non-NaN buckets only. "
+            "nan_note": "Buckets with coverage < 0.5 carry NaN book metrics in Jeff's pipeline, but their volume stays 0; statistics use trusted buckets (coverage >= 0.5) only (D21). "
                         "The date column is the UTC calendar date, so weekend/holiday fragments appear as low-coverage dates.",
             "metrics": METRIC_INFO,
             "series": meta_series,
             "session_means_check_max_abs_diff": {k: (v if isinstance(v, bool) else float(f"{v:.3g}")) for k, v in checks.items()},
+            "session_table_check_max_abs_diff": {k: float(f"{v:.3g}") for k, v in table_checks.items()},
         },
         "clocks": clocks,
         "session_means": session_means,
+        "session_table": session_table,
         "daily": daily_rows,
     }
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
@@ -261,6 +326,7 @@ def main(argv=None) -> int:
     for k, v in meta_series.items():
         print(k, {kk: v[kk] for kk in ("first_utc_date", "last_utc_date", "utc_dates", "dates_mean_coverage_above_half", "buckets", "contracts_by_utc_date")})
     print("checks", checks)
+    print("table checks", table_checks)
     print("bands", [(b["session"], b["start_ct"], b["end_ct"]) for b in bands], "cash", out["meta"]["us_cash_band_ct"])
     return 0
 
