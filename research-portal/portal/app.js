@@ -300,6 +300,51 @@ function dailyChart(title,data,layout={},...args){
  const traces=data.map(t=>t.type==='scatter'?{...t,connectgaps:false}:t)
  return chart(title,traces,{...layout,xaxis:{...axis(),type:'date'}},...args)
 }
+const cmeInfo = `<button type="button" class="cme-info" aria-label="Why are some CME dates missing?" aria-describedby="cme-dates" aria-expanded="false">ⓘ</button>`
+const cmeDates = `<div id="cme-dates" popover="manual" role="tooltip">
+ <strong>Why some CME dates are missing</strong>
+ <ul>
+  <li><b>Apr 4 (Fri):</b> China closed (Qingming Festival); CME VM capture ended early at 10:00 UTC (settlement/activity recovered from Sunday rebroadcasts; closing last trade unavailable).</li>
+  <li><b>Apr 5–6 (Sat–Sun):</b> Weekend.</li>
+  <li><b>Apr 7 (Mon):</b> Excluded from daily CME futures/options because the VM archive lacks Apr 8 next-day volume/OI reports.</li>
+  <li><b>Apr 8–9 (Tue–Wed):</b> No /db_pcaps/ captures on the VM.</li>
+  <li><b>Feb 17 &amp; Apr 18:</b> US holidays / no distinct qualifying CME settlement.</li>
+  <li><b>Apr 30:</b> Excluded (no next-day volume/OI report in the Feb–Apr archive).</li>
+ </ul>
+</div>`
+
+function positionCmeDates(){
+ const tip=main.querySelector?.('#cme-dates:popover-open')
+ if(!tip)return
+ const rect=main.querySelector('.cme-info').getBoundingClientRect()
+ const {clientWidth:w,clientHeight:h}=document.documentElement
+ const above=rect.top-14,below=h-rect.bottom-14
+ const useAbove=above>below && tip.scrollHeight+2>below
+ tip.style.maxHeight=Math.min(h-16,useAbove?above:below)+'px'
+ const top=useAbove?rect.top-6-tip.offsetHeight:rect.bottom+6
+ tip.style.left=Math.max(8,Math.min(rect.left,w-tip.offsetWidth-8))+'px'
+ tip.style.top=Math.max(8,Math.min(top,h-tip.offsetHeight-8))+'px'
+}
+function bindCmeDates(){
+ const button=main.querySelector?.('.cme-info')
+ if(!button)return
+ const tip=main.querySelector('#cme-dates')
+ let timer
+ function show(){
+  clearTimeout(timer)
+  tip.showPopover()
+  positionCmeDates()
+ }
+ function leave(){
+  timer=setTimeout(()=>{
+   if(!button.matches(':hover,:focus')&&!tip.matches(':hover'))tip.hidePopover()
+  },150)
+ }
+ button.onmouseenter=button.onfocus=button.onclick=show
+ button.onmouseleave=button.onblur=tip.onmouseleave=leave
+ tip.onmouseenter=()=>clearTimeout(timer)
+ tip.ontoggle=()=>button.setAttribute('aria-expanded',String(tip.matches(':popover-open')))
+}
 function coverageNote(us,field){
  const missing=us.filter(r=>!finite(r[field])).map(r=>r.trade_date)
  return `<p>${us.length-missing.length} of ${us.length} China sessions have a US observation.${missing.length?' Gaps on '+missing.join(', ')+'.':''}</p>`
@@ -341,8 +386,8 @@ function futuresView(){
  const waiting=t=>article(t,`<div class="empty">${cross?'No overlapping sessions':'US futures unavailable'}${drop('futures')}</div>`)
  const bands=[-2,2].map(y=>({type:'line',xref:'paper',x0:0,x1:1,yref:'y2',y0:y,y1:y,line:{color:rose,dash:'dot',width:1}}))
  return heading('CME Group vs. China Futures',`Module 02 · Feb–Apr 2025 · ${f.dominant_contract} · ${f.trade_date}`)+pills(keys)+metrics(kpis)+'<div class="grid">'+
- dailyChart('Settlement price overlay',prices,{yaxis2:right()},
-  '<p>Prices and basis use exchange settlements. ECB USD/CNY is forward-filled across holidays. US prices are never filled.</p>'+(last?coverageNote(us,'cme_settle_usd'):''))+
+ dailyChart('<span>Settlement price overlay'+cmeInfo+'</span>',prices,{yaxis2:right()},
+  cmeDates+'<p>Prices and basis use exchange settlements. ECB USD/CNY is forward-filled across holidays. US prices are never filled.</p>'+(last?coverageNote(us,'cme_settle_usd'):''))+
  (last?dailyChart('China − CME Group basis & 20D Z-score',basis,
  {yaxis:{...axis(),ticksuffix:'%'},yaxis2:{...right(),autorangeoptions:{include:[-2,2]}},shapes:bands},'<p>Basis is the settlement difference as a percentage of the US price. Z uses the last 20 matched USD differences.'+(key==='copper'?' Z includes VAT. The ex-VAT line divides the China settlement by 1.13 first.':'')+'</p>'+soyNote()):waiting('Cross-market basis & 20D Z-score'))+
  dailyChart('Daily futures liquidity',[...liquidity(rows,false),series(rows,'rv_20d','RV20 (right)',amber,'lines','y2')],{yaxis2:right(percent())})+
@@ -375,8 +420,8 @@ function optionsView(){
  }))
  const counts=[series(rows,'active_strikes','Active strikes',sky),series(rows,'active_strike_pct','Active % (right)',amber,'lines','y2')]
  return heading('Cross-Market IV & Options Surface',`Module 03 · ${o.front_expiry} · ${o.trade_date}`)+pills(keys)+metrics(kpis)+
- '<div class="grid">'+dailyChart('ATM implied and realized volatility',vol,split(),
-  '<p>Lower panel shows China IV minus RV20 and US minus China IV. Black-76 uses annual risk-free rates of 2.0% for China and 4.25% for CME Group. China uses paired option and futures closes for traded options when both are available, otherwise paired settlements. US options use paired settlements.</p>'+(last?coverageNote(us,'cme_atm_iv'):'<p>US options unavailable.</p>'),'wide')+
+ '<div class="grid">'+dailyChart('<span>ATM implied and realized volatility'+cmeInfo+'</span>',vol,split(),
+  cmeDates+'<p>Lower panel shows China IV minus RV20 and US minus China IV. Black-76 uses annual risk-free rates of 2.0% for China and 4.25% for CME Group. China uses paired option and futures closes for traded options when both are available, otherwise paired settlements. US options use paired settlements.</p>'+(last?coverageNote(us,'cme_atm_iv'):'<p>US options unavailable.</p>'),'wide')+
  chart('Volatility smile · put to call',smiles,{xaxis:{...axis(),title:'Moneyness · K/F',tickvals:buckets.map(Number),tickformat:'.2f'},yaxis:percent()})+
  chart('Term structure · active expiries',terms,{xaxis:{...axis(),title:'Days to expiry'},yaxis:percent(),annotations},'<p class="sub">Hover for expiry month and contract volume.</p>')+
  article('Liquidity & Tradability',`<div class="notice">Tushare daily summaries do not include intraday bid-ask spreads. Illiquid wings and expiries may reflect stale prices or settlement marks. Confirm executable quotes before trading.</div>`,'wide')+
@@ -608,6 +653,7 @@ function render(preserve=false){
  nav.innerHTML=tabs.map((t,i)=>`<button data-tab="${i}" title="${t}" aria-pressed="${tab===i}" class="${tab===i?'selected':''}"><kbd>F${i+1}</kbd>${commands[i]}</button>`).join('')
  const expanded=main.querySelector?.('.guide')?.open
  main.innerHTML=guide(expanded)+[matrix,ladderView,futuresView,optionsView,clocksView][tab]()
+ bindCmeDates()
  plots.forEach(draw)
  if(preserve){
   scrollers().forEach((el,i)=>el.scrollLeft=offsets[i]??0)
@@ -631,7 +677,10 @@ async function init(){
  ladder??=await load('cme_ladder.schema_example')
  statusBar()
  render()
+ window.addEventListener?.('resize',positionCmeDates)
+ window.addEventListener?.('scroll',positionCmeDates)
  window.addEventListener?.('keydown',e=>{
+  if(e.key==='Escape')main.querySelector?.('#cme-dates:popover-open')?.hidePopover()
   if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!/^F[1-5]$/.test(e.key))return
   e.preventDefault()
   tab=Number(e.key.slice(1))-1

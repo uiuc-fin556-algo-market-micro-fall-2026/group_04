@@ -377,3 +377,18 @@ code{color:var(--text)}
  :root[data-theme="bloomberg"] #feeds span{padding-inline:0;gap:2px}
  :root[data-theme="bloomberg"] #print{padding-inline:4px}
 }
+
+h3 button.cme-info{
+ flex:none;justify-content:center;width:18px;height:18px;margin-left:6px;padding:0;border:0;
+ font:17px/1 sans-serif;color:inherit
+}
+h3 button.cme-info:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+#cme-dates{
+ position:fixed;inset:auto;margin:0;width:min(400px,100% - 16px);max-height:calc(100% - 16px);overflow:auto;
+ padding:14px 16px;background:var(--raised);color:var(--text);border:1px solid var(--border);
+ border-radius:var(--radius,6px);box-shadow:0 6px 24px #0003;
+ font:14px/1.45 "IBM Plex Sans","Segoe UI",Arial,sans-serif;text-transform:none;letter-spacing:normal
+}
+#cme-dates ul{margin:8px 0 0;padding-left:18px}
+#cme-dates li+li{margin-top:6px}
+@media print{h3 button.cme-info,#cme-dates{display:none}}
