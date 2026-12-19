@@ -274,7 +274,7 @@ code{color:var(--text)}
 .lc-inline span{padding:0 10px}
 @media(max-width:950px){.lc-row{grid-template-columns:1fr}}
 
-.lc-callout{border-left-color:var(--amber);color:var(--text);background:var(--panel);margin-top:12px;font:500 13px/1.45 var(--mono)}
+.lc-callout{align-self:start;border-left-color:var(--amber);color:var(--text);background:var(--panel);margin-top:12px;font:500 13px/1.45 var(--mono)}
 
 /* Contract-size ladder study */
 .yy,.yy-stack,.yy-split,.yy-stats{display:grid;gap:12px;min-width:0}
