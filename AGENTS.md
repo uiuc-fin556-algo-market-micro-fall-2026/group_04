@@ -2,7 +2,7 @@
 
 > FIN 556 Group 4 · Session-Level Liquidity Clocks · CME Globex MDP 3.0 data
 > Read this before touching anything. It has three parts the course requires — **red lines**, **map**,
-> **layers** — plus how an AI agent must behave in this repo. Last updated 2026-12-06 by Jeff (data lane).
+> **layers** — plus how an AI agent must behave in this repo. Last updated 2026-12-19 by Jeff (data lane).
 
 ## 1. Red lines (non-negotiable, from Prof. Lariviere 11/10 and 11/17)
 
@@ -98,6 +98,11 @@ Red line 1 is enforced by machinery, not memory: `.gitignore` blocks data files,
 data-like or > 5 MB files (run by the pre-commit hook and by CI), and CI runs the test-suite on every push and PR.
 Enable the hook once per clone: `git config core.hooksPath .githooks`. Key engineering decisions and their reasons are
 recorded in `docs/decisions.md`.
+
+**Course repository (2026-12-19):** the final submission goes to `github.com/uiuc-fin556-algo-market-micro-fall-2026/group_04`,
+which mirrors this repository - its `main` is pushed from `main` here. Only its maintainers (Jeff, Mohak) can push there:
+keep working here and ask one of them to mirror. The pipeline on `main` is the validated one of
+`fix/liquidity-clock-x-units`; the pipeline changes of `918589e` are not ported yet (D23).
 
 ## 3. Layers (each one is a command; each one has a check)
 
