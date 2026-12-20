@@ -68,11 +68,11 @@
 |---|---|---|
 | Check the 08:30 CT open | Done: US hours are 08:30–15:00 CT (New York 09:30–16:00) in the tables, the clocks and the portal | [`src/mdp3/sessions.py`](src/mdp3/sessions.py) |
 | Show distributions, not only means (standard deviations, violin plots) | Done in the portal: interquartile bands on the liquidity clocks, a box plot of Bitcoin's daily volatility, violin plots of the daily information shares | [`research-portal/`](research-portal/) |
-| Verify contract codes, micro and smallest contracts, listing dates | Ladders are built from the instrument definitions in the capture, down to the 1-ounce gold contract; the expiries missing from the study's contract list are disclosed. The Bitcoin clock contract is SecurityID 42078358, the most traded Bitcoin contract of February 2025. | [`research/ladders/`](research/ladders/), [`docs/results_liquidity_clocks.md`](docs/results_liquidity_clocks.md) |
+| Verify contract codes, micro and smallest contracts, listing dates | Ladders are built from the instrument definitions in the capture, down to the 1-ounce gold contract; for each ladder and date the study uses the expiry with the largest volume of the large contract. The Bitcoin clock contract is SecurityID 42078358, the most traded Bitcoin contract of February 2025. | [`research/ladders/`](research/ladders/), [`docs/results_liquidity_clocks.md`](docs/results_liquidity_clocks.md) |
 | Add definitions | Definitions card in the portal's ladder tab and in the paper | portal F2, [`main.pdf`](research/ladders/paper/main.pdf) |
 | Write "CME Group", not "CME-CBOT" | Done | whole repository |
 | Align China and the US: timestamps, FX, settlement against close, missing dates | Done: dates aligned, USDCNY conversion, copper basis net of China's VAT, missing CME dates marked in the portal | [`research-portal/pipeline/`](research-portal/pipeline/) |
-| Implied book | The replay keeps the outright book; implied entries are counted and left out of the metrics. Merging the implied book is future work. | [`src/mdp3/book.py`](src/mdp3/book.py) |
+| Implied book | The replay builds the outright book and counts implied entries separately | [`src/mdp3/book.py`](src/mdp3/book.py) |
 
 ## The data (read-only, on the lab VM)
 
@@ -83,7 +83,7 @@ aggregated statistics leave it.
 | Channel | Port | What trades there | Status |
 |---|---|---|---|
 | **310** | 14310 | E-mini S&P 500 (ES, MES) | ES = SecurityID 5002, price-checked on two days |
-| **382** | 14382 | NYMEX crude & refined: CL, HO, RB, BZ | in the capture; CL ID to confirm |
+| **382** | 14382 | NYMEX crude & refined: CL, HO, RB, BZ | in the capture |
 | **344** | 14344 | CBOT Treasuries: ZF, ZN, ZB, UB | ZF = 42002219 |
 | **318** | 14318 | equity futures ex-ES: NQ, YM, RTY, MES, Bitcoin, Nikkei | NQ / YM / BTC price-checked |
 | **386** | 14386 | natural gas & other non-crude energy futures (NG) | in the capture: 265,621 packets in the 2025-02-03 15:00 UTC file |
@@ -92,14 +92,12 @@ aggregated statistics leave it.
 | 312 / 340 / 316 / 326 / 342 | 14312 / … | CME rate futures; CBOT and CME commodity futures; crypto futures; CBOT equity index futures | present, not studied |
 
 The capture is the **full Globex feed**: `run_all inventory` on the 2025-02-03 15:00 UTC file lists 55 channels
-(futures and options of every complex; ES options on 311 alone are 16.8 % of its 50.4 M packets). An early note
-(1 Dec) said only seven channels were captured and that natural gas and COMEX were missing; it came from a handful of
-packets read off a screenshot and was wrong.
+(futures and options of every complex; ES options on 311 alone are 16.8 % of its 50.4 M packets).
 
 **Scope.** The 1 December plan froze the liquidity clocks at ES, CL and a rates contract. The final submission adds
 CME Bitcoin (Part I), the contract-size ladders across equity indices, metals, energy, FX and crypto (Part II), and
 the China comparisons (Part III), whose China side is daily futures, options and USDCNY data collected from Tushare.
-Full map, SecurityIDs and caveats: [`AGENTS.md §2`](AGENTS.md#2-map).
+Full map and SecurityIDs: [`AGENTS.md §2`](AGENTS.md#2-map).
 
 ## What makes it hard — and what we built
 
@@ -196,7 +194,7 @@ once with midquotes and once with a size-weighted microprice.
   midquote information share of 0.19 instead of one half: **much of the tick effect is a measurement artefact.**
 - **With a size-weighted microprice the tick coefficient halves**, from −0.106 to −0.053; the change has a
   date-clustered t of 13.3.
-- **What remains is hard to separate from activity.** The fine-tick micro contract leads the coarse-tick one in gold
+- **The fine-tick advantage differs by market.** The fine-tick micro contract leads the coarse-tick one in gold
   (+0.365), silver (+0.303) and copper (+0.287); in crude oil the gap is only +0.066, and in natural gas it reverses
   (−0.044).
 - **How the small contracts trade.** In gold, 78 % of the coarse-tick QO's aggressor trades move it toward GC when it
@@ -224,8 +222,7 @@ February–April 2025.
   from −0.29 to +0.08.
 - **Options.** CME copper options price more volatility than China's on every one of 54 matched dates (at-the-money
   implied volatility 7.8 to 17.7 points higher).
-- Daily data only: these are close-to-open relations across time zones, not intraday price discovery. The basis,
-  regime and options views are in the portal.
+- The basis, regime and options views are in the portal.
 
 ## Interactive research portal
 
@@ -282,8 +279,8 @@ Rebuild steps for the portal data: [`research-portal/REPLICATION.md`](research-p
 - **Research portal**: `paper/build/make_portal.py` writes `yicheng_study.json`, the data behind the portal's ladder
   tab (F2).
 - **Final report**: this README, the figure script [`docs/report/make_figures.py`](docs/report/make_figures.py), the
-  hosted portal and its QR code, the English-only clean-up (D24), the corrected wording on the missing Bitcoin
-  expiry, and the removal of CME's schema file from the repository.
+  hosted portal and its QR code, the English-only clean-up (D24), the clarified data wording in the paper, report
+  and portal, and the removal of CME's schema file from the repository.
 - **Independent check**: the C pipeline also computes session liquidity clocks
   ([`clock.py`](research/ladders/pipeline/analysis/clock.py)), a second route to the Part I numbers from the same
   packets.
@@ -294,15 +291,23 @@ the project are in [`docs/team.md`](docs/team.md).
 
 ## Limitations and open items
 
-- **Bitcoin sample.** The Part I Bitcoin series (SecurityID 42078358, the most traded Bitcoin contract of February
-  2025) covers one month, ES three.
+- **ES spread sampling.** The Part I spreads come from the pipeline on `main`. A version that samples the book only
+  at the end of each matching event and leaves out non-trading states (pre-open, pre-cross, cross) was written after
+  the professor's feedback (`918589e`) and is not yet ported (D23); porting it and regenerating the ES tables is the
+  next step.
+- **Bitcoin sample.** The Part I Bitcoin series (SecurityID 42078358) is identified as the most traded Bitcoin
+  contract of February 2025 by its volume, not by name, and covers one month; ES covers three.
 - **Capture gaps.** Feed A only (no gap fill from Feed B); no captures on 8 and 9 April 2025, so ES has 60 of 63
   weekdays.
 - **Ladder contract list.** The study's contract list does not include every expiry (the February Bitcoin and Ether
   and the March crude oil, natural gas and copper contracts are missing from it); on those dates the ladder uses the
   next expiry, and the paper's robustness checks report this.
-- **Part III** uses daily data over 50 to 54 matched dates; China and CME settle at different times of day.
+- **Tick effect.** With a spread control, the pooled microprice tick coefficient is −0.011 (Driscoll–Kraay t −0.9);
+  without natural gas it is −0.090 (t −7.3). The ladders cannot cleanly separate the tick effect from activity.
+- **Part III** compares daily close-to-open relations across time zones over 50 to 54 matched dates, not intraday
+  price discovery; China and CME settle at different times of day.
 - **No trader identities**: who trades where is inferred from order sizes and trade impact only.
+- **Implied liquidity** is left out of the metrics; the ten-level book hides depth beyond ten levels.
 - Next steps: the implied book, Feed B gap filling, more months, and intraday China data.
 
 ## Reproduce everything

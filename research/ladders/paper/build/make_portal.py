@@ -317,10 +317,6 @@ def main():
         "tickNotes": [
             f"With the size-weighted microprice, the tick coefficient halves, from {signed(m['BTickMidFE'])} to "
             f"{signed(m['BTickMicFE'])} (date-clustered t of {m['DTickMicMidT']}).",
-            f"Pooled with a spread control, the remaining microprice tick effect is {signed(m['BTickMicSp'])} "
-            f"(Driscoll–Kraay t {signed(m['BTickMicSpDK'])}); without natural gas it is "
-            f"{signed(m['LooTickSpMicNoNG'])} (t {signed(m['LooTickSpMicNoNGT'])}). These ladders cannot cleanly "
-            "separate the tick effect from activity.",
         ],
         "passCaptions": {
             "small": "Share of the small contract's midquote moves that pass through to the large contract within 1 ms.",
@@ -361,8 +357,7 @@ def main():
         "daily": {k: v for k, v in days.items()},
         "robustness": "The checks cover regular trading hours only, other lags and grids, dropping one underlying at "
                       "a time, front-month contracts only (from 3 March), and midquote vs microprice. The share result "
-                      "and the midquote–microprice gap are stable across them. The sign of the remaining tick effect "
-                      "is not.",
+                      "and the midquote–microprice gap are stable across them.",
         "method": [
             "For each ladder (large contract B, small contract S) and date, use the expiry with the largest B volume.",
             "Fit a bivariate VECM on a 1 ms grid of exchange timestamps. Report the midpoint of the Hasbrouck "
@@ -379,9 +374,6 @@ def main():
             "tracks gaps and validity at each price level independently of the team’s Python pipeline.",
             "Exchange timestamps align each pair on 1, 10, 100 and 1000 ms grids. Python scripts produce the tables "
             "and figures from the estimates.",
-            "The study’s contract list does not include every expiry: the February Bitcoin and Ether contracts and the "
-            "March crude oil, natural gas and copper contracts are missing from it. On those dates the ladder uses the "
-            "next expiry.",
         ],
         "enano": {
             "predictions": [
@@ -403,6 +395,13 @@ def main():
             "The microprice has its own noise, so the simulation brackets the tick bias rather than removing it.",
             "The tick effect is identified within only five underlyings, and in natural gas, where activity is "
             "matched, it points the other way.",
+            f"Pooled with a spread control, the remaining microprice tick effect is {signed(m['BTickMicSp'])} "
+            f"(Driscoll–Kraay t {signed(m['BTickMicSpDK'])}); without natural gas it is "
+            f"{signed(m['LooTickSpMicNoNG'])} (t {signed(m['LooTickSpMicNoNGT'])}), and its sign is not stable "
+            "across the robustness checks: these ladders cannot cleanly separate the tick effect from activity.",
+            "The study’s contract list does not include every expiry: the February Bitcoin and Ether contracts and the "
+            "March crude oil, natural gas and copper contracts are missing from it. On those dates the ladder uses the "
+            "next expiry.",
             "No trader identities; the ten-level book hides depth beyond ten levels, and implied liquidity is excluded.",
         ],
         "table": [{"pair": pair(d["id"]), "large": d["b_name"], "small": d["s_name"], "asset": ASSET_LABEL.get(d["asset"], d["asset"]),

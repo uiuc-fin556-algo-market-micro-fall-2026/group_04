@@ -866,8 +866,7 @@
   ]
  },
  "tickNotes": [
-  "With the size-weighted microprice, the tick coefficient halves, from −0.106 to −0.053 (date-clustered t of 13.3).",
-  "Pooled with a spread control, the remaining microprice tick effect is −0.011 (Driscoll–Kraay t −0.9); without natural gas it is −0.090 (t −7.3). These ladders cannot cleanly separate the tick effect from activity."
+  "With the size-weighted microprice, the tick coefficient halves, from −0.106 to −0.053 (date-clustered t of 13.3)."
  ],
  "passCaptions": {
   "small": "Share of the small contract's midquote moves that pass through to the large contract within 1 ms.",
@@ -2027,7 +2026,7 @@
    ]
   ]
  },
- "robustness": "The checks cover regular trading hours only, other lags and grids, dropping one underlying at a time, front-month contracts only (from 3 March), and midquote vs microprice. The share result and the midquote–microprice gap are stable across them. The sign of the remaining tick effect is not.",
+ "robustness": "The checks cover regular trading hours only, other lags and grids, dropping one underlying at a time, front-month contracts only (from 3 March), and midquote vs microprice. The share result and the midquote–microprice gap are stable across them.",
  "method": [
   "For each ladder (large contract B, small contract S) and date, use the expiry with the largest B volume.",
   "Fit a bivariate VECM on a 1 ms grid of exchange timestamps. Report the midpoint of the Hasbrouck information-share bounds, with Gonzalo–Granger component shares and Putniņš ILS.",
@@ -2037,8 +2036,7 @@
  ],
  "pipeline": [
   "Yicheng’s C decoder uses CME’s SBE schema and checks sequence numbers by channel. His book builder tracks gaps and validity at each price level independently of the team’s Python pipeline.",
-  "Exchange timestamps align each pair on 1, 10, 100 and 1000 ms grids. Python scripts produce the tables and figures from the estimates.",
-  "The study’s contract list does not include every expiry: the February Bitcoin and Ether contracts and the March crude oil, natural gas and copper contracts are missing from it. On those dates the ladder uses the next expiry."
+  "Exchange timestamps align each pair on 1, 10, 100 and 1000 ms grids. Python scripts produce the tables and figures from the estimates."
  ],
  "enano": {
   "predictions": [
@@ -2054,6 +2052,8 @@
   "Information shares are only partly identified when both contracts update almost at once, as in the S&P 500 pair (E-mini vs Micro midquote share 0.432).",
   "The microprice has its own noise, so the simulation brackets the tick bias rather than removing it.",
   "The tick effect is identified within only five underlyings, and in natural gas, where activity is matched, it points the other way.",
+  "Pooled with a spread control, the remaining microprice tick effect is −0.011 (Driscoll–Kraay t −0.9); without natural gas it is −0.090 (t −7.3), and its sign is not stable across the robustness checks: these ladders cannot cleanly separate the tick effect from activity.",
+  "The study’s contract list does not include every expiry: the February Bitcoin and Ether contracts and the March crude oil, natural gas and copper contracts are missing from it. On those dates the ladder uses the next expiry.",
   "No trader identities; the ten-level book hides depth beyond ten levels, and implied liquidity is excluded."
  ],
  "table": [
