@@ -5,7 +5,7 @@ The encoder below writes MDP 3.0 messages field by field following CME's schema 
 (offsets re-derived here from the schema XML, not from mdp3_layout.h), wraps them in
 Ethernet/IPv4/UDP frames, and checks every value the extractor reports.
 
-Run: python3 tests/test_mdp3x.py   (needs build/mdp3x and schema/templates_FixBinary.xml)
+Run: python3 tests/test_mdp3x.py   (needs build/mdp3x)
 """
 import os
 import struct

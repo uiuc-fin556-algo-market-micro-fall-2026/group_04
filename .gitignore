@@ -79,3 +79,6 @@ research/ladders/paper/*.blg
 research/ladders/paper/*.bbl
 research/ladders/paper/*.synctex.gz
 research/ladders/paper/sim/out/*.log
+
+# CME's SBE schema is never committed (see research/ladders/pipeline/schema/README.md)
+research/ladders/pipeline/schema/*.xml
