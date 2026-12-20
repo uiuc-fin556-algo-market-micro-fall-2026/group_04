@@ -5,11 +5,11 @@
 
     # 1. extract entries for 3 contracts over a date range (resumable: existing .npz are skipped)
     python -m src.pipeline.run_all extract --root /db_pcaps/glbx_pcaps --dates 20250203-20250228 \
-        --out /student_work/jiafeng4/entries --sids 5002 42005347 42002219 --ports 14310 14344 --workers 16
+        --out /student_work/jiafeng4/entries --sids 5002 4916 42002219 --ports 14310 14344 --workers 16
 
     # 2. one Parquet per contract over the same range (warm-up files from the previous evening included)
     python -m src.pipeline.run_all build --root /db_pcaps/glbx_pcaps --entries /student_work/jiafeng4/entries \
-        --dates 20250203-20250228 --contracts ESH5:5002:0.25 ESM5:42005347:0.25 ZFH5:42002219:0.015625 \
+        --dates 20250203-20250228 --contracts ESH5:5002:0.25 ESM5:4916:0.25 ZFH5:42002219:0.015625 \
         --out /student_work/jiafeng4/buckets
 
 Workers = one per (zstd decompression + numba scan) pipeline; the decompressor is single-threaded per
@@ -53,6 +53,17 @@ def _files_for(root: str, dates, hour_from: int = 0, hour_to: int = 2359):
             if hour_from <= hhmm <= hour_to:
                 files.append(f)
     return files
+
+
+def trading_day_files(root: str, entries_dir: str, dates):
+    """(files, n_warmup, n_missing): the entry files of the trading days `dates` plus the warm-up files of the
+    evening before the first one (21:00 UTC onward - the Globex session of the first date starts there)."""
+    d_prev = (dt.date(int(dates[0][:4]), int(dates[0][4:6]), int(dates[0][6:])) - dt.timedelta(days=1)).strftime("%Y%m%d")
+    warm = _files_for(root, [d_prev], 2100, 2359)  # previous evening from 21:00 UTC: contains the session reset
+    body = _files_for(root, dates)
+    files = [os.path.join(entries_dir, os.path.basename(f)[:-len(".pcap.zst")] + ".npz") for f in warm + body]
+    missing = [f for f in files if not os.path.exists(f)]
+    return [f for f in files if os.path.exists(f)], len(warm), len(missing)
 
 
 def _extract_worker(path: str):
@@ -101,20 +112,17 @@ def cmd_extract(a):
 def cmd_build(a):
     from src.pipeline.build_buckets import build
     dates = _dates(a.dates)
-    d_prev = (dt.date(int(dates[0][:4]), int(dates[0][4:6]), int(dates[0][6:])) - dt.timedelta(days=1)).strftime("%Y%m%d")
-    warm = _files_for(a.root, [d_prev], 2100, 2359)  # previous evening from 21:00 UTC: contains the session reset
-    body = _files_for(a.root, dates)
-    files = [os.path.join(a.entries, os.path.basename(f)[:-len(".pcap.zst")] + ".npz") for f in warm + body]
-    files = [f for f in files if os.path.exists(f)]
-    missing = len(warm + body) - len(files)
-    print(f"[run_all] build: {len(files)} entry files ({len(warm)} warm-up), {missing} missing", flush=True)
+    files, n_warm, missing = trading_day_files(a.root, a.entries, dates)
+    print(f"[run_all] build: {len(files)} entry files ({n_warm} warm-up), {missing} missing", flush=True)
     rc = 0
     for spec in a.contracts:
         symbol, sid, tick = spec.split(":")
         out = os.path.join(a.out, f"{symbol}_{dates[0]}_{dates[-1]}.parquet")
         try:
-            cov = build(files, int(sid), symbol, float(tick), out, depth=a.depth, bucket_min=a.bucket_min, min_coverage=a.min_coverage)
-            s = {k: cov[k] for k in ("symbol", "events", "trades", "gaps", "invalid_intervals", "level_mismatch", "seconds")}
+            cov = build(files, int(sid), symbol, float(tick), out, depth=a.depth, bucket_min=a.bucket_min,
+                        min_coverage=a.min_coverage, bootstrap=a.bootstrap, learn_streak=a.learn_streak)
+            s = {k: cov[k] for k in ("symbol", "events", "trades", "gaps", "invalid_intervals", "level_mismatch", "seconds",
+                                     "learn_checks", "learn_mismatch", "learn_untrust", "first_trusted_ts")}
             print(f"[run_all] {out}: {json.dumps(s)}", flush=True)
         except Exception as e:  # noqa: BLE001
             rc = 1
@@ -157,6 +165,10 @@ def main(argv=None):
     b.add_argument("--depth", type=int, default=5)
     b.add_argument("--bucket-min", type=int, default=5)
     b.add_argument("--min-coverage", type=float, default=0.5)
+    b.add_argument("--bootstrap", choices=("reset", "learn"), default="learn",
+                   help="learn (default): the book is learned from the first update (captures without reset markers, D15); "
+                        "reset: only after a ChannelReset4 re-send / J entry / snapshot")
+    b.add_argument("--learn-streak", type=int, default=100)
     b.set_defaults(fn=cmd_build)
     i = sub.add_parser("inventory")
     i.add_argument("--root", required=True)

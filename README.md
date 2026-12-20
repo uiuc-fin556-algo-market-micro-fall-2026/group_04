@@ -58,8 +58,15 @@ Feb 1 – Apr 30 2025, deliberately covering the Feb-28 (Zelensky visit) and Apr
 | **382** | 14382 | NYMEX crude & refined: CL, HO, RB, BZ | in the capture; CL ID to confirm |
 | **344** | 14344 | CBOT Treasuries: ZF, ZN, ZB, UB | ZF = 42002219 |
 | **318** | 14318 | equity futures ex-ES: NQ, YM, RTY, MES, Bitcoin, Nikkei | NQ / YM / BTC price-checked |
-| 312 / 341 | 14312 / 14341 | SOFR & short rates / CBOT ag options | present, not studied |
-| 386 / 360 | — | natural gas / COMEX metals | **not captured** |
+| **386** | 14386 | natural gas & other non-crude energy futures (NG) | in the capture: 265,621 packets in the 2025-02-03 15:00 UTC file |
+| **360** | 14360 | COMEX futures: GC, SI, HG | in the capture: 312,296 packets in that file |
+| **314** | 14314 | FX futures: 6E, 6J, 6A, 6B, 6C, 6S | in the capture: 660,258 packets in that file |
+| 312 / 340 / 316 / 326 / 342 | 14312 / … | CME rate futures; CBOT and CME commodity futures; crypto futures; CBOT equity index futures | present, not studied |
+
+The capture is the **full Globex feed**: `run_all inventory` on the 2025-02-03 15:00 UTC file lists 55 channels
+(futures and options of every complex; ES options on 311 alone are 16.8 % of its 50.4 M packets). The Dec-1 note
+that only seven channels were captured, and that natural gas and COMEX were missing, was wrong: it came from a
+handful of packets read off a screenshot. Do not repeat it.
 
 Scope (frozen in the Dec-1 plan): **ES, CL and one rates contract as the Bund stand-in**, descriptive research, no alpha.
 Full map, SecurityIDs and caveats: [`AGENTS.md §2`](AGENTS.md#2-map).
@@ -110,20 +117,23 @@ git config core.hooksPath .githooks                     # pre-commit: refuse dat
 ```
 
 CI (`.github/workflows/ci.yml`) runs the tests and the data guard on every push and PR; after the bucket Parquet exists,
-`python scripts/sanity_check.py --parquet <files>` runs the plan's sanity checks in one go.
+`python scripts/sanity_check.py --parquet <files>` runs the plan's sanity checks in one go, and
+`python scripts/session_table.py --parquet <files> --symbol <symbol>` prints the session table (Asia / Europe / US hours).
 
 Then follow [`docs/pipeline.md`](docs/pipeline.md) (on the VM, start with [`scripts/vm_setup.sh`](scripts/vm_setup.sh)).
+The first results and the commands behind them are in [`docs/results_liquidity_clocks.md`](docs/results_liquidity_clocks.md)
+(Bitcoin, February 2025, against ES).
 
 ```
 ├── AGENTS.md          rules of the road: red lines, map, layers, agent behaviour, status
 ├── src/mdp3/          CME MDP 3.0 decoder (numba), MBP book replay, 5-min metrics, session labels
 ├── src/pipeline/      command line: inventory · extract_file · build_buckets · run_all
-├── src/analysis/      liquidity-clock figure + session means (layer 4 starter)
+├── src/analysis/      liquidity-clock figure + session tables (layer 4 starter)
 ├── notebooks/         01_liquidity_clocks.py — analysis starter with TODOs (percent script)
-├── scripts/           vm_setup.sh · check_no_data.py (data guard) · sanity_check.py
+├── scripts/           vm_setup.sh · check_no_data.py (data guard) · sanity_check.py · session_table.py
 ├── .githooks/         pre-commit that runs the data guard (enable: git config core.hooksPath .githooks)
 ├── .github/workflows/ CI: tests + data guard on every push / PR
-├── docs/              pipeline runbook, decisions log, team roles, meeting minutes
+├── docs/              pipeline runbook, decisions log, results note, team roles, meeting minutes
 ├── tests/             pytest, synthetic data only
 └── data/              local, gitignored — nothing in here is ever committed
 ```

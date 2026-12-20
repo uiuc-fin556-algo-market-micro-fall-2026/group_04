@@ -55,8 +55,12 @@ pcap 记录 ──▶ Ethernet(14) ──▶ IPv4 ──▶ UDP(8) ──▶ MDP
 | **382** | 14382 | NYMEX 原油及成品油：CL、HO、RB、BZ | 在抓包里；CL 的 ID 待确认 |
 | **344** | 14344 | CBOT 国债：ZF、ZN、ZB、UB | ZF = 42002219 |
 | **318** | 14318 | 除 ES 外的股指期货：NQ、YM、RTY、MES、比特币、日经 | NQ / YM / BTC 价格核验 |
-| 312 / 341 | 14312 / 14341 | SOFR 短利率 / CBOT 农产品期权 | 有，不研究 |
-| 386 / 360 | — | 天然气 / COMEX 金属 | **没录** |
+| **386** | 14386 | 天然气及其他非原油能源期货（NG） | 在抓包里：2025-02-03 15:00 UTC 文件中有 265,621 个包 |
+| **360** | 14360 | COMEX 期货：GC、SI、HG | 在抓包里：该文件中 312,296 个包 |
+| **314** | 14314 | 外汇期货：6E、6J、6A、6B、6C、6S | 在抓包里：该文件中 660,258 个包 |
+| 312 / 340 / 316 / 326 / 342 | 14312 / … | CME 利率期货；CBOT 与 CME 商品期货；加密货币期货；CBOT 股指期货 | 有，不研究 |
+
+这份抓包是**完整的 Globex 行情**：对 2025-02-03 15:00 UTC 文件跑 `run_all inventory` 列出 55 条通道（各品种的期货和期权都有；仅 311 上的 ES 期权就占该文件 5,040 万个包的 16.8%）。12/1 那条"只录了 7 条通道、天然气和 COMEX 没录"的记录是错的——它来自对着截图读的几个包。不要再引用。
 
 范围（12/1 计划冻结）：**ES、CL、一个利率合约当 Bund 替身**，描述性研究，不找 alpha。
 完整地图、SecurityID 和注意事项：[`AGENTS.md §2`](AGENTS.md#2-map)（英文）。
@@ -105,9 +109,10 @@ python -m pytest tests -q                               # 测试，不需要任�
 git config core.hooksPath .githooks                     # pre-commit：拒绝数据类文件（红线 1）
 ```
 
-CI（`.github/workflows/ci.yml`）在每次 push / PR 上跑测试和数据防线；桶 Parquet 出来之后，`python scripts/sanity_check.py --parquet <文件>` 一条命令跑完计划里的合理性检查。
+CI（`.github/workflows/ci.yml`）在每次 push / PR 上跑测试和数据防线；桶 Parquet 出来之后，`python scripts/sanity_check.py --parquet <文件>` 一条命令跑完计划里的合理性检查，`python scripts/session_table.py --parquet <文件> --symbol <symbol>` 打印时段表（亚洲 / 欧洲 / 美股时段）。
 
 然后照 [`docs/pipeline.zh-CN.md`](docs/pipeline.zh-CN.md) 走（VM 上从 [`scripts/vm_setup.sh`](scripts/vm_setup.sh) 开始）。
+第一批结果和它们背后的命令在 [`docs/results_liquidity_clocks.zh-CN.md`](docs/results_liquidity_clocks.zh-CN.md)（比特币 2025 年 2 月，对比 ES）。
 
 ```
 ├── AGENTS.md          行为守则：红线、地图、分层、智能体规则、状态（英文）
@@ -115,10 +120,10 @@ CI（`.github/workflows/ci.yml`）在每次 push / PR 上跑测试和数据防�
 ├── src/pipeline/      命令行：inventory · extract_file · build_buckets · run_all
 ├── src/analysis/      流动性时钟图 + 时段统计（第 4 层起点）
 ├── notebooks/         01_liquidity_clocks.py —— 带TODO 的分析起点（百分号脚本）
-├── scripts/           vm_setup.sh · check_no_data.py（数据防线）· sanity_check.py
+├── scripts/           vm_setup.sh · check_no_data.py（数据防线）· sanity_check.py · session_table.py
 ├── .githooks/         跑数据防线的 pre-commit（开启：git config core.hooksPath .githooks）
 ├── .github/workflows/ CI：每次 push / PR 跑测试 + 数据防线
-├── docs/              管道运行手册、决策记录、分工、会议纪要
+├── docs/              管道运行手册、决策记录、结果说明、分工、会议纪要
 ├── tests/             pytest，只用合成数据
 └── data/              本地占位目录，已 gitignore，永远不进仓库
 ```

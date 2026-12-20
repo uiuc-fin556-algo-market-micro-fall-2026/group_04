@@ -1,7 +1,7 @@
 """extract: pcap(.zst) -> <basename>.npz with the entry arrays for the requested SecurityIDs.
 
     python -m src.pipeline.extract_file /db_pcaps/glbx_pcaps/20250203/dc3-glbx-a-20250203T150000.pcap.zst \
-        --out /student_work/jiafeng4/entries --sid 5002 42005347 --ports 14310
+        --out /student_work/jiafeng4/entries --sid 5002 4916 --ports 14310
 
 --ports is optional but a 7x speed-up: the channel (= UDP port - 14000) the instrument lives on.
 """

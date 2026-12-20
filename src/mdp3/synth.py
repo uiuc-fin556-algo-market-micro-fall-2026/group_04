@@ -23,16 +23,18 @@ _O = flat_offsets(_L)
 
 
 def sbe_message(template_id: int, root: bytes, groups: Sequence[Tuple[int, List[bytes]]] = (),
-                schema_id: int = SCHEMA_ID, version: int = _L.version, *, order_block_length: int = 0) -> bytes:
+                schema_id: int = SCHEMA_ID, version: int = _L.version, tail: bytes = b"") -> bytes:
+    """One SBE message as MDP 3.0 puts it in a packet: a 2-byte size (the whole message, these two bytes
+    included), the 8-byte header and the body. `tail`: bytes after the groups (the header of a second, empty
+    group). They count towards the size: until 2026-12-06 they did not, so every synthetic message was 8
+    bytes longer than its size field said and the scanner silently dropped the second message of a packet."""
     body = bytearray(root)
     for ent_bl, entries in groups:
         body += struct.pack("<HB", ent_bl, len(entries))
         for e in entries:
             assert len(e) == ent_bl, (len(e), ent_bl)
             body += e
-    if order_block_length:
-        # Count the empty second group in MsgSize so the next message starts on its header.
-        body += struct.pack("<H6x", order_block_length)
+    body += tail
     size = 2 + 8 + len(body)
     return struct.pack("<HHHHH", size, len(root), template_id, schema_id, version) + bytes(body)
 
@@ -67,7 +69,10 @@ def t46(transact_time: int, match_event: int, entries: Iterable[dict]) -> bytes:
         enc.append(bytes(buf))
     root = _root(_L.t_book.block_length, tt=(r["transact_time"], "<Q", transact_time),
                  mei=(r["match_event_indicator"], "<B", match_event))
-    return sbe_message(46, root, [(g.block_length, enc)], order_block_length=24)
+    msg = sbe_message(46, root, [(g.block_length, enc)],
+                      # second group NoOrderIDEntries: 8-byte header (groupSize8Byte: blockLength u16), zero entries
+                      tail=struct.pack("<H6B", 24, 0, 0, 0, 0, 0, 0))
+    return msg
 
 
 def t48(transact_time: int, match_event: int, entries: Iterable[dict]) -> bytes:
@@ -89,7 +94,7 @@ def t48(transact_time: int, match_event: int, entries: Iterable[dict]) -> bytes:
         enc.append(bytes(buf))
     root = _root(_L.t_trade.block_length, tt=(r["transact_time"], "<Q", transact_time),
                  mei=(r["match_event_indicator"], "<B", match_event))
-    return sbe_message(48, root, [(g.block_length, enc)], order_block_length=16)
+    return sbe_message(48, root, [(g.block_length, enc)], tail=struct.pack("<H6B", 16, 0, 0, 0, 0, 0, 0))
 
 
 def t4(transact_time: int, match_event: int, appl_ids: Iterable[int]) -> bytes:
@@ -148,8 +153,9 @@ def udp_frame(payload: bytes, sport: int = 4000, dport: int = 14310, vlan: bool 
     else:
         eth += b"\x08\x00"
     ip_len = 20 + 8 + len(payload)
-    ip = struct.pack("<BBHHHBBH4s4s", 0x45, 0, ip_len, 0, 0, 64, 17, 0, bytes([10, 0, 0, 1]), bytes([224, 0, 31, 3]))
-    udp = struct.pack("<HHHH", sport, dport, 8 + len(payload), 0)
+    # IPv4 and UDP headers are big-endian on the wire; only the SBE payload inside is little-endian
+    ip = struct.pack(">BBHHHBBH4s4s", 0x45, 0, ip_len, 0, 0x4000, 64, 17, 0, bytes([10, 0, 0, 1]), bytes([224, 0, 31, 3]))
+    udp = struct.pack(">HHHH", sport, dport, 8 + len(payload), 0)
     return eth + ip + udp + payload
 
 
@@ -164,5 +170,7 @@ def pcap_bytes(records: Sequence[Tuple[int, bytes]], nano: bool = True) -> bytes
 
 
 def price(x: float) -> int:
-    """0.25 -> 250000000 (PRICE9 mantissa)."""
-    return int(round(x * 1e9))
+    """6,000.25 -> 600,025,000,000,000, the way the real feed carries it: a mantissa in 1e-9 of the display unit
+    (0.01 index points for ES), measured on 2026-12-06. A tick of 0.25 is 25,000,000,000; the encoder used to
+    write 1e9 a point, the same wrong assumption as the decoder-side scale, so no test could see it."""
+    return int(round(x * 1e11))

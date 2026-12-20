@@ -76,6 +76,9 @@ def test_sessions_dst():
     assert df.loc[4, "chicago_local_s"] == int(pd.Timestamp("2025-03-10T16:30:00").value // 10**9)
 
 
+@pytest.mark.xfail(strict=True, reason="Winston's pipeline change of 2026-12-19 (quotes cut by status messages, trading "
+                                       "events only) is not ported onto this pipeline yet - docs/decisions.md D23. The test "
+                                       "is kept as its specification; remove the mark when the port makes it pass.")
 def test_non_trading_quotes_and_status_only_halts_do_not_enter_averages():
     from src.mdp3.schema import TradingStatus as ST
 
