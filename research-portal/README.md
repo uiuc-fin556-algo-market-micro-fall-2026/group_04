@@ -1,6 +1,6 @@
 # FIN 556 Group 4 — Research Portal Guide (Team Overview)
 
-Everything is now live on `main` in `FIN-556-Group4/fin556-team-project` under `research-portal/`.
+Everything is now live on `main` in the final course repository `uiuc-fin556-algo-market-micro-fall-2026/group_04` under `research-portal/` (mirrored from `FIN-556-Group4/fin556-team-project`).
 
 ---
 
@@ -17,7 +17,7 @@ Then open **http://127.0.0.1:8556** in your browser.
 *(Don't double-click `index.html` directly — the browser needs a local server to load the JSON data files.)*
 
 - Press **`F1`–`F5`** (or click the top bar) to switch tabs.
-- Use the **top-right theme switcher** to toggle between 5 visual styles (`Desk`, `Editorial`, `Swiss`, `Koyfin`, `Memo`).
+- Use the **top-right theme switcher** to toggle between 6 visual styles (`Desk`, `Editorial`, `Swiss`, `Koyfin`, `Memo`, `Claude`).
 
 ---
 
@@ -45,7 +45,7 @@ Raw CME market data is huge and licensed, so **all heavy processing happens on t
                     │
                     ▼
   [4. Static Interactive Portal]  (research-portal/portal/)
-      └── index.html + app.js + styles.css   (Plotly charts, 5 tabs, 5 themes)
+      └── index.html + app.js + styles.css   (Plotly charts, 5 tabs, 6 themes)
 ```
 
 ---
@@ -57,17 +57,17 @@ Raw CME market data is huge and licensed, so **all heavy processing happens on t
 - **What's inside:** Headline findings and quick-jump cards into each module so presenters can frame the whole story before drilling into charts.
 
 ### `F2` · CME Contract-Size Ladder
-- **Yicheng Yang’s 60-day study** (`yicheng_study.json`) opens with 21 pairs across 13 underlyings and a definitions card. Switch price measures and sessions to compare information shares, then explore tick bias, trade pass-through, the Bitcoin expiry shift with daily distributions, and a full 21-ladder table (contract names, IS with bounds, CS, ILS). The file is written by `research/ladders/paper/build/make_portal.py` from the study's committed results; code and paper are in [`research/ladders/`](../research/ladders/).
+- **Yicheng Yang’s 60-day study** (`yicheng_study.json`) opens with 21 pairs across 13 underlyings and a definitions card. Switch price measures and sessions to compare information shares, see the **Who leads** scatter (the small contract's information share against its trading share, by tick size), then explore tick bias, trade pass-through, the Bitcoin expiry shift with daily distributions, and a full 21-ladder table (contract names, IS with bounds, CS, ILS). The file is written by `research/ladders/paper/build/make_portal.py` from the study's committed results; code and paper are in [`research/ladders/`](../research/ladders/).
 - **Team VECM drill-down** (`cme_ladder.json`) follows the study. Select a commodity to compare price discovery, session liquidity and midquote bias.
 - **Coverage** for the partial 2025-02-04 session includes Full/Micro gold, silver, copper and crude, plus Full/Mini soybeans (XK). The Feb 2 definitions showed no smaller soymeal (ZM) contract. See [VM rerun instructions](REPLICATION.md#module-01--cme-contract-size-ladder) for `vm_extractors/extract_cme_ladder.py`.
 
 ### `F3` · Cross-Market Futures (`futures.json`)
 - **What it is:** Side-by-side comparison of **CME Group vs. China domestic futures** across 6 commodities (57 CME trading days from Feb 3 – Apr 29, 2025; 54 dates aligned with China).
-- **What's inside:** FX-adjusted price/basis comparisons, cross-market spreads, return co-movement, and volume/open-interest dynamics built from `/db_pcaps/` + China Tushare futures caches.
+- **What's inside:** FX-adjusted price/basis comparisons, cross-market spreads, return co-movement, and volume/open-interest dynamics built from `/db_pcaps/` + China Tushare futures caches. An **ⓘ** button next to the "Settlement price overlay" chart title explains the missing CME dates on hover or keyboard focus (Esc closes it).
 
 ### `F4` · Cross-Market Options & Volatility (`options.json`)
 - **What it is:** Implied volatility and options-surface comparison between US (CME) and China commodity options.
-- **What's inside:** Interactive IV smiles/surfaces, term structure, skew, and cross-market volatility differentials aligned across the Feb–Apr 2025 window.
+- **What's inside:** Interactive IV smiles/surfaces, term structure, skew, and cross-market volatility differentials aligned across the Feb–Apr 2025 window. An **ⓘ** button next to the "ATM implied and realized volatility" chart title explains the missing CME dates on hover or keyboard focus (Esc closes it).
 
 ### `F5` · Intraday Liquidity Clocks (`liquidity_clocks.json`)
 - **What it is:** 24-hour Chicago-time (`America/Chicago`) intraday microstructure comparison of **ES front-month (Feb 3 – Apr 30, 2025)** vs. **CME Bitcoin Feb front-month (`BTCG5`, `S42078358`, Feb 3 – Feb 28, 2025)** built directly from Jeff's MDP 3.0 5-minute order-book buckets.
@@ -75,7 +75,7 @@ Raw CME market data is huge and licensed, so **all heavy processing happens on t
   - **Headline KPI strip:** Trading days, US vs. Asia 5-level bid depth (`ES` rises `2.13×` from ~103 to ~219 contracts; `BTC` stays flat near ~12–13), US spreads (`0.476 bp` ES vs. `4.930 bp` BTC), and Europe+US volatility peak (`19.43 bp` ES vs. `27.44 bp` BTC).
   - **Main 24-Hour Clock:** Switch across all 8 metrics (spread in bp/ticks, top-of-book & 5-level bid/ask depth, 5-level imbalance, 5-min realized vol, 5-min volume, coverage), 4 comparison modes (`ES vs BTC` dual-axis, `ES` with IQR band, `ESH5 vs ESM5` March roll, `BTC` with IQR band), Mean/Median, and linear/log scale. The 16:00–17:00 CT Globex maintenance halt is cleanly masked so overnight curves stay readable.
   - **4-Panel Overview:** Spread, 5-Level Bid Depth, Realized Vol, and Volume side by side for quick slide viewing.
-  - **Session Means & Daily Stability:** Asia / Europe / US indexed comparison (using Jeff's D21 trusted-book rule and full New York US session) next to day-by-day depth stability marking the March 17 ES roll.
+  - **Session Means & Daily Stability:** Asia / Europe / US indexed comparison (using Jeff's D21 trusted-book rule and full US cash session, 08:30–15:00 CT) next to day-by-day depth stability marking the March 17 ES roll.
 
 ---
 

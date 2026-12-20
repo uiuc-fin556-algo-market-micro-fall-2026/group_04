@@ -1,7 +1,5 @@
 # CME Globex data pipeline (MDP 3.0 → order book → 5-minute buckets → liquidity clocks)
 
-[简体中文](pipeline.zh-CN.md) | **English** (the Chinese mirror lags behind this version)
-
 > Input: `/db_pcaps/glbx_pcaps/YYYYMMDD/dc3-glbx-a-YYYYMMDDTHHMMSS.pcap.zst` (Feed A; all 55 Globex channels multiplexed per file)
 > Code: `src/mdp3/` (decode / book / metrics / sessions) + `src/pipeline/` (command line). Every number below can be
 > regenerated with the commands in this file. State of 2026-12-06.
@@ -121,7 +119,7 @@ $V scripts/session_table.py --parquet $W/buckets/ES_20250203_20250430.parquet --
 Session statistics count a bucket only when its book was trusted for at least half of the time (D21). `bucket_metrics`
 blanks the book metrics in the other buckets, but volume is a plain sum that stays 0 there: over every bucket of the
 February 2025 Bitcoin contract the US-hours mean volume is 51 contracts per 5 minutes, over the trusted ones 59. The
-US row of `session_table` is the whole New York session, 09:30–16:00 (`in_us_cash`); the label `us` is the afternoon
+US row of `session_table` is the whole US cash session, 08:30–15:00 CT (New York 09:30–16:00) (`in_us_cash`); the label `us` is the afternoon
 only, the morning is `europe+us`.
 
 `run_all build --dates A-B` also builds a whole range as one file (the book carries from day to day); use it only

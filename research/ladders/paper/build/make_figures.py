@@ -198,7 +198,7 @@ if os.path.exists(SER):
         ax.axhline(0.5, color=INK2, linewidth=0.6, linestyle=(0, (3, 3)))
         ax.set_title(lad.replace("-", "–"), loc="left")
         if lad == "BTC-MBT":
-            # expiry of the February Bitcoin contract (not in the data): before it the ladder uses the March contract
+            # expiry of the February Bitcoin contract (not in the instrument list): before it the ladder uses the March contract
             ax.axvline(date(2025, 2, 28), color=INK2, linewidth=0.8, linestyle=(0, (1, 2)))
             ax.text(date(2025, 2, 28), 0.04, " Feb. contract expires", color=INK2, fontsize=7, ha="left", va="bottom")
         ax.set_ylabel("IS of S, 1 ms")

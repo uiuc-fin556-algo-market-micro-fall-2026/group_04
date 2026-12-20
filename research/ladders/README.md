@@ -1,7 +1,5 @@
 # research/ladders — price discovery on contract-size ladders
 
-[简体中文](README.zh-CN.md) | **English**
-
 This folder is Group 4's research track. It asks which contract of a CME size ladder discovers prices first (E-mini vs Micro, GC/QO/MGC/1OZ, BTC vs MBT, …) and how much of the apparent tick-size effect comes from measuring with midquotes.
 
 - [`REPORT.md`](REPORT.md) is the write-up in the course report format. It is generated: edit `REPORT.template.md` and run `paper/build/make_report.py`.

@@ -862,7 +862,7 @@ function yyDailyChart(study,state){
   margin:{l:40,r:18,t:12,b:30},violinmode:'overlay',
   xaxis:{...axis(),type:'category',fixedrange:true,showgrid:false},yaxis:{...axis(),range:[0,1],fixedrange:true},
   shapes:[{type:'line',xref:'paper',x0:0,x1:1,y0:.5,y1:.5,layer:'below',line:{color:theme.font.color,dash:'dash',width:1}}]
- },'<p>One dot per session date, with the middle half of days boxed. The February Bitcoin contracts are not in the capture, so the ladder uses the March contracts throughout: the second month until '+
+ },'<p>One dot per session date, with the middle half of days boxed. The February Bitcoin contracts are not in the study’s contract list, so the ladder uses the March contracts throughout: the second month until '+
   esc(cut)+', the front month afterwards. The price measure follows the ranking toggle.</p>','yy-daily')
 }
 function yyTable(study){
