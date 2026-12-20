@@ -8,7 +8,7 @@ capability document (final contributions: `README.md`, Team and contributions); 
 | Mohak Tejas Doshi (lead, mtdoshi2) | pipeline owner, report, final decisions, interface to the professor | analysis on the bucket Parquet (layer 4), report + slides (layer 5), checkpoints, sit-reps |
 | Jeff — Jiafeng Li (jiafeng4) | data + VM + batch jobs + repo | VM access, decoder, book replay, extraction to Parquet (layers 0–3, `src/mdp3`, `src/pipeline`), keeps the batch jobs running, repo hygiene |
 | Yicheng Yang (yy85) | independent check on the numbers; research track on contract-size ladders | hand-checks a few book / spread / volume numbers against raw messages; reviews the data profile. Delivered in the end: an independent C pipeline over the same pcaps, the 21-ladder price-discovery study and its paper (`research/ladders/`), the data of the portal's ladder tab, and the final report in `README.md` with its figures |
-| Winston — Zi Wang (ziw5) | finance review | reviews figures and the report for finance errors (relative vs absolute spread, session definitions, limitations) |
+| Winston — Zi Wang (ziw5) | finance review; research portal and China–CME comparisons | reviews figures and the report for finance errors (relative vs absolute spread, session definitions, limitations). Delivered in the end: the five-tab China–CME research portal and its guide and replication runbook (`research-portal/README.md`, `research-portal/REPLICATION.md`), the VM CME extractors and China Tushare pipeline behind it, the China–CME futures and options comparisons (Part III), and the portal updates after the professor's feedback |
 
 Rules of engagement (from the plan and the course):
 
