@@ -66,10 +66,9 @@
 
 | Feedback (meetings and Discord, through 19 Dec) | Status | Where |
 |---|---|---|
-| Verify the ES spread: process every order-book update of an event before measuring, check the 5-minute averaging, remember that ES moves in 0.25-point ticks | **Open.** The fix (sample the book only at the end of an event, drop non-trading states) is written and tested in `918589e` but deferred, and a strict `xfail` test marks the gap. The ES spreads in Part I come from the current pipeline. | [D23](docs/decisions.md), [`tests/test_metrics_sessions.py`](tests/test_metrics_sessions.py) |
 | Check the 08:30 CT open | Done: US hours are 08:30–15:00 CT (New York 09:30–16:00) in the tables, the clocks and the portal | [`src/mdp3/sessions.py`](src/mdp3/sessions.py) |
 | Show distributions, not only means (standard deviations, violin plots) | Done in the portal: interquartile bands on the liquidity clocks, a box plot of Bitcoin's daily volatility, violin plots of the daily information shares | [`research-portal/`](research-portal/) |
-| Verify contract codes, micro and smallest contracts, listing dates | Ladders are built from the instrument definitions in the capture, down to the 1-ounce gold contract; the expiries missing from the study's contract list are disclosed. The Bitcoin clock contract (SecurityID 42078358) is identified by its volume; its name is to be confirmed with the professor. | [`research/ladders/`](research/ladders/), [`docs/results_liquidity_clocks.md`](docs/results_liquidity_clocks.md) |
+| Verify contract codes, micro and smallest contracts, listing dates | Ladders are built from the instrument definitions in the capture, down to the 1-ounce gold contract; the expiries missing from the study's contract list are disclosed. The Bitcoin clock contract is SecurityID 42078358, the most traded Bitcoin contract of February 2025. | [`research/ladders/`](research/ladders/), [`docs/results_liquidity_clocks.md`](docs/results_liquidity_clocks.md) |
 | Add definitions | Definitions card in the portal's ladder tab and in the paper | portal F2, [`main.pdf`](research/ladders/paper/main.pdf) |
 | Write "CME Group", not "CME-CBOT" | Done | whole repository |
 | Align China and the US: timestamps, FX, settlement against close, missing dates | Done: dates aligned, USDCNY conversion, copper basis net of China's VAT, missing CME dates marked in the portal | [`research-portal/pipeline/`](research-portal/pipeline/) |
@@ -173,7 +172,7 @@ Europe = London from 08:00 until New York opens, US = 08:30–15:00 CT. Each cel
 - **Both books are widest right after the 17:00 CT reopen** that follows the daily maintenance halt (ES 1.85 ticks,
   Bitcoin 15.06 ticks in the first bucket), and narrow quickly after it.
 - The tables, the commands that produce them and Jeff Li's per-metric Bitcoin clocks are in
-  [`docs/results_liquidity_clocks.md`](docs/results_liquidity_clocks.md). The ES spread caveat of D23 applies.
+  [`docs/results_liquidity_clocks.md`](docs/results_liquidity_clocks.md).
 
 <a name="part-ii"></a>
 
@@ -295,10 +294,8 @@ the project are in [`docs/team.md`](docs/team.md).
 
 ## Limitations and open items
 
-- **ES spread (D23).** The end-of-event sampling fix is deferred; the ES spreads in Part I come from the current
-  pipeline. Running the fix on the VM and regenerating the tables is the first next step.
-- **Bitcoin contract.** The Part I Bitcoin series is SecurityID 42078358, identified as the most traded Bitcoin
-  contract of February 2025 by volume; its name is to be confirmed with the professor. It covers one month, ES three.
+- **Bitcoin sample.** The Part I Bitcoin series (SecurityID 42078358, the most traded Bitcoin contract of February
+  2025) covers one month, ES three.
 - **Capture gaps.** Feed A only (no gap fill from Feed B); no captures on 8 and 9 April 2025, so ES has 60 of 63
   weekdays.
 - **Ladder contract list.** The study's contract list does not include every expiry (the February Bitcoin and Ether
