@@ -121,7 +121,7 @@ For comparable options, use expiries at least seven calendar days out. Rank expi
 
 ## Presentation fields
 
-AWAITING VM DATA — SCHEMA PREVIEW applies to all illustration files. See [the three-tier example](portal/data/cme_ladder.schema_example.json). For the ladder analysis, include one summary snapshot per tier with the following additional fields. Other snapshots may omit these fields.
+The `*.schema_example.json` files are illustration previews only (`is_example_preview`: true); the live ladder data is in `portal/data/cme_ladder.json`. See [the three-tier example](portal/data/cme_ladder.schema_example.json). For the ladder analysis, include one summary snapshot per tier with the following additional fields. Other snapshots may omit these fields.
 
 - `tier` identifies Full, Mini or Micro. Supply `alpha` and `t_stat` for the VECM adjustment coefficient and its t-statistic.
 - `IS`, `CS` and `ILS` are decimal information, component and information leadership shares across tiers.

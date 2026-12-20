@@ -113,7 +113,7 @@ keep working here and ask one of them to mirror. The pipeline on `main` is the v
 | 2 book | `src/mdp3/book.py` | entries (in capture order across files) → top-of-book events + coverage | `level_mismatch == 0`. With the default `learn` bootstrap (D15, adopted 12-06) after the first 25–400 messages every level check agrees — 0 and 12 disagreements on ESH5 02-04 and 02-28 (`scripts/bootstrap_sensitivity.py`). With `--bootstrap reset` (captures that carry reset markers) invalid intervals only before the daily reset |
 | 3 metrics | `src/mdp3/metrics.py`, `sessions.py`, `src/pipeline/build_buckets.py`, `run_all build` | events + trades → 5-minute UTC buckets: time-weighted spread (ticks/bp), depth L1/L5, imbalance, quote RV, volume; session labels (Tokyo/London/NY local time) | spreads never negative; volume at the US open > lunch; same input → identical Parquet |
 | 4 analysis | `src/analysis/liquidity_clock.py` (clock figure, session means), `notebooks/01_liquidity_clocks.py` (starter with TODOs) — Mohak fills in the statistics | buckets → session comparisons, lead/lag of spread vs volatility, liquidity-clock figures, day-to-day stability | notebook runs top-to-bottom in a clean env; every figure saved from a cell |
-| 5 report | `docs/report/` (Mohak, to come) | figures + tables → report | every number traceable to layer 3/4 output files; methods note from `docs/decisions.md` |
+| 5 report | `docs/report/` (figures in `docs/report/figs/`; results note `docs/results_liquidity_clocks.md`) | figures + tables → report | every number traceable to layer 3/4 output files; methods note from `docs/decisions.md` |
 
 After layer 3, run `python scripts/sanity_check.py --parquet <bucket files>` (hard checks: nothing negative, `level_mismatch == 0`,
 rerun identical with `--compare`; soft: open volume vs lunch, coverage).
@@ -146,7 +146,16 @@ decoding), so the full period takes roughly 3.5–6.5 h with 24 workers, dependi
   files are mirrors for Chinese readers, not a second source of truth: edit the English file, then the mirror (or say
   in the PR that the mirror lags). Code comments and identifiers are English only.
 
-## 5. Status (2026-12-06)
+## 5. Status
+
+### Final submission (2026-12-19)
+
+- The final submission is the course repository `github.com/uiuc-fin556-algo-market-micro-fall-2026/group_04` (see "Course repository" in §2); its `main` mirrors `main` of the development repository.
+- The research portal (`research-portal/`, five tabs, six themes including Claude, an ⓘ tooltip on Tabs 02 and 03 explaining the missing CME dates) and Yicheng Yang's contract-size ladder study (`research/ladders/`, shown on portal tab 01) are on `main`.
+- Professor-feedback updates are in the portal (`918589e`: CME Group naming, UIUC `/db_pcaps/` attribution, 08:30–15:00 CT US hours, China–US gaps, copper ex-VAT basis, lead-lag fix, BTCG5 distribution). The pipeline changes of `918589e` are deferred (D23).
+- Session tables and the Bitcoin liquidity clocks: `docs/results_liquidity_clocks.md`.
+
+### History: 2026-12-06
 
 Done on 12-06: the full-period ES extract finished (12,139 files, 0 failed, 241 min). On real data the replay was
 rebuilt: loss is read from the channel's packet sequence (D16), the book is a ten-level window (D17), messages are

@@ -21,10 +21,14 @@ China–CME commodity pairs over **February–April 2025**:
 Five views (tabs): **Executive Signal Matrix**, **01 CME Contract-Size Ladder**, **02 Cross-Market Futures**,
 **03 Options & Volatility**, **04 Intraday Liquidity Clocks** (ES vs BTC, from Jiafeng (Jeff) Li's 5-minute buckets).
 
-A live **5-theme switcher** sits in the header: **Desk** (default, id `bloomberg`), **Editorial**, **Swiss**,
-**Koyfin**, **Memo**. Open a theme directly with the query parameter, e.g.
-`http://127.0.0.1:8556/?theme=swiss` (ids: `bloomberg`, `editorial`, `swiss`, `koyfin`, `memo`).
+A live **6-theme switcher** sits in the header: **Desk** (default, id `bloomberg`), **Editorial**, **Swiss**,
+**Koyfin**, **Memo**, **Claude**. Open a theme directly with the query parameter, e.g.
+`http://127.0.0.1:8556/?theme=swiss` (ids: `bloomberg`, `editorial`, `swiss`, `koyfin`, `memo`, `claude`).
 The choice is remembered in browser storage.
+
+On **02 Cross-Market Futures** ("Settlement price overlay") and **03 Options & Volatility** ("ATM implied and realized volatility"),
+an **ⓘ** button next to the chart title explains the missing CME dates (Feb 17, Apr 4, Apr 7–9, Apr 18, Apr 30)
+on hover or keyboard focus; Esc closes it. Gaps stay broken in the lines (`connectgaps: false`).
 
 Layout:
 
@@ -99,8 +103,8 @@ from the repo root works on a laptop too). Do not set up reverse or SSH tunnels 
 ```bash
 export NETID=<netid>                          # your VM user
 mkdir -p /student_work/$NETID && cd /student_work/$NETID
-git clone https://github.com/FIN-556-Group4/fin556-team-project.git   # or: git pull
-cd fin556-team-project && git checkout feat/research-portal           # until the PR is merged; then main
+git clone https://github.com/uiuc-fin556-algo-market-micro-fall-2026/group_04.git   # or: git pull
+cd group_04 && git checkout main
 python3 -m venv /student_work/$NETID/venv
 /student_work/$NETID/venv/bin/pip install -r requirements.txt scipy tushare   # pandas, numpy, pyarrow, pytest, scipy; tushare only for a China refresh
 gcc --version && ls /usr/lib*/libzstd* /usr/lib/*-linux-gnu/libzstd* 2>/dev/null   # need gcc + libzstd (runtime)
@@ -113,7 +117,7 @@ The extractor expects its files in `src/` and runs from its working directory. I
 
 ```bash
 mkdir -p /student_work/$NETID/cme_futopt && cd /student_work/$NETID/cme_futopt
-cp -r /student_work/$NETID/fin556-team-project/research-portal/vm_extractors src
+cp -r /student_work/$NETID/group_04/research-portal/vm_extractors src
 nice -n 10 /student_work/$NETID/venv/bin/python -B src/run.py          # compiles ./fast with gcc, scans 396 slices with 5 workers
 ls -l out/cme_futures.json out/cme_options.json                        # expect ~42,957 and ~841,858 bytes
 nice -n 10 /student_work/$NETID/venv/bin/python -B src/test_portal.py -v   # 6 tests (needs ./fast built and out/*.json)
@@ -142,7 +146,7 @@ On the UIUC lab VM, a shared read-only copy of all five caches (~3.2 MB total) i
 Copy (or symlink) them into `research-portal/data/raw/` before running the merge — no `TUSHARE_TOKEN` is needed:
 
 ```bash
-cd /student_work/$NETID/fin556-team-project/research-portal
+cd /student_work/$NETID/group_04/research-portal
 mkdir -p data/raw
 cp /student_work/ziw5/china_raw/*.parquet data/raw/                    # or: ln -sfn /student_work/ziw5/china_raw data/raw
 cp /student_work/$NETID/cme_futopt/out/cme_futures.json /student_work/$NETID/cme_futopt/out/cme_options.json data/vm_dropin/
@@ -162,7 +166,8 @@ Opening-gap regressions use observed closes and opens. The China close-to-close 
 ### Module 01 · CME contract-size ladder
 
 **Yicheng Yang’s 60-day study.** F2 reads `portal/data/yicheng_study.json` independently of the VM merge and manifest.
-The file is written from the aggregated results committed under `research/ladders/paper/` (tables/ and results/, no VM
+The study includes the **Who leads** scatter, which plots the small contract's information share against its trading share,
+with same-tick and coarser-tick pairs marked separately. The file is written from the aggregated results committed under `research/ladders/paper/` (tables/ and results/, no VM
 access needed); every number in it, including those inside sentences, comes from those files. From the repository root:
 
 ```bash
@@ -193,7 +198,7 @@ unresolved updates, crossed books and the sensitivity of the thin XK estimates.
 
 ### B3b. Rebuild the 04 Liquidity Clocks summary (VM, optional)
 
-`portal/data/liquidity_clocks.json` (~408 KB) is committed, so Option A already shows the tab. To rebuild it on the
+`portal/data/liquidity_clocks.json` (~434 KB) is committed, so Option A already shows the tab. To rebuild it on the
 UIUC lab VM from Jiafeng (Jeff) Li's bucket outputs (read-only inputs):
 
 | Input under `/student_work/jiafeng4/buckets/` | Content |
@@ -201,10 +206,10 @@ UIUC lab VM from Jiafeng (Jeff) Li's bucket outputs (read-only inputs):
 | `ES_20250203_20250430.parquet` | ES 5-minute buckets, symbols `ES_front`, `ESH5`, `ESM5` (front rolls ESH5 -> ESM5 on UTC date 2025-03-17) |
 | `one/S42078358.parquet` | BTC February 2025 front contract (SecurityID 42078358); use rows with symbol `S42078358_front` (the `S42078358` rows are the same buckets stored twice) |
 | `session_means_ES.csv`, `session_means_BTC_Feb.csv` | Jeff's session means (asia, europe, europe+us, us), copied verbatim into the JSON |
-| `session_table_ES.csv`, `session_table_BTC_Feb.csv` | Jeff's D21 session tables (asia, europe, us = whole New York session 09:30-16:00), copied verbatim into the JSON when present |
+| `session_table_ES.csv`, `session_table_BTC_Feb.csv` | Jeff's D21 session tables (asia, europe, us = whole US cash session 08:30-15:00 CT (New York 09:30-16:00)), copied verbatim into the JSON when present |
 
 ```bash
-cd /student_work/$NETID/fin556-team-project/research-portal
+cd /student_work/$NETID/group_04/research-portal
 mkdir -p /student_work/$NETID/liqclock
 # needs pandas + pyarrow (pip install pandas pyarrow into your venv if missing)
 nice -n 10 /student_work/$NETID/venv/bin/python vm_extractors/extract_liquidity_clocks.py \
@@ -223,8 +228,8 @@ off the VM or into git. If `/student_work/jiafeng4/buckets/` is not readable for
 ### B4. Test and serve
 
 ```bash
-cd /student_work/$NETID/fin556-team-project/research-portal
-/student_work/$NETID/venv/bin/python -m unittest discover -s tests -v   # 12 tests, synthetic data only
+cd /student_work/$NETID/group_04/research-portal
+/student_work/$NETID/venv/bin/python -m unittest discover -s tests -v   # 13 tests, synthetic data only
 node tests/portal_smoke.cjs                                              # optional, needs Node
 ./run_portal.sh
 cd .. && python scripts/check_no_data.py && python -m pytest tests -q     # repo data guard + team test-suite

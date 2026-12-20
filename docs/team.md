@@ -15,12 +15,14 @@ capability document; the data lane is the one that must run first, so it is spel
 Rules of engagement (from the plan and the course):
 
 - One shared repo is the source of truth; feature branches, pull requests to `main`.
-- Scope is frozen: 2–3 contracts (ES, CL, a rates contract as the Bund stand-in) and the date range in the data.
-  Anything we cannot finish in the time left is out.
+- The Dec 1 plan froze the liquidity-clock scope at 2–3 contracts (ES, CL, a rates contract as the Bund stand-in).
+  The final submission adds CME Bitcoin, Yicheng Yang's contract-size ladder study (`research/ladders/`) and the
+  China–CME futures and options comparisons in the research portal (`research-portal/`), all over Feb–Apr 2025.
 - Every number in the report comes from a script in the repo and can be regenerated.
 - We validate one contract for one day before scaling to everything; the person who checks a number is not the one
   who produced it.
-- Crypto and China data are dropped unless already collected.
+- CME Bitcoin and the collected China commodity futures and options are part of the final project (research portal);
+  raw market data still never enters the repo.
 - Working language of the repo, Discord and the report is English; `*.zh-CN.md` files are mirrors for Chinese readers.
 - Meetings are recorded; the lead writes minutes every time; a full-team check-in every 3.5 days (Tue night and
   weekend checkpoints go to the professor).

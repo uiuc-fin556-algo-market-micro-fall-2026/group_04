@@ -6,8 +6,8 @@
 > **流动性在一天里是怎么移动的？** 我们测量 CME Globex 期货的买卖价差、最优价位深度、订单簿不平衡和已实现波动率在亚洲 / 欧洲 / 美国三个时段的变化——从交易所的原始组播抓包开始，报告里的每个数字都能从本仓库重新生成。
 
 [![管线：MDP 3.0 pcap → 订单簿 → 5 分钟桶](https://img.shields.io/badge/管线-pcap%20%E2%86%92%20book%20%E2%86%92%20buckets-blue)](docs/pipeline.zh-CN.md)
-[![测试](https://img.shields.io/badge/测试-23%20个全绿%2C%20不需要数据-brightgreen)](tests/)
-[![CI](https://github.com/FIN-556-Group4/fin556-team-project/actions/workflows/ci.yml/badge.svg)](https://github.com/FIN-556-Group4/fin556-team-project/actions/workflows/ci.yml)
+[![测试](https://img.shields.io/badge/测试-61%20个全绿%2C%20不需要数据-brightgreen)](tests/)
+[![CI](https://github.com/uiuc-fin556-algo-market-micro-fall-2026/group_04/actions/workflows/ci.yml/badge.svg)](https://github.com/uiuc-fin556-algo-market-micro-fall-2026/group_04/actions/workflows/ci.yml)
 [![解码器](https://img.shields.io/badge/解码器-140%E2%80%93520%20万包%2F秒(numba)-orange)](src/mdp3/extract.py)
 [![语言](https://img.shields.io/badge/docs-EN%20%2B%20%E4%B8%AD%E6%96%87-informational)](README.md)
 
@@ -18,7 +18,7 @@
 | **CME MDP 3.0 原始抓包**：zstd 压缩的 pcap，≈388 GB/天，SBE 编码，每 10 分钟文件混装 7 条通道，只有 Feed A | **numba 解码器**一遍完成成帧、过滤、抽取——140 万包/秒，加通道过滤 520 万——只留下我们研究的合约 | [`src/mdp3/extract.py`](src/mdp3/extract.py)、[`schema.py`](src/mdp3/schema.py) |
 | **增量流建出来的簿不能盲信**：丢包（没有 Feed B）、每次 Delete 后档位移动、每晚复位 | **按交易所规则建簿**（档位移动、隐含 vs 本体、ChannelReset / BookReset / 快照恢复、按合约追踪 `RptSeq`），**报告覆盖率**而不是假装簿是完整的 | [`src/mdp3/book.py`](src/mdp3/book.py) |
 | **"时段"不是写死的 UTC 小时**：样本跨两次夏令时切换 | 按 Tokyo / London / New York **本地现金市场时间**打时段标签，外加 Globex 维护停盘标记 | [`src/mdp3/sessions.py`](src/mdp3/sessions.py) |
-| **教授的标准**：可靠、可重复、版本控制的数据处理；每个数字可追溯 | 每层一条命令、确定性输出、18 个不需要数据的测试、人和 AI 智能体都遵守的 [`AGENTS.md`](AGENTS.md) | [`src/pipeline/`](src/pipeline/)、[`tests/`](tests/)、[`AGENTS.md`](AGENTS.md) |
+| **教授的标准**：可靠、可重复、版本控制的数据处理；每个数字可追溯 | 每层一条命令、确定性输出、61 个不需要数据的测试、人和 AI 智能体都遵守的 [`AGENTS.md`](AGENTS.md) | [`src/pipeline/`](src/pipeline/)、[`tests/`](tests/)、[`AGENTS.md`](AGENTS.md) |
 
 ```mermaid
 flowchart LR
@@ -73,13 +73,26 @@ pcap 记录 ──▶ Ethernet(14) ──▶ IPv4 ──▶ UDP(8) ──▶ MDP
 | 10/27 | 四人到齐，交换能力文档，分工定下 |
 | 11/10 | 带数据安全防线的仓库；VM 访问路径打通；课堂红线 |
 | 12/1 | 期末周计划；**原始格式解码成功**（MDP 3.0 v13，MBPO 10 档 + MBO）；通道图；**管线 0–3 层建成并测试**；AGENTS.md；双语文档 |
+| 12/5–6 | 修复第一批真实数据 bug；ES 全时段抽取完成；学习式建簿验证通过（D15–D20） |
+| 12/18–19 | 研究门户（5 个页面）和 Yicheng Yang 的合约规模阶梯研究合并；按教授反馈修改；时段表和比特币时钟结果 |
+| 12/19 | 最终提交镜像到课程仓库 `uiuc-fin556-algo-market-micro-fall-2026/group_04` |
 
 ## 状态与路线
 
-- ✅ **已完成** —— VM 访问 · 格式与通道图 · 解码器 · 建簿 · 5 分钟指标 · 时段标签 · 合理性检查脚本 · 分析起点（时钟图 + notebook 骨架）· 测试 + CI + 数据防线 · 运行手册 · 决策记录 · AGENTS.md · 双语文档
-- ⏳ **本周** —— VM 上第一次跑（`scripts/vm_setup.sh` → inventory → 计时试点）· 确认 CL / ZN 的 SecurityID · 1 合约 × 1 个交易日端到端 · 全量抽取
-- ⏳ **下一步** —— 在桶 Parquet 上做分析（Mohak）：时段对比、价差是在波动率上升之前还是之后变宽、每张合约的流动性时钟图、日间稳定性 · report & slides
-- 📅 组长 sit-rep ≈ 12/4 · 期末考 12/8 · 展示 ≈ 12/17–18
+**最终提交，2026-12-19。**
+
+- ✅ **管道** —— VM 访问 · 格式与通道图 · 解码器 · 学习式建簿 · 5 分钟指标 · 时段标签 · ES 在 2025-03-17 由 ESH5 换月到 ESM5 · 全时段抽取 · 测试 + CI + 数据防线 · 运行手册 · 决策记录 · AGENTS.md · 双语文档
+- ✅ **结果** —— 比特币（2025 年 2 月）对比 ES（2025 年 2–4 月）的时段表和流动性时钟：[`docs/results_liquidity_clocks.zh-CN.md`](docs/results_liquidity_clocks.zh-CN.md)
+- ✅ **研究门户** —— 五个页面（Executive Signal Matrix、01 CME Contract-Size Ladder、02 Cross-Market Futures、03 Options & Volatility、04 Intraday Liquidity Clocks）和六套主题：[`research-portal/README.md`](research-portal/README.md)（英文）
+- ✅ **合约规模阶梯研究** —— Yicheng Yang 的 60 天、21 对合约研究（代码、结果、论文）：[`research/ladders/`](research/ladders/README.zh-CN.md)
+- ✅ **教授反馈的修改** —— CME Group 命名、注明 UIUC `/db_pcaps/` 数据来源、美股时段写作 08:30–15:00 CT、中美日期缺口、铜的除增值税基差、领先滞后修正、BTCG5 分布（`918589e`）。`918589e` 对管道的改动暂缓，见 [`docs/decisions.zh-CN.md`](docs/decisions.zh-CN.md) D23。
+- 📅 最终提交仓库：[`uiuc-fin556-algo-market-micro-fall-2026/group_04`](https://github.com/uiuc-fin556-algo-market-micro-fall-2026/group_04)
+
+## 研究门户
+
+交互式门户在 [`research-portal/`](research-portal/)。在仓库根目录运行 `bash research-portal/run_portal.sh`，
+打开 http://127.0.0.1:8556（`F1`–`F5` 切换页面，右上角切换六套主题）。CME 的数字全部来自 UIUC `/db_pcaps/` 抓包（2025 年 2–4 月），
+仓库里只提交小的汇总 JSON。重建步骤见 [`research-portal/REPLICATION.md`](research-portal/REPLICATION.md)（英文）。
 
 ## 团队
 
@@ -88,7 +101,7 @@ pcap 记录 ──▶ Ethernet(14) ──▶ IPv4 ──▶ UDP(8) ──▶ MDP
 | **Mohak Tejas Doshi**（组长） | 管道负责人 · 分析 · report 与最终决策 · 对教授 |
 | **Jeff —— 李嘉丰** | 数据与 VM · 解码器、建簿、批量抽取 · 仓库 |
 | **Yicheng Yang** | 用原始报单独立核查数字 |
-| **Winston —— 王子** | 图和 report 的金融审稿 |
+| **Winston —— 王梓** | 图和 report 的金融审稿 |
 
 分工详情与会议纪要模板：[`docs/team.zh-CN.md`](docs/team.zh-CN.md)。
 
@@ -102,7 +115,7 @@ pcap 记录 ──▶ Ethernet(14) ──▶ IPv4 ──▶ UDP(8) ──▶ MDP
 ## 快速开始
 
 ```bash
-git clone git@github.com:FIN-556-Group4/fin556-team-project.git && cd fin556-team-project
+git clone https://github.com/uiuc-fin556-algo-market-micro-fall-2026/group_04.git && cd group_04
 python3 -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -r requirements.txt numba zstandard
 python -m pytest tests -q                               # 测试，不需要任何数据文件
@@ -124,6 +137,8 @@ CI（`.github/workflows/ci.yml`）在每次 push / PR 上跑测试和数据防�
 ├── .githooks/         跑数据防线的 pre-commit（开启：git config core.hooksPath .githooks）
 ├── .github/workflows/ CI：每次 push / PR 跑测试 + 数据防线
 ├── docs/              管道运行手册、决策记录、结果说明、分工、会议纪要
+├── research-portal/   研究门户：5 个页面、6 套主题（见 research-portal/README.md）
+├── research/ladders/  合约规模阶梯的价格发现研究：代码、结果、论文
 ├── tests/             pytest，只用合成数据
 └── data/              本地占位目录，已 gitignore，永远不进仓库
 ```

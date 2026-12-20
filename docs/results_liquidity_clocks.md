@@ -36,7 +36,7 @@ label) and `session_table.csv` (the three cash sessions). The buckets themselves
 
 Means (and medians) over the buckets whose book was trusted for at least half of the time (D21); the first row is the
 number of such buckets. Asia = Tokyo 09:00–15:00, Europe = London from 08:00 local until New York opens,
-US = New York 09:30–16:00. In the two data columns the three sessions are given as Asia · Europe · US.
+US = 08:30–15:00 CT (New York 09:30–16:00). In the two data columns the three sessions are given as Asia · Europe · US.
 
 | Metric, mean / median | Bitcoin: Asia · Europe · US | ES: Asia · Europe · US |
 |---|---|---|

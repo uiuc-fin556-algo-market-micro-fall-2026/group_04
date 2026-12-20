@@ -8,8 +8,8 @@
 > the exchange's raw multicast captures, with every number in the report regenerable from this repo.
 
 [![pipeline: MDP 3.0 pcap → order book → 5-minute buckets](https://img.shields.io/badge/pipeline-pcap%20%E2%86%92%20book%20%E2%86%92%20buckets-blue)](docs/pipeline.md)
-[![tests](https://img.shields.io/badge/tests-23%20passing%2C%20no%20data%20needed-brightgreen)](tests/)
-[![CI](https://github.com/FIN-556-Group4/fin556-team-project/actions/workflows/ci.yml/badge.svg)](https://github.com/FIN-556-Group4/fin556-team-project/actions/workflows/ci.yml)
+[![tests](https://img.shields.io/badge/tests-61%20passing%2C%20no%20data%20needed-brightgreen)](tests/)
+[![CI](https://github.com/uiuc-fin556-algo-market-micro-fall-2026/group_04/actions/workflows/ci.yml/badge.svg)](https://github.com/uiuc-fin556-algo-market-micro-fall-2026/group_04/actions/workflows/ci.yml)
 [![decoder](https://img.shields.io/badge/decoder-1.4%E2%80%935.2%20M%20pkt%2Fs%20(numba)-orange)](src/mdp3/extract.py)
 [![language](https://img.shields.io/badge/docs-EN%20%2B%20%E4%B8%AD%E6%96%87-informational)](README.zh-CN.md)
 
@@ -79,13 +79,27 @@ Full map, SecurityIDs and caveats: [`AGENTS.md §2`](AGENTS.md#2-map).
 | Oct 27 | team complete (4/4), capability docs exchanged, lanes agreed |
 | Nov 10 | repo with data-safety guards; VM access path established; red lines from class |
 | Dec 1 | final-week plan; **raw format decoded** (MDP 3.0 v13, MBPO 10 levels + MBO); channels mapped; **layers 0–3 of the pipeline built and tested**; AGENTS.md; bilingual docs |
+| Dec 5–6 | first real-data bugs fixed; full-period ES extract finished; learned-book replay validated (D15–D20) |
+| Dec 18–19 | research portal (5 tabs) and Yicheng Yang's contract-size ladder study merged; professor-feedback updates; session tables and Bitcoin clock results |
+| Dec 19 | final submission mirrored to the course repository `uiuc-fin556-algo-market-micro-fall-2026/group_04` |
 
 ## Status & roadmap
 
-- ✅ **Done** — VM access · format & channel map · decoder · book replay · 5-minute metrics · session labels · sanity-check script · analysis starter (clock figure + notebook skeleton) · tests + CI + data guard · runbook · decisions log · AGENTS.md · bilingual docs
-- ⏳ **This week** — first VM run (`scripts/vm_setup.sh` → inventory → timed pilot) · confirm CL / ZN SecurityIDs · one contract × one trading day end-to-end · full extraction
-- ⏳ **Next** — analysis on the bucket Parquet (Mohak): session comparisons, does the spread widen before or after volatility rises, the liquidity-clock figure per contract, day-to-day stability · report & slides
-- 📅 team-lead sit-rep ~Dec 4 · final exam Dec 8 · presentations ~Dec 17–18
+**Final submission, 2026-12-19.**
+
+- ✅ **Pipeline** — VM access · format & channel map · decoder · learned-book replay · 5-minute metrics · session labels · ES rolled ESH5 → ESM5 on 2025-03-17 · full-period extraction · tests + CI + data guard · runbook · decisions log · AGENTS.md · bilingual docs
+- ✅ **Results** — session tables and liquidity clocks for Bitcoin (February 2025) against ES (February–April 2025): [`docs/results_liquidity_clocks.md`](docs/results_liquidity_clocks.md)
+- ✅ **Research portal** — five tabs (Executive Signal Matrix, 01 CME Contract-Size Ladder, 02 Cross-Market Futures, 03 Options & Volatility, 04 Intraday Liquidity Clocks) and six themes: [`research-portal/README.md`](research-portal/README.md)
+- ✅ **Contract-size ladder study** — Yicheng Yang's 60-day, 21-pair study (code, results, paper): [`research/ladders/`](research/ladders/README.md)
+- ✅ **Professor-feedback updates** — CME Group naming, UIUC `/db_pcaps/` attribution, 08:30–15:00 CT US hours, China–US gaps, copper ex-VAT basis, lead-lag fix, BTCG5 distribution (`918589e`). The pipeline changes of `918589e` are deferred, see [`docs/decisions.md`](docs/decisions.md) D23.
+- 📅 Final submission repository: [`uiuc-fin556-algo-market-micro-fall-2026/group_04`](https://github.com/uiuc-fin556-algo-market-micro-fall-2026/group_04)
+
+## Research portal
+
+The interactive portal lives in [`research-portal/`](research-portal/). From the repo root, run `bash research-portal/run_portal.sh`
+and open http://127.0.0.1:8556 (`F1`–`F5` switch tabs; the top-right switcher picks one of six themes). All CME figures come from the
+UIUC `/db_pcaps/` captures (February–April 2025); only small aggregated JSON files are committed. Rebuild steps:
+[`research-portal/REPLICATION.md`](research-portal/REPLICATION.md).
 
 ## Team
 
@@ -109,7 +123,7 @@ Roles and meeting-minutes template: [`docs/team.md`](docs/team.md).
 ## Quick start
 
 ```bash
-git clone git@github.com:FIN-556-Group4/fin556-team-project.git && cd fin556-team-project
+git clone https://github.com/uiuc-fin556-algo-market-micro-fall-2026/group_04.git && cd group_04
 python3 -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -r requirements.txt numba zstandard
 python -m pytest tests -q                               # tests, no data files needed
@@ -134,6 +148,8 @@ The first results and the commands behind them are in [`docs/results_liquidity_c
 ├── .githooks/         pre-commit that runs the data guard (enable: git config core.hooksPath .githooks)
 ├── .github/workflows/ CI: tests + data guard on every push / PR
 ├── docs/              pipeline runbook, decisions log, results note, team roles, meeting minutes
+├── research-portal/   research portal: 5 tabs, 6 themes (see research-portal/README.md)
+├── research/ladders/  contract-size ladder price-discovery study: code, results, paper
 ├── tests/             pytest, synthetic data only
 └── data/              local, gitignored — nothing in here is ever committed
 ```
