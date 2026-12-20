@@ -379,8 +379,9 @@ def main():
             "tracks gaps and validity at each price level independently of the team’s Python pipeline.",
             "Exchange timestamps align each pair on 1, 10, 100 and 1000 ms grids. Python scripts produce the tables "
             "and figures from the estimates.",
-            "The capture does not contain every expiry: the February Bitcoin and Ether contracts and the March crude "
-            "oil, natural gas and copper contracts are absent. On those dates the ladder uses the next expiry.",
+            "The study’s contract list does not include every expiry: the February Bitcoin and Ether contracts and the "
+            "March crude oil, natural gas and copper contracts are missing from it. On those dates the ladder uses the "
+            "next expiry.",
         ],
         "enano": {
             "predictions": [

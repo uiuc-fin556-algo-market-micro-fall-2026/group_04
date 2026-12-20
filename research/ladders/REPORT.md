@@ -25,7 +25,7 @@ Roles are listed in `docs/team.md` of the team's working repository. Yicheng Yan
 
 These are the professor's CME Globex MDP 3.0 packet captures on the course VM: Feed A, February to April 2025. We use incremental book updates (market by price, ten levels), trade summaries, order-level records (market by order), security status, channel resets and instrument definitions. No market data leave the VM or enter this repository; only aggregated statistics do (see `scripts/check_no_data.py`, `ALLOW`).
 
-The capture does not contain every expiry. The February Bitcoin and Ether contracts and the March crude oil, natural gas and copper contracts are absent. On those dates the ladder uses the next expiry; the paper's data section and robustness checks report this.
+The study's contract list, built from the instrument definitions in the capture, does not include every expiry: the February Bitcoin and Ether contracts and the March crude oil, natural gas and copper contracts are missing from it. On the affected dates the ladder uses the next expiry; the paper's data section and robustness checks report this.
 
 ## Pipeline
 

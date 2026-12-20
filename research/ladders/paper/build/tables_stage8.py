@@ -486,7 +486,7 @@ if SIM["0.6"][0]:
         macro(f"SimMaxWidenK{tag(f'{k:g}')}", f(best, 2, True))
 
 
-# Bitcoin ladder by contract month: the February contracts (BTCG5/MBTG5) are not in the data, so until their expiry
+# Bitcoin ladder by contract month: the February contracts (BTCG5/MBTG5) are not in the instrument list, so until their expiry
 # on 2025-02-28 the ladder uses the March contracts (then the second month); NQ-MNQ for comparison (same split)
 SER_PATH = os.path.join(S.RESULTS, "series.tsv")
 if os.path.exists(SER_PATH):
