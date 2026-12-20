@@ -1,13 +1,13 @@
 # Team roles
 
 Group 4 — Session-Level Liquidity Clocks. Roles follow the final-week plan (Mohak, Dec 1) and each member's
-capability document; the data lane is the one that must run first, so it is spelled out in more detail.
+capability document (final contributions: `README.md`, Team and contributions); the data lane is the one that must run first, so it is spelled out in more detail.
 
 | Member | Lane | Delivers |
 |---|---|---|
 | Mohak Tejas Doshi (lead, mtdoshi2) | pipeline owner, report, final decisions, interface to the professor | analysis on the bucket Parquet (layer 4), report + slides (layer 5), checkpoints, sit-reps |
 | Jeff — Jiafeng Li (jiafeng4) | data + VM + batch jobs + repo | VM access, decoder, book replay, extraction to Parquet (layers 0–3, `src/mdp3`, `src/pipeline`), keeps the batch jobs running, repo hygiene |
-| Yicheng Yang (yy85) | independent check on the numbers | hand-checks a few book / spread / volume numbers against raw messages; reviews the data profile |
+| Yicheng Yang (yy85) | independent check on the numbers; research track on contract-size ladders | hand-checks a few book / spread / volume numbers against raw messages; reviews the data profile. Delivered in the end: an independent C pipeline over the same pcaps, the 21-ladder price-discovery study and its paper (`research/ladders/`), the data of the portal's ladder tab, and the final report in `README.md` with its figures |
 | Winston — Zi Wang (ziw5) | finance review | reviews figures and the report for finance errors (relative vs absolute spread, session definitions, limitations) |
 
 Rules of engagement (from the plan and the course):

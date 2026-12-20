@@ -20,7 +20,7 @@ We measure how much of the price discovery the small contract contributes. The s
 
 ## Team
 
-Roles are listed in `docs/team.md` of the team's working repository. Yicheng Yang (yy85) built this track: the decoder, the order books, the VECM estimator, the paper and the simulation. *Add the review roles once they are agreed, e.g. the finance review of figures and limitations.*
+Yicheng Yang (yy85) designed and built this track end to end: the C decoder and book builder, the pair statistics, the VECM estimator and regressions, the simulation, the paper and this report. The team's roles and contributions are in the repository's `README.md` (Team and contributions) and `docs/team.md`.
 
 ## Data
 
