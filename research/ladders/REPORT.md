@@ -13,9 +13,7 @@ We measure how much of the price discovery the small contract contributes. The s
 - **Leadership follows activity.** A tenfold rise in the small contract's share of notional volume raises its information share (IS) by 0.09 with midquotes and by 0.15 with microprices. Micro Nasdaq-100 trades 3.0 times as many contracts as the E-mini; its IS is 0.512 (midquote) and 0.607 (microprice). Micro Bitcoin has the highest IS in the sample, 0.639.
 - **Coarse-tick small contracts look uninformative with midquotes.** Their midquote IS ranges from 0.059 to 0.236.
 - **Much of that tick effect is a measurement artefact.** In a calibrated simulation both contracts are equally informed, yet a small contract quoting on a grid 2.5 times coarser gets a midquote IS of 0.19 instead of one half. With a size-weighted microprice, the tick coefficient halves, from −0.106 to −0.053; the change has a date-clustered t of 13.3.
-- **What remains cannot be separated cleanly from activity.**
-  - The fine-tick micro contract leads the coarse-tick one in gold (+0.365), silver (+0.303) and copper (+0.287). In crude oil the gap is only +0.066, and in natural gas it reverses (−0.044).
-  - With a spread control, the pooled microprice tick coefficient is −0.011 (Driscoll–Kraay t −0.9). Without natural gas it is −0.090 (t −7.3).
+- **The fine-tick advantage differs by market.** The fine-tick micro contract leads the coarse-tick one in gold (+0.365), silver (+0.303) and copper (+0.287). In crude oil the gap is only +0.066, and in natural gas it reverses (−0.044).
 
 ## Team
 
@@ -24,8 +22,6 @@ Yicheng Yang (yy85) designed and built this track end to end: the C decoder and 
 ## Data
 
 These are the professor's CME Globex MDP 3.0 packet captures on the course VM: Feed A, February to April 2025. We use incremental book updates (market by price, ten levels), trade summaries, order-level records (market by order), security status, channel resets and instrument definitions. No market data leave the VM or enter this repository; only aggregated statistics do (see `scripts/check_no_data.py`, `ALLOW`).
-
-The study's contract list, built from the instrument definitions in the capture, does not include every expiry: the February Bitcoin and Ether contracts and the March crude oil, natural gas and copper contracts are missing from it. On the affected dates the ladder uses the next expiry; the paper's data section and robustness checks report this.
 
 ## Pipeline
 
@@ -69,14 +65,15 @@ The full results are in Table 7 of the paper. The checks cover:
 - front-month contracts only (from March 3);
 - midquote vs microprice.
 
-The share result and the midquote–microprice gap are stable across these checks. The sign of the remaining tick effect is not.
+The share result and the midquote–microprice gap are stable across these checks.
 
 ## Limitations
 
 - 60 trading days. Bitcoin shows that the answer can depend on the contract month.
 - IS is only partly identified when both contracts update almost at once, as in the S&P 500 ladder (ES–MES midquote IS 0.432).
 - The microprice has its own noise, so the simulation brackets the bias rather than removing it.
-- The tick effect is identified within only five underlyings. In the one where activity is matched (natural gas), it points the other way.
+- The tick effect is identified within only five underlyings. In the one where activity is matched (natural gas), it points the other way. With a spread control, the pooled microprice tick coefficient is −0.011 (Driscoll–Kraay t −0.9); without natural gas it is −0.090 (t −7.3), and its sign is not stable across the robustness checks.
+- The study's contract list, built from the instrument definitions in the capture, does not include every expiry: the February Bitcoin and Ether contracts and the March crude oil, natural gas and copper contracts are missing from it. On the affected dates the ladder uses the next expiry; the paper's data section and robustness checks report this.
 - There are no trader identities.
 
 ## Lessons learned
