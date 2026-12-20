@@ -18,6 +18,7 @@
 | Contract-size ladder paper (23 pages) | [`research/ladders/paper/main.pdf`](research/ladders/paper/main.pdf) |
 | Ladder study, course-format report | [`research/ladders/REPORT.md`](research/ladders/REPORT.md) |
 | Liquidity-clock results and the commands behind them | [`docs/results_liquidity_clocks.md`](docs/results_liquidity_clocks.md) |
+| China–CME futures & options results (Part III) | [`docs/results_china_cme.md`](docs/results_china_cme.md) |
 | Pipeline runbook · decisions log | [`docs/pipeline.md`](docs/pipeline.md) · [`docs/decisions.md`](docs/decisions.md) |
 | Research portal guide · replication runbook | [`research-portal/README.md`](research-portal/README.md) · [`research-portal/REPLICATION.md`](research-portal/REPLICATION.md) |
 
@@ -224,7 +225,8 @@ February–April 2025.
   from −0.29 to +0.08.
 - **Options.** CME copper options price more volatility than China's on every one of 54 matched dates (at-the-money
   implied volatility 7.8 to 17.7 points higher).
-- The basis, regime and options views are in the portal.
+- The basis, regime and options views are in the portal; the tables and the commands behind them are in
+  [`docs/results_china_cme.md`](docs/results_china_cme.md).
 
 ## Interactive research portal
 
@@ -249,7 +251,7 @@ Rebuild steps for the portal data: [`research-portal/REPLICATION.md`](research-p
 | **Yicheng Yang** (yy85) | The contract-size ladder study (Part II) end to end — independent C pipeline, econometrics, 23-page paper, simulation — the portal's ladder tab data, and this final report with its figures, the project website and its QR code (details below) |
 | **Mohak Tejas Doshi** (mtdoshi2) | The 1 December final-week plan, meeting minutes, final decisions, the team's interface to the professor |
 | **Jiafeng (Jeff) Li** (jiafeng4) | Data, VM and repository: numba MDP 3.0 decoder, coverage-aware book replay, session labels, 5-minute buckets, full-period ES and Bitcoin extraction, the Part I session tables and clocks, tests, CI, data guard, `AGENTS.md`, runbook and decisions log |
-| **Zi (Winston) Wang** (ziw5) | Research portal and Part III: the five-tab China–CME research portal (six themes, interactive Plotly views) with its portal guide and replication runbook ([`research-portal/README.md`](research-portal/README.md), [`research-portal/REPLICATION.md`](research-portal/REPLICATION.md)); the VM CME futures and options extractors and the China Tushare futures, options and FX pipeline that build the portal data, with raw captures kept off GitHub; the China–CME futures and options comparisons (Part III); the portal's 04 liquidity-clocks tab; portal updates after the professor's feedback (CME Group naming, 08:30–15:00 CT US hours, the missing-dates tooltip); portal tests and smoke test; finance review, presentation guide |
+| **Zi (Winston) Wang** (ziw5) | Research portal and Part III: the five-tab China–CME research portal (six themes, interactive Plotly views) with its portal guide and replication runbook ([`research-portal/README.md`](research-portal/README.md), [`research-portal/REPLICATION.md`](research-portal/REPLICATION.md)); the VM CME futures and options extractors and the China Tushare futures, options and FX pipeline that build the portal data, with raw captures kept off GitHub; the China–CME futures and options comparisons (Part III, [`docs/results_china_cme.md`](docs/results_china_cme.md)); the portal's 04 liquidity-clocks tab; portal updates after the professor's feedback (CME Group naming, 08:30–15:00 CT US hours, the missing-dates tooltip); portal tests and smoke test; finance review, presentation guide |
 
 ### Yicheng Yang — the ladder study and the final report
 
