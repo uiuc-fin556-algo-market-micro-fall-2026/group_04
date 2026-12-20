@@ -1,7 +1,5 @@
 # Liquidity clocks: Bitcoin (February 2025) against ES (February–April 2025)
 
-[简体中文](results_liquidity_clocks.zh-CN.md) | **English**
-
 What was built, the commands that give every number, and the session tables that the talks and the research portal
 use. The bucket tables stay on the lab VM (D7). The numbers below were produced on 2026-12-19 with the commands of §2
 at commit 2689049 and brought back as files.

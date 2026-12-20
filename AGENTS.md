@@ -26,7 +26,7 @@
    Code reaches the VM by `git pull`, never by retyping into the Guacamole terminal. The VM authenticates with a
    deploy key (`/home/<netid>/.ssh/id_ed25519`, registered under the repo's *Settings → Deploy keys*; the org policy
    had deploy keys disabled until the owner enabled them on 2026-12-05). Never put a personal token or a personal
-   SSH key on the VM. Results come back through Guacamole's own file transfer (menu → 设备/Devices), not through
+   SSH key on the VM. Results come back through Guacamole's own file transfer (menu → Devices), not through
    tunnels.
 6. **Honest limits over impressive numbers.** Coverage, gaps and invalid intervals are reported next to every
    metric; a bucket with < 50 % valid book has no metrics, not a guess. The sample is Feb–Apr 2025 and we say so.
@@ -142,9 +142,9 @@ decoding), so the full period takes roughly 3.5–6.5 h with 24 workers, dependi
   do not store credentials — tokens live in the VM's `/student_work/<netid>/.ssh` or in GitHub, never in files here.
 - **Small, explained commits on a feature branch.** The commit message says what changed, why, and how it was checked.
 - **Say what you are unsure about.** Mark open items as open (see the table in §2) rather than filling them with guesses.
-- **Language.** English is the working language of code, commits, Discord, the report and these docs. `*.zh-CN.md`
-  files are mirrors for Chinese readers, not a second source of truth: edit the English file, then the mirror (or say
-  in the PR that the mirror lags). Code comments and identifiers are English only.
+- **Language.** English is the working language of code, commits, Discord, the report and these docs, and the
+  repository is English only: the `*.zh-CN.md` mirrors were removed for the final submission (D24). Code comments and
+  identifiers are English only.
 
 ## 5. Status
 

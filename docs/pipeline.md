@@ -1,7 +1,5 @@
 # CME Globex data pipeline (MDP 3.0 → order book → 5-minute buckets → liquidity clocks)
 
-[简体中文](pipeline.zh-CN.md) | **English** (the Chinese mirror lags behind this version)
-
 > Input: `/db_pcaps/glbx_pcaps/YYYYMMDD/dc3-glbx-a-YYYYMMDDTHHMMSS.pcap.zst` (Feed A; all 55 Globex channels multiplexed per file)
 > Code: `src/mdp3/` (decode / book / metrics / sessions) + `src/pipeline/` (command line). Every number below can be
 > regenerated with the commands in this file. State of 2026-12-06.

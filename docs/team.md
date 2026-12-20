@@ -1,7 +1,5 @@
 # Team roles
 
-[简体中文](team.zh-CN.md) | **English**
-
 Group 4 — Session-Level Liquidity Clocks. Roles follow the final-week plan (Mohak, Dec 1) and each member's
 capability document; the data lane is the one that must run first, so it is spelled out in more detail.
 
@@ -23,7 +21,7 @@ Rules of engagement (from the plan and the course):
   who produced it.
 - CME Bitcoin and the collected China commodity futures and options are part of the final project (research portal);
   raw market data still never enters the repo.
-- Working language of the repo, Discord and the report is English; `*.zh-CN.md` files are mirrors for Chinese readers.
+- Working language of the repo, Discord and the report is English; the repository is English only (D24).
 - Meetings are recorded; the lead writes minutes every time; a full-team check-in every 3.5 days (Tue night and
   weekend checkpoints go to the professor).
 
