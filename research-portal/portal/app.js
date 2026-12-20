@@ -424,7 +424,6 @@ function optionsView(){
   cmeDates+'<p>Lower panel shows China IV minus RV20 and US minus China IV. Black-76 uses annual risk-free rates of 2.0% for China and 4.25% for CME Group. China uses paired option and futures closes for traded options when both are available, otherwise paired settlements. US options use paired settlements.</p>'+(last?coverageNote(us,'cme_atm_iv'):'<p>US options unavailable.</p>'),'wide')+
  chart('Volatility smile · put to call',smiles,{xaxis:{...axis(),title:'Moneyness · K/F',tickvals:buckets.map(Number),tickformat:'.2f'},yaxis:percent()})+
  chart('Term structure · active expiries',terms,{xaxis:{...axis(),title:'Days to expiry'},yaxis:percent(),annotations},'<p class="sub">Hover for expiry month and contract volume.</p>')+
- article('Liquidity & Tradability',`<div class="notice">Tushare daily summaries do not include intraday bid-ask spreads. Illiquid wings and expiries may reflect stale prices or settlement marks. Confirm executable quotes before trading.</div>`,'wide')+
  dailyChart('Daily option activity',liquidity(rows,true))+
  dailyChart('Strike participation',counts,{yaxis2:right({...axis(),ticksuffix:'%'})})+
  article('Vol-Arb Trading Takeaway',`<p>${esc(report.trading_takeaway)} Positive 95%–105% skew means puts carry higher IV than calls. Match maturities and verify wing liquidity before hedging across venues.</p>`,'wide')+'</div>'
