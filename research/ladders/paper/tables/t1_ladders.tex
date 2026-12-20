@@ -1,0 +1,42 @@
+\begin{table}[!htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{Contract-size ladders: specifications and activity}
+\label{tab:ladders}
+\begin{tabular}{llrrrrrrrrrrr}
+\toprule
+Ladder & Asset & $q_B/q_S$ & $k$ & Days & \multicolumn{2}{c}{Volume/day (contracts)} & Notional & \multicolumn{3}{c}{Time-weighted spread} & \multicolumn{2}{c}{Mid changes/h} \\
+\cmidrule(lr){6-7}\cmidrule(lr){9-11}\cmidrule(lr){12-13}
+B--S & class & & & & B & S & share S & B & S (own) & S (B ticks) & B & S \\
+\midrule
+\multicolumn{13}{l}{\emph{Panel A. Small contract with the same tick as B}} \\
+ES--MES & Equity index & 10 & 1 & 60 & 1,632,987 & 1,452,326 & 0.082 & 1.20 & 1.14 & 1.14 & 27061 & 34400 \\
+NQ--MNQ & Equity index & 10 & 1 & 60 & 627,126 & 1,881,884 & 0.231 & 3.96 & 2.46 & 2.46 & 159458 & 184472 \\
+RTY--M2K & Equity index & 10 & 1 & 60 & 197,979 & 84,226 & 0.041 & 2.62 & 2.69 & 2.69 & 22454 & 27260 \\
+YM--MYM & Equity index & 10 & 1 & 60 & 128,303 & 146,558 & 0.103 & 3.07 & 2.95 & 2.95 & 32342 & 43494 \\
+GC--MGC & Metals & 10 & 1 & 60 & 178,762 & 178,025 & 0.091 & 2.18 & 1.92 & 1.92 & 12033 & 17230 \\
+SI--SIL & Metals & 5 & 1 & 60 & 51,290 & 16,852 & 0.062 & 1.70 & 1.87 & 1.87 & 3829 & 4512 \\
+HG--MHG & Metals & 10 & 1 & 58 & 33,014 & 11,914 & 0.035 & 2.71 & 3.84 & 3.84 & 3878 & 4505 \\
+CL--MCL & Energy & 10 & 1 & 60 & 146,779 & 42,160 & 0.028 & 1.37 & 1.76 & 1.76 & 5334 & 5785 \\
+NG--MNG & Energy & 10 & 1 & 60 & 100,200 & 9,528 & 0.009 & 1.99 & 4.92 & 4.92 & 3417 & 2242 \\
+BTC--MBT & Crypto & 50 & 1 & 60 & 6,229 & 47,331 & 0.132 & 15.53 & 10.13 & 10.13 & 22953 & 37048 \\
+ETH--MET & Crypto & 500 & 1 & 60 & 6,192 & 41,925 & 0.013 & 5.51 & 6.35 & 6.35 & 15716 & 5847 \\
+\multicolumn{13}{l}{\emph{Panel B. Small contract with a coarser tick than B}} \\
+GC--QO & Metals & 2 & 2.5 & 60 & 178,762 & 3,399 & 0.009 & 2.18 & 3.38 & 8.46 & 12033 & 3397 \\
+GC--1OZ & Metals & 100 & 2.5 & 60 & 178,762 & 4,622 & 0.000 & 2.18 & 7.73 & 19.33 & 12033 & 4501 \\
+SI--QI & Metals & 2 & 2.5 & 58 & 39,874 & 361 & 0.005 & 2.13 & 2.98 & 7.45 & 3778 & 1134 \\
+HG--QC & Metals & 2 & 4 & 58 & 33,014 & 126 & 0.002 & 2.71 & 3.34 & 13.37 & 3878 & 924 \\
+CL--QM & Energy & 2 & 2.5 & 60 & 146,779 & 3,873 & 0.013 & 1.37 & 1.81 & 4.51 & 5334 & 1924 \\
+NG--QG & Energy & 4 & 5 & 60 & 100,200 & 3,485 & 0.009 & 1.99 & 1.54 & 7.72 & 3417 & 497 \\
+6E--E7 & Currency & 2 & 2 & 60 & 215,307 & 5,702 & 0.013 & 1.44 & 1.95 & 3.91 & 5043 & 2119 \\
+6E--M6E & Currency & 10 & 2 & 60 & 215,307 & 38,119 & 0.017 & 1.44 & 1.26 & 2.53 & 5043 & 3256 \\
+6J--J7 & Currency & 2 & 2 & 60 & 174,575 & 1,014 & 0.003 & 1.34 & 3.32 & 6.65 & 3720 & 2176 \\
+6J--MJY & Currency & 10 & 2 & 60 & 174,575 & 509 & 0.000 & 1.34 & 3.95 & 7.90 & 3720 & 1345 \\
+\bottomrule
+\end{tabular}
+\par\vspace{0.4em}
+\begin{minipage}{\linewidth}\footnotesize
+Each ladder pairs a large contract B with a smaller contract S on the same underlying and expiry. $q_B/q_S$: contract size of B in units of S. $k$: tick of S in ticks of B (relative tick ratio), from the CME instrument definitions. Days: session dates (22:00--22:00 UTC) used, one maturity per date (the one with the largest B volume). Notional share S: S volume in B-contract equivalents over the sum of both. Spreads are time-weighted averages of the quoted spread in ticks; S (B ticks) $=$ S (own) $\times k$. Mid changes per hour of valid two-sided quotes. Sample: 60 session dates from February 3 to April 30, 2025.
+\end{minipage}
+\end{table}

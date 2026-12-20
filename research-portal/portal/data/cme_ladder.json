@@ -1,0 +1,204 @@
+{
+  "commodities": {
+    "gold": [
+      {
+        "symbol": "GCJ5",
+        "timestamp": "2025-02-04T00:00:00Z",
+        "bids": [],
+        "asks": [],
+        "tier": "Full",
+        "session_volume": {
+          "Asia": 15730,
+          "Europe": 47853,
+          "US": 57907
+        },
+        "alpha": -0.00068,
+        "t_stat": -71.13,
+        "IS": 0.644968,
+        "CS": 0.7009,
+        "ILS": 0.375384,
+        "midquote_bias": 10.5,
+        "midquote_bias_unit": "IS pp (Midquote − Microprice)"
+      },
+      {
+        "symbol": "MGCJ5",
+        "timestamp": "2025-02-04T00:00:00Z",
+        "bids": [],
+        "asks": [],
+        "tier": "Micro",
+        "session_volume": {
+          "Asia": 16481,
+          "Europe": 36497,
+          "US": 43665
+        },
+        "alpha": 0.001593,
+        "t_stat": 149.4,
+        "IS": 0.355032,
+        "CS": 0.2991,
+        "ILS": 0.624616,
+        "midquote_bias": -10.5,
+        "midquote_bias_unit": "IS pp (Midquote − Microprice)"
+      }
+    ],
+    "silver": [
+      {
+        "symbol": "SIH5",
+        "timestamp": "2025-02-04T00:00:00Z",
+        "bids": [],
+        "asks": [],
+        "tier": "Full",
+        "session_volume": {
+          "Asia": 4314,
+          "Europe": 17521,
+          "US": 29396
+        },
+        "alpha": -0.00035,
+        "t_stat": -72.43,
+        "IS": 0.571537,
+        "CS": 0.5835,
+        "ILS": 0.475413,
+        "midquote_bias": 3.4,
+        "midquote_bias_unit": "IS pp (Midquote − Microprice)"
+      },
+      {
+        "symbol": "SILH5",
+        "timestamp": "2025-02-04T00:00:00Z",
+        "bids": [],
+        "asks": [],
+        "tier": "Micro",
+        "session_volume": {
+          "Asia": 2155,
+          "Europe": 6239,
+          "US": 8916
+        },
+        "alpha": 0.00049,
+        "t_stat": 92.67,
+        "IS": 0.428463,
+        "CS": 0.4165,
+        "ILS": 0.524587,
+        "midquote_bias": -3.4,
+        "midquote_bias_unit": "IS pp (Midquote − Microprice)"
+      }
+    ],
+    "copper": [
+      {
+        "symbol": "HGH5",
+        "timestamp": "2025-02-04T00:00:00Z",
+        "bids": [],
+        "asks": [],
+        "tier": "Full",
+        "session_volume": {
+          "Asia": 5234,
+          "Europe": 10609,
+          "US": 17590
+        },
+        "alpha": -9.6e-05,
+        "t_stat": -38.5,
+        "IS": 0.594893,
+        "CS": 0.6072,
+        "ILS": 0.474287,
+        "midquote_bias": 8.7,
+        "midquote_bias_unit": "IS pp (Midquote − Microprice)"
+      },
+      {
+        "symbol": "MHGH5",
+        "timestamp": "2025-02-04T00:00:00Z",
+        "bids": [],
+        "asks": [],
+        "tier": "Micro",
+        "session_volume": {
+          "Asia": 2491,
+          "Europe": 1928,
+          "US": 2703
+        },
+        "alpha": 0.000148,
+        "t_stat": 53.84,
+        "IS": 0.405107,
+        "CS": 0.3928,
+        "ILS": 0.525713,
+        "midquote_bias": -8.7,
+        "midquote_bias_unit": "IS pp (Midquote − Microprice)"
+      }
+    ],
+    "crude": [
+      {
+        "symbol": "CLH5",
+        "timestamp": "2025-02-04T00:00:00Z",
+        "bids": [],
+        "asks": [],
+        "tier": "Full",
+        "session_volume": {
+          "Asia": 15500,
+          "Europe": 82697,
+          "US": 185714
+        },
+        "alpha": -0.000563,
+        "t_stat": -78.73,
+        "IS": 0.641666,
+        "CS": 0.6067,
+        "ILS": 0.573932,
+        "midquote_bias": -1.4,
+        "midquote_bias_unit": "IS pp (Midquote − Microprice)"
+      },
+      {
+        "symbol": "MCLH5",
+        "timestamp": "2025-02-04T00:00:00Z",
+        "bids": [],
+        "asks": [],
+        "tier": "Micro",
+        "session_volume": {
+          "Asia": 8888,
+          "Europe": 29427,
+          "US": 63624
+        },
+        "alpha": 0.000869,
+        "t_stat": 121.52,
+        "IS": 0.358334,
+        "CS": 0.3933,
+        "ILS": 0.426068,
+        "midquote_bias": 1.4,
+        "midquote_bias_unit": "IS pp (Midquote − Microprice)"
+      }
+    ],
+    "soybeans": [
+      {
+        "symbol": "ZSH5",
+        "timestamp": "2025-02-04T00:00:00Z",
+        "bids": [],
+        "asks": [],
+        "tier": "Full",
+        "session_volume": {
+          "Asia": 7848,
+          "Europe": 10188,
+          "US": 92091
+        },
+        "alpha": -0.000129,
+        "t_stat": -33.18,
+        "IS": 0.664063,
+        "CS": 0.5453,
+        "ILS": 0.73104,
+        "midquote_bias": -27.1,
+        "midquote_bias_unit": "IS pp (Midquote − Microprice)"
+      },
+      {
+        "symbol": "XKH5",
+        "timestamp": "2025-02-04T00:00:00Z",
+        "bids": [],
+        "asks": [],
+        "tier": "Mini",
+        "session_volume": {
+          "Asia": 248,
+          "Europe": 244,
+          "US": 1631
+        },
+        "alpha": 0.000154,
+        "t_stat": 52.71,
+        "IS": 0.335937,
+        "CS": 0.4547,
+        "ILS": 0.26896,
+        "midquote_bias": 27.1,
+        "midquote_bias_unit": "IS pp (Midquote − Microprice)"
+      }
+    ]
+  }
+}

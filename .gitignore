@@ -69,3 +69,13 @@ desktop.ini
 *.log
 tmp/
 temp/
+
+# research/ladders: compiled C binaries and LaTeX by-products
+research/ladders/pipeline/build/
+research/ladders/paper/*.aux
+research/ladders/paper/*.log
+research/ladders/paper/*.out
+research/ladders/paper/*.blg
+research/ladders/paper/*.bbl
+research/ladders/paper/*.synctex.gz
+research/ladders/paper/sim/out/*.log

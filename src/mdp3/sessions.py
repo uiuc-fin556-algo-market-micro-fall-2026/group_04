@@ -1,6 +1,6 @@
 """Session labels in *local cash-market* time (DST-safe), for Globex futures captured in UTC.
 
-Why not fixed UTC hours: the Feb-Apr 2025 window spans the US switch (2026-03-09 pattern) and the UK/EU
+Why not fixed UTC hours: the Feb-Apr 2025 window spans the US switch (2025-03-09) and the UK/EU
 switch two-three weeks later, so "London 08:00" is a different UTC hour for three weeks. We convert each
 timestamp with zoneinfo and compare local wall-clock times.
 

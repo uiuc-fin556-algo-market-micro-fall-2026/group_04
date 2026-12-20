@@ -27,6 +27,14 @@ jobs:
         run: python scripts/check_no_data.py
       - name: Tests
         run: python -m pytest tests -q -p no:cacheprovider
+      - name: research/ladders — build the C decoder and run its tests
+        run: |
+          bash research/ladders/pipeline/scripts/build.sh
+          for t in research/ladders/pipeline/tests/test_*.py; do echo "== $t"; python "$t" || exit 1; done
+      - name: research/ladders — every macro used in the paper is defined
+        run: |
+          cd research/ladders/paper
+          python build/check_macros.py
       - name: Import pipeline entry points
         run: |
           python -c "import src.mdp3, src.pipeline"

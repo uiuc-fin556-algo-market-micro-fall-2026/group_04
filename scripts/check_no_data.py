@@ -17,7 +17,14 @@ import sys
 DATA_EXT = {".pcap", ".pcapng", ".zst", ".gz", ".zip", ".7z", ".tar", ".tgz", ".bz2", ".xz",
             ".npz", ".npy", ".parquet", ".feather", ".h5", ".hdf5", ".pkl", ".csv", ".tsv", ".dbn",
             ".key", ".pem", ".pcm", ".wav", ".mp3", ".mp4", ".mov"}
-ALLOW = set()  # relative paths that are legitimately in the repo despite the rules above
+ALLOW = {  # relative paths that are legitimately in the repo despite the rules above
+    # research/ladders: aggregated statistics, not market data (one row per ladder-day or per simulated design;
+    # no prices, quotes, orders or timestamps from the feed). They are inputs of the paper's table/figure build.
+    "research/ladders/paper/results/series.tsv",
+    "research/ladders/paper/sim/out/calib.tsv",
+    "research/ladders/paper/sim/out/main_sj0.6.tsv",
+    "research/ladders/paper/sim/out/main_sj1.4.tsv",
+}
 
 
 def git_files(staged: bool) -> list[str]:
